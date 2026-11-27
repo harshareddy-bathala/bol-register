@@ -5,6 +5,7 @@ import { Rise } from 'cube-motion/react'
 import { LANG_NAMES, tr } from '../i18n'
 import type { FlowState } from '../voice/flowState'
 import { AlertIcon, CloseIcon } from './icons'
+import Orb from './motion/Orb'
 
 export function FlowWarnings({ lang, speechOk, micBlocked }: { lang: string; speechOk: boolean; micBlocked: boolean }) {
   if (speechOk && !micBlocked) return null
@@ -36,11 +37,12 @@ export function FlowNotice({ state, onSwitchLang, onDismiss }: { state: FlowStat
   const error = state.phase === 'error'
   return (
     <Rise
-      className={`flex w-full items-start gap-2 rounded-3xl border p-3.5 pl-4 ${error ? 'border-risk-line bg-risk-bg text-risk' : 'border-wait-line bg-wait-bg text-wait'}`}
+      className={`flex w-full items-start gap-3 rounded-3xl border p-3.5 pl-3.5 shadow-lg ${error ? 'border-risk-line bg-risk-bg text-risk' : 'border-wait-line bg-wait-bg text-wait'}`}
       role="status"
       aria-live="polite"
       data-testid="flow-message"
     >
+      <Orb state="error" size={34} icon={null} tone={error ? 'risk' : undefined} className="mt-0.5" />
       <div className="flex-1">
         <p className={`font-semibold leading-snug ${state.showText ? 'text-2xl' : 'text-[17px]'}`}>{state.message}</p>
         {state.suggestLang && (

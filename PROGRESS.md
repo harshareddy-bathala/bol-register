@@ -364,6 +364,18 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
     - acceptance 8/8; flow, m3 and m4 pass (m3/m4 need fresh demo data; run a reset first)
     - no page errors
 
+- **Phase 5, voice moments (done, 27 Nov):**
+  - **Confirm card** (split into `components/confirm/*`):
+    - The read-back is a live caption. Spoken words turn ink as the voice reaches them: `useSpeak` tracks `said.upTo` from `onboundary` (browser voice) or `currentTime/duration` (Sarvam audio). With no word timing it stays plain.
+    - Fields are 2-column tiles; long values span both columns; red for risk, amber when re-asked. "Heard ▾" shows the exact words for all tiles at once.
+    - Clearer red banner.
+    - Saving fills the sheet with a calm tick, "Saved" and, if high risk, the red "Tell the ANM today".
+  - **Listening strip:** above the tab bar, a live waveform (`motion/LevelBars`, transform only) and her words. "Say it again" notices carry the orb's error state.
+  - **Ask:** its own hold-to-ask orb in the tab bar (and a panel on desktop), so questions can be spoken right there; quick questions as chips; `ask_hint` updated in six languages.
+  - **Person:** a 9-segment pregnancy bar (latest month said) and a BP trend chart (systolic/diastolic, the 140/90 thresholds dashed red, points over them red; SVG, two or more readings).
+  - Checks: acceptance 8/8; flow, m3, m4 and m6 pass; axe clean on 14 screens; no page errors. The saved overlay and listening strip were checked with a fake mic.
+  - The word-by-word caption needs a real voice: headless Chrome has none, so it is not verified here.
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

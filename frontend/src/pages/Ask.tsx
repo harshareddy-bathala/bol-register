@@ -15,6 +15,12 @@ import TypeInstead from '../components/TypeInstead'
 import { useT } from '../i18n'
 import { loadAsks, saveAsk, type AskEntry } from '../voice/askHistory'
 import { useSpeak } from '../voice/useSpeak'
+import MicButton from '../components/MicButton'
+import Chip from '../components/ui/Chip'
+import { useMedia } from '../lib/useMedia'
+import { speechSupported } from '../voice/speech'
+import { useLevelMeter } from '../voice/useLevelMeter'
+import { useRecognizer } from '../voice/useRecognizer'
 
 export default function Ask({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
@@ -33,6 +39,43 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   useEffect(() => {
     return () => stop() // stop speaking when leaving the page
   }, [stop])
+
+  // Ask by voice right here: hold the orb (or tap it and speak for a few seconds).
+  const rec = useRecognizer()
+  const meter = useLevelMeter()
+  const [listening, setListening] = useState(false)
+  const pressedAt = useRef(0)
+  const desktop = useMedia('(min-width: 1024px)')
+  const press = () => {
+    if (busy || listening) return
+    tts.stop()
+    pressedAt.current = Date.now()
+    setListening(true)
+    void meter.start()
+    void rec.hold(languages[0] ?? lang).then((text) => {
+      meter.stop()
+      setListening(false)
+      if (text.trim()) void ask(text.trim())
+    })
+  }
+  const release = () => {
+    if (Date.now() - pressedAt.current < 400) window.setTimeout(rec.release, 4500)
+    else rec.release()
+  }
+  const mic = (variant: 'bar' | 'panel') => (
+    <MicButton
+      variant={variant}
+      listening={listening}
+      busy={busy}
+      speaking={tts.speaking}
+      disabled={!speechSupported()}
+      level={meter.level}
+      interim={rec.interim}
+      label={listening ? t('listening') : t('hold_to_speak')}
+      onPress={press}
+      onRelease={release}
+    />
+  )
 
   const ask = async (question: string) => {
     if (!question.trim() || busy) return
@@ -86,26 +129,20 @@ export default function Ask({ profile }: { profile: Profile | null }) {
 
         {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait">{t('network_error')}</p>}
 
-        <div className="mt-6 grid gap-2.5">
+        {desktop && <div className="mt-8 rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{mic('panel')}</div>}
+        <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
           {['ask_tomorrow_q', 'ask_today_q'].map((k) => (
-            <button
-              key={k}
-              type="button"
-              disabled={busy}
-              onClick={() => void ask(t(k))}
-              data-testid={k}
-              className="press flex min-h-14 items-center gap-3 rounded-full border border-line-strong bg-surface px-5 text-left text-[16px] font-medium text-ink hover:border-ink disabled:opacity-50"
-            >
-              <QuestionIcon className="h-5 w-5 shrink-0" />
+            <Chip key={k} disabled={busy} onClick={() => void ask(t(k))} data-testid={k}>
+              <QuestionIcon className="h-4 w-4 shrink-0" />
               {plain(t(k))}
-            </button>
+            </Chip>
           ))}
         </div>
         <p className="mt-3 text-[13.5px] text-mute">{t('ask_hint')}</p>
         <TypeInstead disabled={busy} onSubmit={(text) => void ask(text)} />
       </main>
       <Footer />
-      <AppNav />
+      {!desktop ? <AppNav center={mic('bar')} /> : null}
     </div>
   )
 }

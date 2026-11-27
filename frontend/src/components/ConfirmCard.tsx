@@ -2,20 +2,18 @@
 // field with an icon and the exact words heard, red when high risk, and two big
 // answers. Tapping a row re-asks only that field.
 import { Rise } from 'cube-motion/react'
-import type { PointerEvent, ReactNode } from 'react'
+import type { PointerEvent } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import type { Phase, PersonStep } from '../voice/flowState'
-import { fieldLines, nameIn, plain, relationText } from './format'
-import { AlertIcon, CalendarIcon, CheckIcon, ChevronIcon, DropIcon, HeartIcon, MicIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from './icons'
+import Caption from './confirm/Caption'
+import FieldTiles from './confirm/FieldTiles'
+import SavedOverlay from './confirm/SavedOverlay'
+import { nameIn, plain, relationText } from './format'
+import { AlertIcon, CheckIcon, ChevronIcon, MicIcon, PersonIcon } from './icons'
 import MorphText from './motion/MorphText'
 import Orb from './motion/Orb'
 import TypeInstead from './TypeInstead'
-
-const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
-  pregnancy_month: PregnantIcon, bp: HeartIcon, weight_kg: ScaleIcon, hb: DropIcon,
-  medicines: PillIcon, danger_signs: AlertIcon, next_visit_date: CalendarIcon,
-}
 
 interface Props {
   draft: ParseResult
@@ -29,6 +27,7 @@ interface Props {
   onNo: () => void
   listening: boolean
   speaking?: boolean
+  said?: { text: string; upTo: number }
   level: number
   interim: string
   onPress: () => void
@@ -45,7 +44,6 @@ export default function ConfirmCard(p: Props) {
   const person = draft.fields.person?.value
   const saved = phase === 'saved'
   const risk = draft.high_risk
-  const issueFields = new Set(draft.issues.map((i) => i.field))
   const choosing = phase === 'choosing_person' && personStep === 'pick'
   const newStep = phase === 'choosing_person' && (personStep === 'is_new' || personStep === 'confirm_new')
   const askingName = phase === 'asking_field' && expect === 'person'
@@ -66,9 +64,11 @@ export default function ConfirmCard(p: Props) {
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {risk && (
-          <div className="flex items-center gap-2.5 bg-risk px-5 py-3 text-surface" role="alert">
-            <AlertIcon className="h-5 w-5 shrink-0" />
-            <span className="text-[15px] font-semibold leading-snug">{draft.risk_text || t('high_risk')}</span>
+          <div className="flex items-center gap-3 bg-risk px-5 py-3.5 text-surface" role="alert">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface/15">
+              <AlertIcon className="h-5 w-5" />
+            </span>
+            <span className="text-[16px] font-semibold leading-snug">{draft.risk_text || t('high_risk')}</span>
           </div>
         )}
 
@@ -76,12 +76,13 @@ export default function ConfirmCard(p: Props) {
           {/* The orb and what the app just said (large when there is no voice for this language) */}
           <div className="flex items-start gap-3">
             <Orb state={orbState} size={48} level={p.level} tone={risk ? 'risk' : undefined} icon={null} />
-            <p
-              className={`min-h-12 flex-1 pt-1 leading-snug text-ink-2 ${showText ? 'text-[22px] font-semibold text-ink' : 'text-[15px]'}`}
-              aria-live="polite"
-              data-testid="card-message"
-            >
-              {listening ? p.interim || t('listening') : hideMessage ? '' : message}
+            <p className="flex flex-1" aria-live="polite" data-testid="card-message">
+              <Caption
+                text={listening ? p.interim || t('listening') : hideMessage ? '' : message}
+                upTo={p.said && message.startsWith(p.said.text.slice(0, 24)) ? p.said.upTo : 0}
+                active={!!p.speaking && !listening}
+                large={showText}
+              />
             </p>
           </div>
 
@@ -165,35 +166,7 @@ export default function ConfirmCard(p: Props) {
             </div>
           )}
 
-          {/* Field rows */}
-          <ul className="mt-1 divide-y divide-line">
-            {fieldLines(draft.fields, lang).map(([field, text]) => {
-              const Icon = ICONS[field]
-              const flagged = issueFields.has(field) || expect === field
-              const danger = field === 'danger_signs' || (field === 'bp' && draft.risk_reasons.includes('bp_high'))
-              return (
-                <li key={field}>
-                  <button
-                    type="button"
-                    disabled={saved || busy}
-                    onClick={() => p.onTapRow(field)}
-                    className={`flex w-full items-start gap-3 py-3 text-left ${flagged ? 'my-1 rounded-2xl border border-wait-line bg-wait-bg px-3' : ''}`}
-                  >
-                    <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${danger ? 'bg-risk-bg text-risk' : 'bg-sunk text-ink'}`}>
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] text-mute">{t(`field.${field}`)}</span>
-                      <span className={`nums block text-[18px] font-semibold leading-snug ${danger ? 'text-risk' : 'text-ink'}`}>{text}</span>
-                      <span className="block truncate text-[12.5px] text-mute">
-                        {t('heard')}: “{draft.fields[field as keyof typeof draft.fields]?.source_text}”
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <FieldTiles draft={draft} lang={lang} expect={expect} disabled={saved || busy} onTap={p.onTapRow} />
 
           {!saved && <TypeInstead disabled={busy} onSubmit={p.onType} />}
           {!saved && (
@@ -204,11 +177,8 @@ export default function ConfirmCard(p: Props) {
         </div>
 
         {/* Always-visible footer: Yes, and Correct = hold (or tap) to speak */}
-        {saved ? (
-          <div className="flex items-center justify-center gap-2 border-t border-line px-4 py-4 text-[17px] font-semibold text-ink" role="status">
-            <CheckIcon className="h-5 w-5" /> {t('saved')}
-          </div>
-        ) : (
+        {saved && <SavedOverlay lang={lang} risk={risk} riskText={draft.risk_text || t('tell_anm')} />}
+        {saved ? null : (
           <div className="border-t border-line bg-surface p-3">
             <div className={`grid gap-2.5 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>
               {!choosing && (

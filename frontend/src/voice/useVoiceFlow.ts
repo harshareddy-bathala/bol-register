@@ -285,7 +285,7 @@ export function useVoiceFlow(opts: {
   }
 
   return {
-    state: s.current, level: meter.level, interim: rec.interim, recError: rec.error, speaking: tts.speaking,
+    state: s.current, level: meter.level, interim: rec.interim, recError: rec.error, speaking: tts.speaking, said: tts.said,
     pressMic: mic.press, releaseMic: mic.release, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
     confirm: () => {
       // Tapping ✔ during the read-back is normal: bump `run` first so the read-back's

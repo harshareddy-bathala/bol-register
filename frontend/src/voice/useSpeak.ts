@@ -60,6 +60,9 @@ export function useSpeak() {
   const audio = useRef<HTMLAudioElement | null>(null)
   const turn = useRef(0) // bumps on stop() so a late Sarvam response is not played
   const [speaking, setSpeaking] = useState(false) // drives the orb's speaking ripple
+  // What is being said and how far it has got (characters), for the live caption.
+  // upTo stays 0 when the voice gives no word timing; the caption then shows plain text.
+  const [said, setSaid] = useState<{ text: string; upTo: number }>({ text: '', upTo: 0 })
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return
@@ -82,6 +85,9 @@ export function useSpeak() {
         if (audio.current === el) audio.current = null
         resolve(ok)
       }
+      el.ontimeupdate = () => {
+        if (el.duration > 0) setSaid((s) => ({ ...s, upTo: Math.round((s.text.length * el.currentTime) / el.duration) }))
+      }
       el.onended = () => done(true)
       el.onpause = () => done(true) // stop() pauses it
       el.onerror = () => done(false)
@@ -92,6 +98,7 @@ export function useSpeak() {
     if (!text) return 'spoken'
     const id = ++turn.current
     setSpeaking(true)
+    setSaid({ text, upTo: 0 })
     try {
       return await speakTurn(text, lang, id)
     } finally {
@@ -118,6 +125,7 @@ export function useSpeak() {
       u.lang = voice.lang
       u.rate = 0.95
       const done = () => resolve('spoken')
+      u.onboundary = (e) => setSaid((s) => (s.text === text ? { text, upTo: e.charIndex + (e.charLength || 1) } : s))
       u.onend = done
       u.onerror = done
       window.setTimeout(done, 12000) // never hang the flow on a stuck utterance
@@ -133,5 +141,5 @@ export function useSpeak() {
     window.speechSynthesis?.cancel()
   }, [])
 
-  return { speak, hasVoice, stop, speaking }
+  return { speak, hasVoice, stop, speaking, said }
 }

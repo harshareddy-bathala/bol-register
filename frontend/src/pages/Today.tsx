@@ -235,6 +235,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           onNo={flow.deny}
           listening={st.phase === 'listening'}
           speaking={flow.speaking}
+          said={flow.said}
           level={flow.level}
           interim={flow.interim}
           onPress={flow.pressMic}

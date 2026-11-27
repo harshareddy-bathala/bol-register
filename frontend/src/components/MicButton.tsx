@@ -4,6 +4,7 @@
 import type { PointerEvent, ReactNode } from 'react'
 import { useT } from '../i18n'
 import MorphText from './motion/MorphText'
+import LevelBars from './motion/LevelBars'
 import Orb, { type OrbState } from './motion/Orb'
 
 interface Props {
@@ -77,9 +78,10 @@ export default function MicButton(p: Props) {
           <div className="mx-auto flex max-w-md flex-col gap-2">
             {p.notice && <div className="pointer-events-auto">{p.notice}</div>}
             {p.listening && (
-              <p className="rounded-2xl border border-line bg-surface px-4 py-2.5 text-center text-[16px] text-ink shadow-lg" aria-live="polite">
-                {p.interim || '…'}
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-[22px] border border-line bg-surface px-4 py-3 shadow-lg">
+                <LevelBars level={p.level} />
+                <p className="min-h-6 text-center text-[17px] leading-snug text-ink" aria-live="polite">{p.interim || '…'}</p>
+              </div>
             )}
           </div>
         </div>

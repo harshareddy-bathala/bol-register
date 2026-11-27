@@ -9,6 +9,8 @@ import AppNav from '../components/AppNav'
 import Footer from '../components/Footer'
 import { fieldLines, formatDate, nameIn, relationText } from '../components/format'
 import Header from '../components/Header'
+import BpTrend from '../components/person/BpTrend'
+import PregnancyBar from '../components/person/PregnancyBar'
 import { AlertIcon, CalendarIcon } from '../components/icons'
 import Tag from '../components/Tag'
 import { useT } from '../i18n'
@@ -60,6 +62,10 @@ export default function Person() {
                   </div>
                 </div>
               )}
+              {b.category === 'pregnant' && (data.visits.find((v) => v.pregnancy_month)?.pregnancy_month ?? b.pregnancy_month_at_registration) && (
+                <PregnancyBar lang={lang} month={(data.visits.find((v) => v.pregnancy_month)?.pregnancy_month ?? b.pregnancy_month_at_registration)!} />
+              )}
+              <BpTrend visits={data.visits} lang={lang} />
               {data.due_items[0] && (
                 <div className="mt-3 flex items-center gap-3 rounded-[20px] border border-line bg-surface p-4">
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-sunk">
