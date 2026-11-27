@@ -286,11 +286,11 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - e2e: every script passes the check like a person (`e2e/human.py`). API writes from scripts use `api_write()`, which solves the puzzle in Python, so the scripts run with `uv run --with playwright --with altcha`.
   - On a local no-key server with the check on: `acceptance.py` 8/8, `flow.py`, `m3.py`, `m4.py`, `m6.py` all pass with no page errors.
   - Firefox (no speech, no View Transitions) and Chrome with reduced motion: full sample → save → timeline flow works.
+- **Live (27 Nov):** deployed to https://bol-register.fly.dev; `/api/health` shows `human_check: true`, writes without the cookie get 403. `e2e/acceptance.py` passed **8/8** against the live URL; the demo was then reset to the fresh seed (20 visits).
 - **Bundle:** the app's first load is ~121 KB gzipped JS + 24 KB CSS. Landing (7 KB), ANM (4 KB), ALTCHA (37 KB) and Hairline (49 KB) are lazy chunks.
 
 ## Next
 
-- Deploy the redesign: `fly deploy --ha=false --remote-only`, then `e2e/acceptance.py` against the live URL.
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
 - On demo day: `min_machines_running = 1` in fly.toml + `fly deploy --ha=false --remote-only`, so nobody waits for a wake-up.
 - Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
