@@ -18,13 +18,28 @@ from pathlib import Path
 
 LEXICON_DIR = Path(__file__).parent / "lexicon"
 
-_TELUGU = "ఀ-౿"
-_DEVANAGARI = "ऀ-ॣ०-ॿ"  # excludes the danda punctuation
+# One character class per script, so a word never mixes scripts.
+# Digits are excluded (they are mapped to ASCII first).
+_SCRIPTS = {
+    "te": "ఀ-౥౰-౿",
+    "hi": "ऀ-ॣ॰-ॿ",  # also excludes danda punctuation
+    "ta": "஀-௥௰-௿",
+    "kn": "ಀ-೥೰-೿",
+    "ml": "ഀ-൥൰-ൿ",
+}
+_INDIC = "".join(_SCRIPTS.values())
 _TOKEN_RE = re.compile(
-    rf"\d+(?:\.\d+)?|[a-z]+|[{_TELUGU}‌‍]+|[{_DEVANAGARI}‌‍]+|/"
+    r"\d+(?:\.\d+)?|[a-z]+|" + "|".join(f"[{r}‌‍]+" for r in _SCRIPTS.values()) + "|/"
 )
 # Indic digits -> ASCII (one char each, so offsets stay valid).
-_DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९", "01234567890123456789")
+_DIGITS = str.maketrans(
+    "౦౧౨౩౪౫౬౭౮౯"  # Telugu
+    "०१२३४५६७८९"  # Devanagari
+    "௦௧௨௩௪௫௬௭௮௯"  # Tamil
+    "೦೧೨೩೪೫೬೭೮೯"  # Kannada
+    "൦൧൨൩൪൫൬൭൮൯",  # Malayalam
+    "0123456789" * 5,
+)
 # Spelling noise that should not block a match: nukta, chandrabindu, Telugu
 # arasunna, zero-width joiners.
 _NOISE = str.maketrans({"़": None, "ँ": "ं", "ఁ": None, "‌": None, "‍": None})
@@ -43,7 +58,7 @@ class Token:
 
     @property
     def is_indic(self) -> bool:
-        return bool(re.match(rf"[{_TELUGU}{_DEVANAGARI}]", self.norm))
+        return bool(re.match(f"[{_INDIC}]", self.norm))
 
 
 def prepare(transcript: str) -> str:

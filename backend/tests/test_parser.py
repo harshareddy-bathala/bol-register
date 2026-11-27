@@ -384,3 +384,100 @@ def test_api_parse(client):
     assert r.status_code == 200 and body["intent"] == "visit"
     assert len(body["beneficiary_candidates"]) == 2
     assert body["fields"]["bp"] == {"value": {"sys": 130, "dia": 90}, "source_text": "BP నూట ముప్పై by తొంభై", "confidence": 0.95}
+
+
+# ---- South Indian languages: Tamil, Kannada, Malayalam -----------------------------------
+
+GOLDEN_SOUTH = {
+    "ta": "லட்சுமிக்கு எட்டு மாதம், பிபி நூற்று முப்பது பை தொண்ணூறு, அயர்ன் மாத்திரை கொடுத்தேன், அடுத்த செக்கப் இருபதாம் தேதி",
+    "kn": "ಲಕ್ಷ್ಮಿಗೆ ಎಂಟು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಮೂವತ್ತು ಬೈ ತೊಂಬತ್ತು, ಐರನ್ ಮಾತ್ರೆ ಕೊಟ್ಟೆ, ಮುಂದಿನ ಚೆಕಪ್ ಇಪ್ಪತ್ತನೇ ತಾರೀಖು",
+    "ml": "ലക്ഷ്മിക്ക് എട്ട് മാസം, ബിപി നൂറ്റി മുപ്പത് ബൈ തൊണ്ണൂറ്, അയൺ ഗുളിക കൊടുത്തു, അടുത്ത ചെക്കപ്പ് ഇരുപതാം തീയതി",
+}
+
+
+@pytest.mark.parametrize("lang", ["ta", "kn", "ml"])
+def test_golden_south(lang):
+    r = p(GOLDEN_SOUTH[lang], lang, languages=[lang])
+    assert (val(r, "pregnancy_month"), val(r, "bp"), val(r, "next_visit_date")) == (8, {"sys": 130, "dia": 90}, "2026-12-20")
+    assert val(r, "medicines") == [{"name": "IFA", "quantity": None, "given": True}]
+    assert codes(r) == ["ambiguous_person"] and len(r.beneficiary_candidates) == 2
+    assert r.readback.endswith({"ta": "சரியா?", "kn": "ಸರಿನಾ?", "ml": "ശരിയാണോ?"}[lang])
+
+
+@pytest.mark.parametrize("text,lang,who", [
+    ("சுரேஷின் மனைவி லட்சுமி எட்டு மாதம்", "ta", "lakshmi_s"),
+    ("ರಮೇಶ್ ಅವರ ಹೆಂಡತಿ ಲಕ್ಷ್ಮಿಗೆ ಎಂಟು ತಿಂಗಳು", "kn", "lakshmi_r"),
+    ("സുരേഷിന്റെ ഭാര്യ ലക്ഷ്മി എട്ട് മാസം", "ml", "lakshmi_s"),
+    ("பத்மாவுக்கு மூன்று மாதம்", "ta", "padma"),
+    ("ಪದ್ಮಗೆ ಮೂರು ತಿಂಗಳು", "kn", "padma"),
+])
+def test_person_south(text, lang, who):
+    assert val(p(text, lang, languages=[lang]), "person")["beneficiary_id"] == ID[who]
+
+
+@pytest.mark.parametrize("text,lang,field,value", [
+    ("பத்மா பிபி 120/80", "ta", "bp", {"sys": 120, "dia": 80}),
+    ("ಪದ್ಮ ಬಿಪಿ ನೂರಾ ಇಪ್ಪತ್ತು ಬೈ ಎಂಬತ್ತು", "kn", "bp", {"sys": 120, "dia": 80}),
+    ("പദ്മ ബിപി നൂറ്റിയിരുപത് ബൈ എൺപത്", "ml", "bp", {"sys": 120, "dia": 80}),
+    ("பத்மா எட்டாவது மாதம்", "ta", "pregnancy_month", 8),
+    ("ಪದ್ಮ ಎಂಟನೇ ತಿಂಗಳು", "kn", "pregnancy_month", 8),
+    ("പദ്മ എട്ടാം മാസം", "ml", "pregnancy_month", 8),
+    ("பத்மா அடுத்த செக்கப் நாளைக்கு", "ta", "next_visit_date", "2026-11-28"),
+    ("ಪದ್ಮ ಮುಂದಿನ ವಾರ", "kn", "next_visit_date", "2026-12-04"),
+    ("പദ്മ അടുത്ത ചെക്കപ്പ് ഇരുപത്തിയഞ്ച് തീയതി", "ml", "next_visit_date", "2026-12-25"),
+    ("பத்மா எடை அறுபது கிலோ", "ta", "weight_kg", 60),
+    ("ಪದ್ಮ ತೂಕ ಐವತ್ತೈದು ಕೆಜಿ", "kn", "weight_kg", 55),
+    ("பத்மா எடை ஐம்பத்தைந்து கிலோ", "ta", "weight_kg", 55),
+    ("പദ്മ ഭാരം അമ്പത്തി അഞ്ച് കിലോ", "ml", "weight_kg", 55),
+])
+def test_fields_south(text, lang, field, value):
+    assert val(p(text, lang, languages=[lang]), field) == value
+
+
+@pytest.mark.parametrize("text,lang,expected", [
+    ("பத்மா கால்சியம் கொடுக்கவில்லை", "ta", [("Calcium", False)]),
+    ("ಪದ್ಮ ಐರನ್ ಮಾತ್ರೆ ಕೊಟ್ಟಿಲ್ಲ", "kn", [("IFA", False)]),
+    ("പദ്മ അയൺ ഗുളിക കൊടുത്തില്ല", "ml", [("IFA", False)]),
+    ("பத்மா டிடி ஊசி கொடுத்தேன்", "ta", [("Td", True)]),
+])
+def test_medicines_south(text, lang, expected):
+    assert [(m["name"], m["given"]) for m in val(p(text, lang, languages=[lang]), "medicines")] == expected
+
+
+@pytest.mark.parametrize("text,lang,code", [
+    ("பத்மா ரத்தப்போக்கு", "ta", "bleeding"), ("பத்மா கால் வீக்கம்", "ta", "swelling"),
+    ("ಪದ್ಮಗೆ ತಲೆನೋವು ಜಾಸ್ತಿ", "kn", "severe_headache"), ("ಪದ್ಮ ಮಗು ಚಲನೆ ಕಡಿಮೆ", "kn", "reduced_fetal_movement"),
+    ("പദ്മ അപസ്മാരം", "ml", "fits"), ("പദ്മ കാഴ്ച മങ്ങൽ", "ml", "blurred_vision"),
+])
+def test_danger_south(text, lang, code):
+    r = p(text, lang, languages=[lang])
+    assert val(r, "danger_signs") == [code] and r.high_risk
+
+
+def test_negated_danger_south():
+    assert val(p("പദ്മ നീര് ഇല്ല", "ml", languages=["ml"]), "danger_signs") is None
+
+
+@pytest.mark.parametrize("text,lang,intent", [
+    ("ஆமா", "ta", "confirm_yes"), ("ಹೌದು", "kn", "confirm_yes"), ("അതെ", "ml", "confirm_yes"),
+    ("இல்லை", "ta", "confirm_no"), ("ಇಲ್ಲ", "kn", "confirm_no"), ("അല്ല", "ml", "confirm_no"),
+    ("நாளைக்கு யார் வீட்டுக்கு போகணும்?", "ta", "ask_tomorrow"),
+    ("ನಾಳೆ ಯಾರ ಮನೆಗೆ ಹೋಗಬೇಕು?", "kn", "ask_tomorrow"),
+    ("ഇന്ന് ആരുടെ വീട്ടിൽ പോകണം?", "ml", "ask_today"),
+])
+def test_intents_south(text, lang, intent):
+    assert p(text, lang, languages=[lang]).intent == intent
+
+
+def test_new_person_tamil_strips_genitive():
+    r = p("புதிய பெயர் சுஜாதா, ராஜுவின் மனைவி", "ta", languages=["ta"])
+    v = val(r, "person")
+    assert (v["name_native"], v["relation_name_native"], v["relation_type"]) == ("சுஜாதா", "ராஜு", "wife_of")
+    assert r.readback == "சுஜாதா, ராஜு மனைவி. சரியா?"
+
+
+def test_correction_kannada():
+    card = p(GOLDEN_SOUTH["kn"], "kn", languages=["kn"], beneficiary_id=ID["lakshmi_r"]).fields
+    r = p("ಇಲ್ಲ, ಬಿಪಿ ನೂರ ನಲವತ್ತು", "kn", languages=["kn"], fields=card, beneficiary_id=ID["lakshmi_r"])
+    assert r.changed_fields == ["bp"] and val(r, "bp") == {"sys": 140, "dia": 90}
+    assert r.readback == "BP 140/90. ಸರಿನಾ?"

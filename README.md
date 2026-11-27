@@ -22,6 +22,10 @@ That's all. The app works fully with **no API keys**: browser speech and a built
 
 To start over with fresh sample data: `docker compose down -v && docker compose up --build`.
 
+## Languages
+
+The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi and English**, as well as the English words ASHAs mix in (BP, months, tablets, checkup), whether written in Latin or in the regional script. During onboarding the ASHA picks her languages in order, and the app listens for those first. Adding a language is one lexicon file (`backend/app/parser/lexicon/lang/<code>.json`), one read-back file (`backend/app/templates/readback/<code>.json`) and one UI file (`frontend/src/i18n/<code>.json`).
+
 ## Which browser
 
 - **Chrome or Edge** for voice (they have the Web Speech API).

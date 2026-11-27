@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import Beneficiary
-from ..parser.names import Person
+from ..parser.names import Person, phonetic_key
 from ..parser.parse import Context, parse
 from ..timeutil import today as ist_today
 
@@ -34,7 +34,8 @@ class ParseIn(BaseModel):
 def people_from_db(session: Session) -> list[Person]:
     return [
         Person(
-            id=b.id, name_native=b.name_native, name_latin=b.name_latin, phonetic_key=b.phonetic_key,
+            # Key recomputed from the name so matching rules can improve without a migration.
+            id=b.id, name_native=b.name_native, name_latin=b.name_latin, phonetic_key=phonetic_key(b.name_latin),
             relation_type=b.relation_type, relation_name=b.relation_name,
             relation_name_native=b.relation_name_native, village=b.village, category=b.category,
         )

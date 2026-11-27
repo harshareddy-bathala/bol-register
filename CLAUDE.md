@@ -91,7 +91,7 @@ PROGRESS.md
 - ASHA worker: rural woman, school-level education, low-cost Android phone, weak signal, speaks with hands busy at a doorstep with noise around (children, TV, traffic, livestock). Speaks her regional language with a rural accent and mixes in English words (BP, checkup, tablets, months).
 - ANM nurse: supervises several ASHAs, uses the web dashboard on a laptop or tablet.
 - Languages for the prototype: Telugu (primary demo), Hindi, English, with full rule-based parser support. Structure everything so a new language is just new lexicon + i18n JSON files.
-- (Changed 27 Nov, per chat) Onboarding offers multiple Indian languages, not "coming soon". The ASHA picks her most-spoken languages in order (up to 3), and the app recognises those first: speech recognition uses her first language, then the next; the parser loads only her languages' lexicons (`parser/lexicon/lang/<code>.json`) plus English, which is always on. How deep the support goes for languages beyond te/hi/en is recorded in PROGRESS.md.
+- (Changed 27 Nov, per chat) Onboarding offers multiple Indian languages, not "coming soon". The ASHA picks her most-spoken languages in order (up to 3), and the app recognises those first: speech recognition uses her first language, then the next; the parser loads only her languages' lexicons (`parser/lexicon/lang/<code>.json`) plus English, which is always on. Decided 27 Nov: the South Indian languages get full support now (Telugu, Tamil, Kannada, Malayalam, plus Hindi and English): lexicons, read-back templates (`app/templates/readback/<code>.json`) and tests. Other Indian languages come later if time allows.
 
 ## 6. Data model (SQLite)
 
@@ -165,7 +165,7 @@ States: `idle → listening → processing → confirming → awaiting_answer �
 7. Ask: "రేపు ఎవరి ఇంటికి వెళ్లాలి?" → spoken list of tomorrow's due visits, high-risk first, shown as cards. Answers come only from the database. If nothing is due, say so.
 8. New person: "కొత్త పేరు, సుజాత, రాజు భార్య" → read back "సుజాత, రాజు భార్య. సరేనా?" → yes → create beneficiary.
 
-All UI and spoken strings come from `i18n/{te,hi,en}.json`. Read-back sentences are built on the server from templates in `readback.py` so the wording is consistent and testable.
+All UI and spoken strings come from `i18n/<code>.json`. Read-back sentences are built on the server by `readback.py` from `app/templates/readback/<code>.json`, so the wording is consistent and testable.
 
 ## 10. When things go wrong (judges score this heavily, so make every case visible and demoable)
 
@@ -254,7 +254,7 @@ Final acceptance test (must pass on a fresh clone with no keys, in Chrome):
 1. Today shows seeded due visits with high risk on top.
 2. Tapping the golden Telugu sample gives Lakshmi + choice between the two Lakshmis, month 8, BP 130/90, IFA given, next date = next 20th, and a spoken or displayed Telugu read-back.
 3. Saying or tapping yes saves it; the person timeline shows it.
-4. "కాదు, BP నూట నలభై" changes only BP to 140/90 and the visit becomes high risk (red), visible on `/anm`.
+4. "కాదు, BP నూట నలభై" changes only BP to 140/90; the visit is high risk (red) and visible on `/anm`. (Decided 27 Nov: the rule stays systolic ≥ 140 OR diastolic ≥ 90, so the golden 130/90 is already red before the correction.)
 5. A garbled sample gets the "please say it again" message and saves nothing.
 6. "రేపు ఎవరి ఇంటికి వెళ్లాలి?" lists tomorrow's visits, high risk first.
 7. The same visit in Hindi works.

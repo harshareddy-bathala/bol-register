@@ -1,0 +1,63 @@
+{
+ "ask_ok": "Is that right?",
+ "months": "{n} months",
+ "one_month": "1 month",
+ "bp": "BP {v}",
+ "weight": "weight {v} kg",
+ "hb": "Hb {v}",
+ "next": "next checkup {d}",
+ "given": "given",
+ "not_given": "not given",
+ "danger": "danger signs: {v}",
+ "risk": "This is high risk. Tell the ANM today.",
+ "empty": "I didn't hear anything, please say it again.",
+ "no_fields": "I couldn't hear clearly, please say it again.",
+ "what_wrong": "What is wrong?",
+ "unknown_person": "Is {name} someone new?",
+ "missing_name": "Whose house was it? Please say the name.",
+ "ambiguous": "{name}, {rel}?",
+ "saved": "Saved.",
+ "reask": {
+  "bp": "Please say the BP again.",
+  "pregnancy_month": "Which month? Please say it again.",
+  "next_visit_date": "Please say the next date again.",
+  "weight_kg": "Please say the weight again.",
+  "hb": "Please say the Hb again."
+ },
+ "relation": {
+  "wife_of": "wife of {n}",
+  "daughter_of": "daughter of {n}",
+  "mother_of": "mother of {n}"
+ },
+ "meds": {
+  "IFA": "iron tablets",
+  "Calcium": "calcium tablets",
+  "Td": "Td injection"
+ },
+ "signs": {
+  "bleeding": "bleeding",
+  "swelling": "swelling",
+  "severe_headache": "severe headache",
+  "blurred_vision": "blurred vision",
+  "fits": "fits",
+  "reduced_fetal_movement": "baby moving less"
+ },
+ "num": null,
+ "cal": [
+  "",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+ ],
+ "date": "{d} {m}",
+ "sep": ", "
+}

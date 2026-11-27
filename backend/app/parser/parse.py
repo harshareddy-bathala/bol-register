@@ -15,7 +15,7 @@ from ..risk import risk_reasons
 from .extract import extract, validate
 from .fields import VISIT_FIELDS, Field, issue
 from .intents import detect
-from .names import NameResult, Person, display_latin, find_relation, is_name_like, match_person
+from .names import NameResult, Person, clean_spoken_name, display_latin, find_relation, is_name_like, match_person
 from .text import original, prepare, span_text, tokenize, using_languages
 
 
@@ -224,7 +224,7 @@ def _new_person(res: ParseResult, text: str, tokens, start: int, lang: str) -> P
     value: dict[str, Any] = {"new": True, "name_native": native, "name_latin": display_latin(native)}
     rel_text = None
     if relation:
-        rel_tok = tokens[relation.name_token].text
+        rel_tok = clean_spoken_name(tokens[relation.name_token])  # ராஜுவின் -> ராஜு
         value.update(relation_type=relation.relation_type, relation_name=display_latin(rel_tok),
                      relation_name_native=rel_tok)
         rel_text = rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)

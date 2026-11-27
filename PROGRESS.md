@@ -53,6 +53,19 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - 142 in `test_parser.py`: golden te/hi/en, every date form, every danger sign, negation, BP forms and issues, months, numbers, intents, new person, corrections, garbage, the language filter, and the API.
   - 11 M0 smoke tests.
 
+## Done (M1b, 27 Nov 2026): South Indian languages
+
+- Full parser support for **Tamil, Kannada and Malayalam** (`lexicon/lang/{ta,kn,ml}.json`). Each covers:
+  - numbers, incl. compounds like நூற்று முப்பது / ನೂರ ಮೂವತ್ತು / നൂറ്റി മുപ്പത്, fused forms, ordinals
+  - BP, month, date and relative-date words, weight/Hb, tablets, given/negation, medicines
+  - danger signs, yes/no/new-person/relation intents, case suffixes, month names
+  - English words as each script's STT writes them
+- Tokenizer handles all five scripts and their digits. `translit.py` adds a dedicated Tamil romaniser and Malayalam chillu handling.
+- Phonetic keys now devoice (d→t, g→k, b→p, j→s) and handle ch→s, so Padma = பத்மா and Lakshmi = லட்சுமி.
+- Read-back templates moved to `app/templates/readback/<code>.json` (te, hi, en, ta, kn, ml).
+- `/api/parse` recomputes phonetic keys from `name_latin`, so matching improvements need no DB migration.
+- Tests: **196 passing**, incl. golden ta/kn/ml, relation disambiguation, fields, negation, danger signs, intents, new person, and a Kannada correction.
+
 ## Next (M2)
 
 - `src/voice/` state machine (idle → listening → processing → confirming → awaiting_answer → saved, plus asking_field / choosing_person / retry / error).
@@ -65,8 +78,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - Seed relation names are Latin only, so Telugu cards read "Suresh భార్య". Consider adding a `relation_name_native` display field or transliterating in M6.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - The mic button is disabled until M2.
-- **Spec conflict, waiting for a decision:** section 8 says high risk when systolic ≥ 140 **or diastolic ≥ 90**. So the golden visit (130/90) is already high risk, while acceptance test 4 implies it only becomes high risk after the correction to 140/90. The code follows section 8 for now.
-- Parser support for languages beyond te/hi/en depends on the scope decision below.
+- ta/kn/ml lexicons were written without a native-speaker review. Fused tens+unit number words are covered for dates (21–31) and common BP/weight values (x5); other fused forms (e.g. ಐವತ್ತಮೂರು = 53) are not yet listed. Spaced forms ("ಐವತ್ತು ಮೂರು") always work.
+- Read-backs show names in Latin when the stored name is in another script (e.g. a Telugu name read back in Tamil).
 
 ## Decisions
 
@@ -79,6 +92,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **TypeScript 7.0.2** (the native compiler; matches the current create-vite template). `tsc -b` passes.
 - **Uvicorn runs with `--no-access-log`** so no request paths or health data end up in logs.
 - **Live deployment (M6): Vercel.** FastAPI + static build run natively. Vercel's filesystem is ephemeral, so the live link will use Postgres (Neon via the Vercel Marketplace) through an optional `DATABASE_URL`; Docker/local stay SQLite. The local `vercel` CLI shim currently fails (installed under a different Node version than the active one, node@26.13.1); fix with `npm i -g vercel`.
+- **Risk rule (decided 27 Nov):** keep systolic ≥ 140 OR diastolic ≥ 90. The golden 130/90 is already high risk; acceptance test 4 reworded in CLAUDE.md.
+- **Languages (decided 27 Nov):** the South Indian languages (te, ta, kn, ml) + hi + en get the full parser now; other Indian languages later if time allows. Onboarding (M6) lists all and lets her order up to 3; voice uses her first language, then the next.
 - **Team:** taumoeba (solo), Bathala Harshavardhan Reddy.
 - **Per-language lexicons** (`lexicon/lang/<code>.json`), selected by the ASHA's languages. English is always on because ASHAs mix English words in. Romanized Telugu/Hindi live in their language's file.
 - **Next-visit date** = the next occurrence strictly after today (saying "27th" on the 27th means next month). "కల్/कल" followed by "से/నుండి/since" is not treated as a date ("since yesterday").

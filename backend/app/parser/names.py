@@ -12,38 +12,32 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from indic_transliteration import sanscript
-from indic_transliteration.sanscript import transliterate
 from rapidfuzz import fuzz
 
 from .numbers import is_number_word, lex as number_lex
+from .translit import to_latin_raw
 from .text import PhraseSet, Token, active_languages, load, normalise_word, phrases
-
-_TELUGU = re.compile(r"[ఀ-౿]")
-_DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-_DEV_CONSONANT = re.compile(r"[क-हक़-य़]$")
 
 MATCH_THRESHOLD = 80  # minimum rapidfuzz ratio to call it the same name
 CLEAR_MARGIN = 10  # the best must beat the next by this much to be "clear"
 
 # Applied in order. Collapses spelling variants of the same sound.
 _RULES: list[tuple[str, str]] = [
-    ("ksh", "ks"), ("x", "ks"), ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"),
+    ("ksh", "ks"), ("x", "ks"),
+    ("tchu", "ks"), ("tsu", "ks"),  # Tamil லட்சுமி (latsumi) = Lakshmi
+    ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"),
     ("w", "v"), ("th", "t"), ("dh", "d"), ("bh", "b"), ("kh", "k"), ("gh", "g"), ("ph", "f"),
-    ("sh", "s"), ("z", "j"), ("y", "i"),
+    ("ch", "s"), ("sh", "s"), ("z", "j"), ("y", "i"),
 ]
+# Tamil script has no voiced stops, so பத்மா reads "patma". Devoice every key
+# the same way so Padma and பத்மா meet.
+_DEVOICE = str.maketrans({"d": "t", "g": "k", "b": "p", "j": "s"})
 
 
 def to_latin(text: str) -> str:
-    """Transliterate Telugu or Devanagari to plain lowercase Latin letters."""
-    src = text
-    if _TELUGU.search(text):
-        text = transliterate(text, sanscript.TELUGU, sanscript.ITRANS)
-    elif _DEVANAGARI.search(text):
-        text = transliterate(text, sanscript.DEVANAGARI, sanscript.ITRANS)
-        if text.endswith("a") and _DEV_CONSONANT.search(src):
-            text = text[:-1]  # Hindi drops the final schwa: रमेश = Ramesh
-    text = text.replace("è", "e").replace("ò", "o")  # Telugu short e/o in ITRANS
+    """Transliterate any supported Indic script to plain lowercase Latin letters."""
+    text = to_latin_raw(text)
+    text = text.replace("è", "e").replace("ò", "o")  # short e/o in ITRANS output
     return re.sub(r"[^a-z]", "", text.lower())
 
 
@@ -51,6 +45,7 @@ def phonetic_key(name: str) -> str:
     s = to_latin(name)
     for old, new in _RULES:
         s = s.replace(old, new)
+    s = s.translate(_DEVOICE)
     s = re.sub(r"(.)\1+", r"\1", s)  # double letters -> single
     if len(s) > 3 and s.endswith("a"):
         s = s[:-1]  # Ramesha / Ramesh, Sujatha / సుజాత
@@ -129,7 +124,12 @@ def strip_suffixes(word: str) -> list[str]:
     return out
 
 
-_DISPLAY_SUFFIXES = ("గారికి", "గారిని", "గారు", "గారి", "కి", "కు")
+_DISPLAY_SUFFIXES = (
+    "గారికి", "గారిని", "గారు", "గారి", "కి", "కు",  # Telugu
+    "வின்", "க்கு", "ின்", "உடைய",  # Tamil
+    "ಅವರಿಗೆ", "ಅವರ", "ಗೆ",  # Kannada
+    "വിന്റെ", "ിന്റെ", "ന്റെ", "യുടെ", "ുടെ", "യ്ക്ക്", "ക്ക്",  # Malayalam
+)
 
 
 def clean_spoken_name(tok: Token) -> str:
@@ -185,11 +185,11 @@ def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> N
         best = scored[0][1]
         cands = [(p, s) for p, s in scored if s >= max(MATCH_THRESHOLD, best - CLEAR_MARGIN + 1)]
         if relation:
-            rel_key = phonetic_key(tokens[relation.name_token].norm)
-            rel_type = relation.relation_type
+            rel_word = tokens[relation.name_token].norm
             narrowed = [
                 (p, s) for p, s in cands
-                if fuzz.ratio(phonetic_key(p.relation_name), rel_key) >= MATCH_THRESHOLD and p.relation_type == rel_type
+                if score(rel_word, phonetic_key(p.relation_name)) >= MATCH_THRESHOLD
+                and p.relation_type == relation.relation_type
             ]
             cands = narrowed or cands
         status = "matched" if len(cands) == 1 else "ambiguous"
