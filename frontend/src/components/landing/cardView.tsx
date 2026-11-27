@@ -49,13 +49,13 @@ export function demoView(lang: DemoLang): CardView {
 function personText(r: ParseResult, lang: string): string {
   const p = r.fields.person?.value
   if (p?.name_native || p?.name_latin) {
-    const rel = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native)
-    return [nameIn(lang, p.name_native, p.name_latin)[0], rel].filter(Boolean).join(' · ')
+    const rel = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native, p.relation_display)
+    return [nameIn(lang, p.name_native, p.name_latin, p.name_display)[0], rel].filter(Boolean).join(' · ')
   }
   const c = r.beneficiary_candidates
   if (c.length) {
-    const rels = c.map((x) => relationText(lang, x.relation_type, x.relation_name, x.relation_name_native)).filter(Boolean)
-    return `${nameIn(lang, c[0].name_native, c[0].name_latin)[0]}${rels.length > 1 ? ` · ${rels.join(' / ')}` : ''} ?`
+    const rels = c.map((x) => relationText(lang, x.relation_type, x.relation_name, x.relation_name_native, x.relation_display)).filter(Boolean)
+    return `${nameIn(lang, c[0].name_native, c[0].name_latin, c[0].name_display)[0]}${rels.length > 1 ? ` · ${rels.join(' / ')}` : ''} ?`
   }
   return r.fields.person?.source_text ? `${r.fields.person.source_text} ?` : '?'
 }

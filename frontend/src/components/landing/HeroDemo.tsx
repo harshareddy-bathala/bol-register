@@ -72,7 +72,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
 
   // Her own try drives the phone while it is open.
   const shown: Stage = !paused ? stage : say.phase === 'listening' ? 'listen' : say.phase === 'thinking' ? 'think' : say.phase === 'result' ? 'card' : 'idle'
-  const view = say.phase === 'result' && say.result ? resultView(say.result, lang) : undefined
+  const view = say.phase === 'result' && say.result ? resultView(say.result, (say.result.language as DemoLang) || lang) : undefined
   const readback = view ? view.readback : demoFor(lang).readback
   const ownCaption = say.phase === 'result'
     ? `Read by the built-in parser · ${(say.took.ms / 1000).toFixed(say.took.ms < 1000 ? 2 : 1)} s`

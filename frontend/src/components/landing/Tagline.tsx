@@ -7,7 +7,7 @@ import { TAGLINE, type DemoLang } from './demoScript'
 export default function Tagline({ lang }: { lang: DemoLang }) {
   const line = lang === 'en' ? '' : TAGLINE[lang]
   return (
-    <p lang={lang} className="mt-4 min-h-[1.4em] text-[clamp(20px,2.4vw,28px)] font-medium leading-snug text-ink-2" data-testid="hero-tagline">
+    <p lang={lang} className="mt-4 min-h-[1.4em] text-[clamp(20px,2.4vw,28px)] font-medium leading-snug text-ink-2 text-balance max-sm:text-[20px]" data-testid="hero-tagline">
       <Rise key={lang} as="span" className="block">{line}</Rise>
     </p>
   )

@@ -74,9 +74,9 @@ export default function Landing() {
 
       <main>
         {/* Hero */}
-        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
-          <Rise targets="children" className="min-w-0">
-            <h1 className="font-display text-hero tracking-[-0.02em]">Speak the visit. The register writes itself.</h1>
+        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 lg:items-start overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
+          <Rise targets="children" className="min-w-0 lg:pt-[72px]">
+            <h1 className="font-display text-hero tracking-[-0.02em] text-balance">Speak the visit. The register writes itself.</h1>
             <Tagline lang={heroLang} />
             <p className="mt-6 max-w-xl text-lead text-ink-2">
               A voice register for India’s ASHA health workers.

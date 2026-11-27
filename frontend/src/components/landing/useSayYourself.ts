@@ -9,11 +9,11 @@ import { demoFor, type DemoLang } from './demoScript'
 
 export type SayPhase = 'off' | 'listening' | 'typing' | 'thinking' | 'result'
 
-async function demoParse(transcript: string, lang: DemoLang): Promise<ParseResult> {
+async function demoParse(transcript: string, lang: DemoLang, heroLang: DemoLang): Promise<ParseResult> {
   const res = await fetch('/api/demo/parse', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ transcript, language: lang, languages: [lang, 'en'] }),
+    body: JSON.stringify({ transcript, language: lang, languages: [heroLang, 'en'] }),
   })
   if (res.status === 429) throw new Error('rate_limited')
   if (!res.ok) throw new Error('server')
@@ -58,7 +58,10 @@ export function useSayYourself(lang: DemoLang) {
       setPhase('thinking')
       try {
         const t0 = performance.now()
-        setResult(await demoParse(transcript, lang))
+        // Typed in Latin script (an English visitor) -> read back in English;
+        // any Indic script -> the hero's language. Romanized words still match.
+        const spoken: DemoLang = /[\u0900-\u0D7F]/.test(transcript) ? lang : 'en'
+        setResult(await demoParse(transcript, spoken, lang))
         setTook((x) => ({ ms: performance.now() - t0, n: x.n + 1 }))
         setPhase('result')
       } catch (e) {
