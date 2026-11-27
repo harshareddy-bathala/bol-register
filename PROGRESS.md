@@ -427,6 +427,8 @@ A review against the Round 1 Idea/Prompt/Impact texts found four promises missin
 - ANM villages/ASHAs tables scroll inside their card on a phone (390 px had page-wide sideways scroll).
 - PIN lock: started, then dropped per chat ("PIN isn't needed").
 - Tests: **310 pytest passing**. e2e on a local no-key server with the human check on: acceptance 8/8, flow, m3, m4, m6, and new `claim.py`, `offline.py`, `dictionary.py`, all with no page errors.
+- Fresh clone (no `.env`) → `docker compose build --no-cache` (58 s) + up: acceptance 8/8, claim, offline, dictionary pass. axe WCAG 2 A/AA clean on the new screens (claim answer, saved registers sheet, Me sheet, ANM) in light and dark.
+- **Live:** deployed to https://bol-register.fly.dev; acceptance 8/8, claim and offline pass against it; the demo was then reset to the fresh seed.
 
 ## Next
 
