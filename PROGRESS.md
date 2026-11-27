@@ -320,6 +320,15 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
     - no page errors
     - Landing chunk 15 KB gz
 
+- **Phase 2b, landing rebuilt lighter (27 Nov, per chat: "too dense"):**
+  - About a third of the text.
+  - Sections: hero → a one-sentence problem that lights up word by word as you scroll → three stacking step cards → 7 failure-case cards (pinned and sliding sideways on desktop, swipe on phones) → ANM band with the dashboard tilting into place → language marquee + one listen card → 4 privacy cards → "Try it in two minutes" close.
+  - The hero "Say it in ___" follows the phone's language.
+  - Scroll motion uses CSS scroll timelines (`sd-word`, `sd-tilt`, `sd-grow`, `sd-grow-phone` in index.css), with static fallbacks.
+  - It animates only transform or colour, never opacity, so text keeps AA contrast at every scroll position (axe found this).
+  - Removed: TwoMinutes, HerDay, HowItWorks, Scenarios.
+  - Checks: axe clean on 10 screens, acceptance 8/8, no page errors.
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

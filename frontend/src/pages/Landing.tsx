@@ -9,17 +9,17 @@ import HumanCheck from '../components/HumanCheck'
 import { ArrowIcon } from '../components/icons'
 import Closing from '../components/landing/Closing'
 import ForAnm from '../components/landing/ForAnm'
-import HerDay from '../components/landing/HerDay'
 import HeroDemo from '../components/landing/HeroDemo'
-import HowItWorks from '../components/landing/HowItWorks'
 import LangCycle from '../components/landing/LangCycle'
 import Languages from '../components/landing/Languages'
 import NavBar from '../components/landing/NavBar'
 import Privacy from '../components/landing/Privacy'
-import Scenarios from '../components/landing/Scenarios'
+import Scenes from '../components/landing/Scenes'
 import SiteFooter from '../components/landing/SiteFooter'
-import TwoMinutes from '../components/landing/TwoMinutes'
+import Statement from '../components/landing/Statement'
+import Steps from '../components/landing/Steps'
 import Button from '../components/ui/Button'
+import { LANG_LABEL, type DemoLang } from '../components/landing/demoScript'
 import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 export default function Landing() {
@@ -28,6 +28,7 @@ export default function Landing() {
   const go = useMorphNavigate()
   const [checkFor, setCheckFor] = useState<string | null>(null)
   const [checkLang, setCheckLang] = useState('en')
+  const [heroLang, setHeroLang] = useState<DemoLang>('te')
 
   // From this English page the check is in English; when the app sent her here
   // (cookie expired), it is in her language.
@@ -61,11 +62,11 @@ export default function Landing() {
         <section className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
           <Rise targets="children" className="min-w-0">
             <p className="text-small text-ink-2">
-              <LangCycle />
+              <LangCycle name={LANG_LABEL[heroLang]} />
             </p>
             <h1 className="font-display mt-4 text-hero tracking-[-0.02em]">Speak the visit. The register writes itself.</h1>
             <p className="mt-6 max-w-xl text-lead text-ink-2">
-              A voice-first register for ASHA workers. She says the home visit in her own language, the app reads it back, and saves it only when she says yes.
+              A voice register for India’s ASHA health workers. She speaks the home visit in her own language. It is saved only when she says yes.
             </p>
             <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>button]:w-full">
               <Button size="lg" onClick={() => enter('/app')} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="hero-app">
@@ -77,13 +78,12 @@ export default function Landing() {
             </div>
             <p className="mt-4 text-caption text-mute">Works with no API keys. Best in Chrome or Edge; sample visits work everywhere.</p>
           </Rise>
-          <HeroDemo />
+          <HeroDemo lang={heroLang} setLang={setHeroLang} />
         </section>
 
-        <TwoMinutes />
-        <HerDay />
-        <HowItWorks />
-        <Scenarios />
+        <Statement />
+        <Steps />
+        <Scenes />
         <ForAnm onOpen={() => enter('/anm')} />
         <Languages />
         <Privacy />

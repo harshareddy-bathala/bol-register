@@ -1,0 +1,41 @@
+// How it works as three stacking cards: each sticks near the top and the next
+// slides over it. One line of text each; the phone screen does the explaining.
+import MiniApp, { type Stage } from './MiniApp'
+import PhoneFrame from './PhoneFrame'
+
+const STEPS: { stage: Stage; title: string; line: string }[] = [
+  { stage: 'listen', title: 'Hold and speak', line: 'In her language, mixed with English, hands still busy.' },
+  { stage: 'card', title: 'Hear it back', line: 'Name, month, BP, tablets, next date, read back in seconds.' },
+  { stage: 'saved', title: 'Say yes', line: 'Only “yes” saves. High risk turns red and goes to the top.' },
+]
+
+export default function Steps() {
+  return (
+    <section id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-16">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">How it works</p>
+        <h2 className="font-display mt-3 text-section">Three steps. No forms.</h2>
+      </div>
+      <ol className="mt-14 flex flex-col gap-6">
+        {STEPS.map((s, i) => (
+          <li
+            key={s.title}
+            className="sd-grow-phone overflow-hidden rounded-[36px] md:sticky border border-line bg-surface shadow-[0_-24px_48px_-36px_rgb(0_0_0/0.35)]"
+            style={{ top: `calc(84px + ${i * 22}px)` }}
+          >
+            <div className="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-2 md:p-14">
+              <div>
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-[18px] font-semibold text-paper">{i + 1}</span>
+                <h3 className="font-display mt-6 text-[clamp(36px,4.6vw,60px)] leading-none">{s.title}</h3>
+                <p className="mt-4 max-w-sm text-lead text-ink-2">{s.line}</p>
+              </div>
+              <PhoneFrame crop label={s.title} className="max-w-[300px]">
+                <MiniApp lang="te" stage={s.stage} crop />
+              </PhoneFrame>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

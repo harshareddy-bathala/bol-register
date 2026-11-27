@@ -18,9 +18,8 @@ const CAPTION: Record<Stage, string> = {
   saved: 'Saved · high risk on top',
 }
 
-export default function HeroDemo() {
+export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (f: (l: DemoLang) => DemoLang) => void }) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const [lang, setLang] = useState<DemoLang>('te')
   const [picked, setPicked] = useState(false)
   const [stage, setStage] = useState<Stage>(reduce ? 'card' : 'idle')
   const [words, setWords] = useState(0)
@@ -47,7 +46,7 @@ export default function HeroDemo() {
       setLap((x) => x + 1)
     })
     return () => timers.forEach(clearTimeout)
-  }, [lap, lang, picked, n, reduce])
+  }, [lap, lang, picked, n, reduce, setLang])
 
   // A believable mic level while listening.
   useEffect(() => {
@@ -58,7 +57,7 @@ export default function HeroDemo() {
 
   const choose = (l: DemoLang) => {
     setPicked(true)
-    setLang(l)
+    setLang(() => l)
     setLap((x) => x + 1)
   }
 

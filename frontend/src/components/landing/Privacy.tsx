@@ -1,31 +1,33 @@
-// Privacy and safety promises (CLAUDE.md 14), stated plainly.
-import { CheckIcon } from '../icons'
-import Figure from '../illustrations/Figure'
-import SectionTitle from '../ui/SectionTitle'
+// Privacy and safety (CLAUDE.md 14) as four short cards.
+import Reveal from '../../lib/Reveal'
+import { CheckIcon, HeartIcon, ShieldIcon, WifiOffIcon } from '../icons'
 
-const POINTS = [
-  'Prototype with fake sample data only. Never real people.',
-  'No location tracking, no analytics, no health data in logs or notifications.',
-  'The human check is self-hosted proof-of-work: no third party, no tracking cookie.',
-  'Browser speech recognition may send audio to the browser vendor. Production would use India-hosted speech providers.',
-  'It records and flags; it never diagnoses or suggests medicines. Risk thresholds must be reviewed by a clinician against MoHFW guidance.',
-]
+const CARDS = [
+  [CheckIcon, 'Fake data only', 'A prototype. No real people, ever.'],
+  [WifiOffIcon, 'No tracking', 'No location, no analytics, no health data in logs.'],
+  [ShieldIcon, 'Self-hosted check', 'Proof-of-work, not a third-party captcha.'],
+  [HeartIcon, 'Records, never diagnoses', 'Risk rules need a clinician’s review before real use.'],
+] as const
 
 export default function Privacy() {
   return (
-    <section id="privacy" className="mx-auto grid max-w-[1240px] scroll-mt-20 items-center gap-12 px-[max(5vw,16px)] py-20 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:py-28">
-      <Figure name="padlock" label="Privacy" intensity={0.6} className="mx-auto max-w-[400px]" />
-      <div>
-        <SectionTitle kicker="Privacy and safety" title="Careful with health data, by default." />
-        <ul className="mt-8 flex flex-col divide-y divide-line border-y border-line">
-          {POINTS.map((p) => (
-            <li key={p} className="flex gap-3 py-4 text-body text-ink-2">
-              <CheckIcon className="mt-1 h-5 w-5 shrink-0 text-ink" />
-              {p}
-            </li>
-          ))}
-        </ul>
+    <section id="privacy" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] py-24 md:py-32">
+      <div className="max-w-2xl">
+        <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">Privacy and safety</p>
+        <h2 className="font-display mt-3 text-section">Careful by default.</h2>
       </div>
+      <Reveal as="ul" targets="children" className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {CARDS.map(([Icon, title, line]) => (
+          <li key={title} className="flex flex-col rounded-[24px] border border-line bg-surface p-4 sm:rounded-[28px] sm:p-6">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-sunk"><Icon className="h-5 w-5" /></span>
+            <p className="mt-5 text-[16px] font-semibold leading-tight sm:mt-8 sm:text-[19px]">{title}</p>
+            <p className="mt-2 text-small text-ink-2">{line}</p>
+          </li>
+        ))}
+      </Reveal>
+      <p className="mt-6 max-w-2xl text-caption text-mute">
+        Browser speech recognition may send audio to the browser vendor; production would use India-hosted speech providers.
+      </p>
     </section>
   )
 }
