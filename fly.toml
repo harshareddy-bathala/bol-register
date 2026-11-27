@@ -9,8 +9,6 @@ primary_region = "sin"
 [env]
   # SQLite lives on the volume below. Set the secret DATABASE_URL to use Postgres instead.
   DATABASE_PATH = "/data/bol-register.db"
-  # Shared public demo: fresh sample data on the first request of each IST day.
-  DEMO_DAILY_RESET = "on"
 
 [http_service]
   internal_port = 8000
