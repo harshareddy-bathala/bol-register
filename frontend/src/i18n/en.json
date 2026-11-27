@@ -89,5 +89,18 @@
     "medicines": "Please say the medicines again",
     "danger_signs": "Please say the danger signs again",
     "person": "Please say the name again"
-  }
+  },
+  "new_badge": "New",
+  "new_person_q": "Someone new?",
+  "new_person_check": "Add this new person?",
+  "not_new_btn": "✖ No, another name",
+  "person_added": "New person added",
+  "waiting_network": "No network. I kept it on the phone and will show it when the network is back.",
+  "saved_offline": "No network. Saved on the phone; it will be sent when the network is back.",
+  "pending_title": "Waiting",
+  "pending_parse": "To understand",
+  "pending_save": "To send",
+  "pending_open": "Open now",
+  "pending_waiting": "Waiting for network…",
+  "offline": "No network"
 }

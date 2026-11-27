@@ -40,6 +40,8 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 4. The card shows month 8, BP 130/90, iron given and next date the 20th, and it is read back in Telugu. 130/90 meets the prototype high-risk rule, so the card is red.
 5. Say a correction such as *"కాదు, BP నూట నలభై"*: only BP changes. Then say "అవును" or tap ✔. It saves and appears on Today; tap it for her timeline.
 6. Try the **garbled** sample: "సరిగ్గా వినపడలేదు, మళ్ళీ చెప్పండి" and nothing is saved. Also try the Hindi, Tamil, English and romanized samples.
+7. Try the **new name** sample (సుజాత is not in the register): the app asks *"సుజాత కొత్త వాళ్ళా?"* (someone new?). Say "అవును", add *"రాజు భార్య"* if you like, say "అవును" again, and she is added and the visit continues. Saying *"కొత్త పేరు, గీత, రాజు భార్య"* adds a person without a visit. A visit with no name gets *"ఎవరి ఇంటికి వెళ్ళారు? పేరు చెప్పండి."*, which asks for the name only and keeps the rest.
+8. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later.
 
 No microphone? Use the samples, or **Type instead (testing)**, which also works for answers on the card.
 
@@ -90,7 +92,9 @@ docker-compose.yml         one service, port 8000, named volume, optional keys
 
 ## Running tests and dev servers
 
-End-to-end (samples path, real Chrome): `pip install playwright && python e2e/flow.py /tmp/shots` against a fresh `docker compose up`.
+End-to-end (samples path, real Chrome) against a fresh `docker compose up`:
+`uv run --with playwright python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
+`uv run --with playwright python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save).
 
 ```bash
 # Backend tests (Python 3.12)
@@ -109,9 +113,10 @@ cd frontend && npm install && npm run dev
 
 Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link (Vercel, coming in M6), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
 
-## Known limitations (M0)
+## Known limitations
 
-- Creating a brand-new person by voice and the ANM dashboard are still being built.
+- The ANM dashboard and spoken questions ("రేపు ఎవరి ఇంటికి వెళ్లాలి?") are still being built (M4).
+- The offline queue lives in the phone's localStorage (not IndexedDB). It holds what she said until the server has it, then deletes it.
 - Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.
 - Tamil/Kannada/Malayalam visits are understood and read back, but card labels are in English until the UI translations land.
 

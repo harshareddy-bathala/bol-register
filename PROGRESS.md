@@ -9,8 +9,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | M0 | Skeleton, seed, Today screen, status chip, Docker, repo | 3 | **Done** (27 Nov) |
 | M1 | Parser + `/api/parse` + readback + risk, 50+ tests | 7 | **Done** (27 Nov) |
 | M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | **Done** (27 Nov) |
-| M3 | Corrections and every section 10 error case | 5 | Next (part done in M2) |
-| M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | |
+| M3 | Corrections and every section 10 error case | 5 | **Done** (27 Nov) |
+| M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | Next |
 | M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | |
 | M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | |
 
@@ -91,16 +91,65 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - "Voice needs Chrome or Edge" banner
 - `e2e/flow.py`: Playwright + installed Chrome. Covers golden sample → choose Lakshmi → Yes → red card on Today → timeline; garbled ×2 → retry and language hint; Hindi sample; typed correction "no, BP 150 over 100" → only BP changes, card turns red. No page errors.
 
-## Next (M3)
+## Done (M3, 27 Nov 2026): people and error cases
 
-- New / unknown person: `POST /api/beneficiaries`, "కొత్త వాళ్ళా?" → read-back → create, then continue the visit.
-- Missing name → ask for the name only.
-- Offline/network failure: keep the transcript and retry (memory now, IndexedDB in M6 if time allows).
-- Re-check every section 10 case end to end; i18n strings for ta/kn/ml UI (fallback is English today).
+- Backend:
+  - `POST /api/beneficiaries`: creates a person from what was said. Latin name and phonetic key are derived, village defaults to the ASHA's, category is `pregnant` only if a month was said (else `other`), relation optional (`""` until said).
+  - `PATCH /api/visits/{id}`: changes only the fields sent, re-validates, recomputes risk, writes one `correction_log` row per changed field (no row if the value is the same). `confirmed: true` on an unconfirmed visit closes due items and books the next date. Due logic shared with POST (`_update_due`, `_mark_person`).
+  - Parser:
+    - `context.expect="person"` resolves a bare name answer (intent `person`), keeping all other card fields.
+    - `context.expect="new_person"` edits a new person's name and/or relation ("రాజు భార్య" keeps the name, adds the relation).
+    - Unknown names carry a relation if one was spoken.
+    - New `person_readback` field ("సుజాత, రాజు భార్య. సరేనా?").
+    - Hesitation words (ఏం, హలో, अरे, um, hello, …) are never taken as names.
+  - Templates: `reask.person` and `person_added` in all six languages.
+- Frontend:
+  - `voice/personSteps.ts`, with `choosing_person` sub-steps (`personStep`):
+    - `pick`: namesakes.
+    - `is_new`: "సుజాత కొత్త వాళ్ళా?", plus a "✖ కాదు, వేరే పేరు" button.
+    - `confirm_new`: new-person read-back → yes creates her → the visit card continues.
+  - Missing name → `asking_field` with `expect='person'`; only the name is asked again. Tapping the name row re-asks the name.
+  - "కొత్త పేరు, …" on its own adds a person (standalone, no visit).
+  - Offline: `voice/pending.ts` (localStorage queue) and `voice/useRetryPending.ts` (on `online` + every 15 s).
+    - A parse that fails on the network becomes an amber "waiting" card. It reopens by itself once `/api/health` answers and the flow is idle.
+    - A confirmed visit that fails to save is kept and sent silently later. If the server then refuses it (422), it goes back to "to understand".
+  - `useFetch` keeps the last good data on error, so going offline does not blank Today.
+  - New sample "New name → add her by voice" (9 samples now; spec says 6–8, one over to make the unknown-person case demoable).
+- Tests: **219 pytest passing** (+10 parser person tests, +8 API tests in `tests/test_people.py`).
+- `e2e/m3.py` (Playwright, installed Chrome) passed against a fresh `docker compose up --build`:
+  - unknown → yes → add relation → yes → visit → saved
+  - unknown → "no, another name" → known name
+  - missing name → name only
+  - standalone new person
+  - offline parse → waiting card → auto-reopen
+  - offline save → sent on reconnect
+  - no page errors
+  - `e2e/flow.py` still passes.
+
+## Section 10 status
+
+| Case | Status |
+|---|---|
+| Silence / empty | done (M2) |
+| Noise | done (M2), level-meter thresholds untested on a real phone |
+| no_fields twice → second language | done (M2); keyed STT re-run is M5 |
+| One field invalid/missing → ask only that field | done (M2); name added in M3 |
+| Ambiguous person | done (M2) |
+| Unknown person → "కొత్త వాళ్ళా?" → create | done (M3) |
+| Unclear answer to "సరేనా?" → repeat once → amber "not confirmed" | done (M2) |
+| Network failure → keep, show waiting, retry | done (M3), localStorage |
+| Keyed provider fails → fallback | M5 |
+| No TTS voice → large text + tone | done (M2) |
+
+## Next (M4)
+
+- `POST /api/ask` + today/tomorrow questions (spoken list, high risk first). Right now they answer "not ready yet".
+- ANM dashboard `/anm`: visits table with filters, high-risk list, printable register page, CSV export, demo reset button.
+- Risk flags end to end on `/anm`.
+- Later: i18n strings for ta/kn/ml UI (falls back to English today).
 
 ## Known issues
 
-- Seed relation names are Latin only, so Telugu cards read "Suresh భార్య". Consider adding a `relation_name_native` display field or transliterating in M6.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - **Not verified with a real microphone yet:** hold-to-talk, auto-listen after read-back, the restart-while-held path, the level meter on Android Chrome. Headless Chrome has no speech recognition or TTS voices, so the e2e run exercised the samples/typed path and the "no voice → large text + tone" path. To check on a phone: Chrome on Android over HTTPS (tunnel), then hold and speak the golden sentence.
 - UI strings exist for te/hi/en; Tamil/Kannada/Malayalam visits work end to end but the card labels fall back to English until M6.
@@ -131,3 +180,5 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Medicines**: the verb after a group of medicines decides given/not given; otherwise the verb before ("refused iron"); otherwise given, with lower confidence.
 - **Visit type**: newborn words → newborn, pregnancy words or month → anc, otherwise from the person's category (pregnant→anc, mother→pnc, child→newborn), else general.
 - **Status chip text** stays English (it is a technical indicator for judges).
+- **New people (M3):** relation and category are never guessed. If she did not say a relation it stays empty (the ANM can add it). Category is `pregnant` only when a month was said, otherwise `other` (new value, alongside pregnant/mother/child).
+- **Offline queue (M3):** localStorage instead of IndexedDB. It is simpler, survives a reload, and is enough for a few pending visits. Items are deleted as soon as the server has them. A queued *spoken* visit reopens its card by itself only when the flow is idle and the item is at least 8 s old, so it never interrupts her and a failing server is not hammered.

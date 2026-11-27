@@ -481,3 +481,72 @@ def test_correction_kannada():
     r = p("ಇಲ್ಲ, ಬಿಪಿ ನೂರ ನಲವತ್ತು", "kn", languages=["kn"], fields=card, beneficiary_id=ID["lakshmi_r"])
     assert r.changed_fields == ["bp"] and val(r, "bp") == {"sys": 140, "dia": 90}
     assert r.readback == "BP 140/90. ಸರಿನಾ?"
+
+
+# ---- New / unknown / missing person (M3) --------------------------------------
+
+UNKNOWN_TE = "సుజాతకి ఆరు నెలలు, బీపీ నూట ఇరవై బై ఎనభై"
+
+
+def test_unknown_person_has_new_person_readback():
+    r = p(UNKNOWN_TE)
+    assert r.person_readback == "సుజాత. సరేనా?"
+    assert val(r, "bp") == {"sys": 120, "dia": 80}  # the visit fields are kept
+
+
+def test_unknown_person_with_relation_in_the_visit():
+    r = p("సుజాతకి ఆరు నెలలు, రాజు భార్య, బీపీ నూట ఇరవై బై ఎనభై")
+    assert codes(r) == ["unknown_person"]
+    assert val(r, "person")["relation_name_native"] == "రాజు"
+    assert r.person_readback == "సుజాత, రాజు భార్య. సరేనా?"
+
+
+def test_new_person_edit_adds_only_the_relation():
+    card = p(UNKNOWN_TE).fields
+    r = p("రాజు భార్య", expect="new_person", fields=card)
+    v = val(r, "person")
+    assert r.intent == "new_person"
+    assert (v["name_native"], v["relation_type"], v["relation_name"]) == ("సుజాత", "wife_of", "Raju")
+    assert r.readback == "సుజాత, రాజు భార్య. సరేనా?"
+
+
+def test_new_person_edit_changes_the_name():
+    card = p(UNKNOWN_TE).fields
+    r = p("సుజన", expect="new_person", fields=card)
+    assert val(r, "person")["name_native"] == "సుజన"
+
+
+def test_new_person_edit_yes_is_still_yes():
+    assert p("అవును", expect="new_person", fields=p(UNKNOWN_TE).fields).intent == "confirm_yes"
+
+
+def test_person_answer_resolves_a_known_name_and_keeps_fields():
+    card = p(UNKNOWN_TE).fields
+    r = p("పద్మ", expect="person", fields=card)
+    assert r.intent == "person" and r.issues == [] and r.changed_fields == ["person"]
+    assert val(r, "person")["beneficiary_id"] == ID["padma"]
+    assert val(r, "bp") == {"sys": 120, "dia": 80}
+    assert r.readback == "పద్మ, ఆరు నెలలు, BP 120/80. సరేనా?"
+
+
+def test_person_answer_ambiguous():
+    r = p("లక్ష్మి", expect="person", fields=p(UNKNOWN_TE).fields)
+    assert codes(r) == ["ambiguous_person"] and len(r.beneficiary_candidates) == 2
+    assert r.prompt == "రమేష్ భార్య లక్ష్మి ఆ?"
+
+
+def test_person_answer_after_missing_name():
+    r = p("ఆరు నెలలు, బీపీ నూట ఇరవై బై ఎనభై")
+    assert codes(r) == ["missing_name"] and r.prompt == "ఎవరి ఇంటికి వెళ్ళారు? పేరు చెప్పండి."
+    r2 = p("Kavitha", "en", expect="person", fields=r.fields)
+    assert val(r2, "person")["name_latin"] == "Kavitha" and r2.issues == []
+
+
+def test_person_answer_with_nothing_usable():
+    r = p("ఆ... ఏం", expect="person", fields=p(UNKNOWN_TE).fields)
+    assert codes(r) == ["missing_name"]
+
+
+def test_person_answer_hindi_unknown():
+    r = p("गीता", "hi", expect="person", fields={})
+    assert r.intent == "person" and codes(r) == ["unknown_person"]

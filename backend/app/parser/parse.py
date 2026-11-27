@@ -25,7 +25,7 @@ class Context:
 
     fields: dict[str, Any] | None = None  # fields on the open confirm card (API shape)
     beneficiary_id: int | None = None  # person already chosen
-    expect: str | None = None  # field we just asked for, e.g. "bp"
+    expect: str | None = None  # field we just asked for: "bp", ..., "person", "new_person"
 
 
 @dataclass
@@ -40,6 +40,7 @@ class ParseResult:
     high_risk: bool = False
     risk_reasons: list[str] = field(default_factory=list)
     readback: str = ""  # full card read-back ("... సరేనా?")
+    person_readback: str = ""  # new person read-back ("సుజాత, రాజు భార్య. సరేనా?")
     prompt: str = ""  # what to say first when something needs an answer
     risk_text: str = ""
     extractor: str = "rules"
@@ -95,8 +96,13 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     if guess.intent == "confirm_no":
         res.prompt = rb.message("what_wrong", lang)
         return res
+    if ctx.expect == "new_person":  # editing a new person's name/relation before saving
+        base = ((ctx.fields or {}).get("person") or {}).get("value") or None
+        return _new_person(res, text, tokens, guess.start, lang, base)
     if guess.intent == "new_person":
         return _new_person(res, text, tokens, guess.start, lang)
+    if ctx.expect == "person":  # answer to "పేరు చెప్పండి" / "కొత్త వాళ్ళా?" with a name
+        return _person_answer(res, text, tokens, people, ctx, lang)
 
     used = set(range(guess.start))
     fields, issues, used, flags = extract(text, tokens, today, used, ctx.expect)
@@ -115,7 +121,7 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
 
     res.intent = "visit"
     out = {k: v.to_dict() for k, v in fields.items()}
-    person_issue = _apply_person(res, out, name, chosen, lang)
+    person_issue = _apply_person(res, out, name, chosen, lang, tokens)
     if not fields:
         issues.append(issue("no_fields", None))
     res.fields = out
@@ -125,7 +131,9 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     return res
 
 
-def _apply_person(res: ParseResult, out: dict, name: NameResult, chosen: Person | None, lang: str) -> dict | None:
+def _apply_person(
+    res: ParseResult, out: dict, name: NameResult, chosen: Person | None, lang: str, tokens: list
+) -> dict | None:
     """Fill fields['person'] and candidates; return the person issue, if any."""
     cands = name.candidates
     if chosen is not None:
@@ -143,8 +151,11 @@ def _apply_person(res: ParseResult, out: dict, name: NameResult, chosen: Person 
         return issue("ambiguous_person", "person")
     if name.status == "unknown":
         value = {"new": True, "name_native": name.spoken, "name_latin": display_latin(name.spoken or "")}
+        rel_text = _add_relation(value, tokens, name.relation, lang)
         out["person"] = Field(value, name.spoken or "", 0.6).to_dict()
         res.prompt = rb.message("unknown_person", lang, name=name.spoken)
+        res.person_readback = rb.new_person_readback(
+            rb.in_script(value["name_native"], value["name_latin"], lang), rel_text, lang)
         return issue("unknown_person", "person")
     res.prompt = rb.message("missing_name", lang)
     return issue("missing_name", "person")
@@ -211,24 +222,59 @@ def _correction(res, fields, issues, ctx, lang, chosen, people) -> ParseResult:
     return res
 
 
-def _new_person(res: ParseResult, text: str, tokens, start: int, lang: str) -> ParseResult:
-    """'కొత్త పేరు, సుజాత, రాజు భార్య' -> new beneficiary read-back."""
+def _add_relation(value: dict, tokens: list, relation, lang: str) -> str | None:
+    """Put a spoken relation ("రాజు భార్య") on a new person's value; return its read-back text."""
+    if relation is None:
+        return None
+    rel_tok = clean_spoken_name(tokens[relation.name_token])  # ராஜுவின் -> ராஜு
+    value.update(relation_type=relation.relation_type, relation_name=display_latin(rel_tok),
+                 relation_name_native=rel_tok)
+    return rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)
+
+
+def _new_person(res: ParseResult, text: str, tokens, start: int, lang: str, base: dict | None = None) -> ParseResult:
+    """'కొత్త పేరు, సుజాత, రాజు భార్య' -> new beneficiary read-back.
+
+    With `base` (a new person already on the card), the answer may change only
+    the name or only the relation: "రాజు భార్య" keeps the name, adds the relation.
+    """
     relation = find_relation(tokens, set())
     skip = {relation.name_token} if relation else set()
     idx = next((k for k in range(start, len(tokens)) if k not in skip and is_name_like(tokens[k])), None)
-    if idx is None:
+    res.intent = "new_person"
+    if idx is None and not (base and base.get("name_native")):
         res.issues = [issue("missing_name", "person")]
         res.prompt = rb.message("missing_name", lang)
         return res
-    native = tokens[idx].text
-    value: dict[str, Any] = {"new": True, "name_native": native, "name_latin": display_latin(native)}
-    rel_text = None
+    value: dict[str, Any] = dict(base or {}, new=True)
+    value.pop("beneficiary_id", None)
+    if idx is not None:
+        native = clean_spoken_name(tokens[idx])
+        value.update(name_native=native, name_latin=display_latin(native))
     if relation:
-        rel_tok = clean_spoken_name(tokens[relation.name_token])  # ராஜுவின் -> ராஜு
-        value.update(relation_type=relation.relation_type, relation_name=display_latin(rel_tok),
-                     relation_name_native=rel_tok)
-        rel_text = rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)
-    end = max(idx + 1, relation.j if relation else 0)
-    res.fields = {"person": Field(value, span_text(text, tokens, start, end), 0.8).to_dict()}
-    res.readback = rb.new_person_readback(rb.in_script(native, value["name_latin"], lang), rel_text, lang)
+        _add_relation(value, tokens, relation, lang)
+    rel_text = (
+        rb.relation_text(value["relation_type"], value.get("relation_name_native"), value["relation_name"], lang)
+        if value.get("relation_type") else None
+    )
+    end = max(idx + 1 if idx is not None else start, relation.j if relation else 0)
+    source = span_text(text, tokens, start, end) if end > start else text
+    res.fields = {"person": Field(value, source, 0.8).to_dict()}
+    res.readback = rb.new_person_readback(rb.in_script(value["name_native"], value["name_latin"], lang), rel_text, lang)
+    res.person_readback = res.readback
+    return res
+
+
+def _person_answer(res: ParseResult, text: str, tokens, people: list[Person], ctx: Context, lang: str) -> ParseResult:
+    """Just a name, said after "పేరు చెప్పండి": resolve it and keep every other field."""
+    res.intent = "person"
+    name = match_person(tokens, people, set())
+    merged = {k: v for k, v in (ctx.fields or {}).items() if k != "person"}
+    person_issue = _apply_person(res, merged, name, None, lang, tokens)
+    res.fields = merged
+    res.issues = [person_issue] if person_issue else []
+    res.changed_fields = ["person"]
+    by_id = {p.id: p for p in people}
+    res.visit_type = _visit_type({"newborn": False, "pregnancy": "pregnancy_month" in merged}, merged, res, by_id)
+    _finish(res, merged, lang)
     return res

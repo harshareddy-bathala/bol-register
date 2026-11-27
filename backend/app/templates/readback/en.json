@@ -22,7 +22,8 @@
   "pregnancy_month": "Which month? Please say it again.",
   "next_visit_date": "Please say the next date again.",
   "weight_kg": "Please say the weight again.",
-  "hb": "Please say the Hb again."
+  "hb": "Please say the Hb again.",
+  "person": "Please say the name again."
  },
  "relation": {
   "wife_of": "wife of {n}",
@@ -59,5 +60,6 @@
   "December"
  ],
  "date": "{d} {m}",
- "sep": ", "
+ "sep": ", ",
+ "person_added": "New person added."
 }

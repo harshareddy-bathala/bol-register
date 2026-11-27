@@ -3,7 +3,7 @@
 import type { PointerEvent, ReactNode } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
-import type { Phase } from '../voice/flowState'
+import type { Phase, PersonStep } from '../voice/flowState'
 import { fieldLines, relationText } from './format'
 import TypeInstead from './TypeInstead'
 import { AlertIcon, CalendarIcon, CheckIcon, DropIcon, HeartIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from './icons'
@@ -16,11 +16,13 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
 interface Props {
   draft: ParseResult
   phase: Phase
+  personStep: PersonStep | null
   lang: string
   message: string
   showText: boolean
   expect: string | null
   onYes: () => void
+  onNo: () => void
   listening: boolean
   level: number
   interim: string
@@ -32,14 +34,17 @@ interface Props {
   onType: (text: string) => void
 }
 
-export default function ConfirmCard({ draft, phase, lang, message, showText, expect, onYes, listening, level, interim, onPress, onRelease, onCancel, onTapRow, onChoose, onType }: Props) {
+export default function ConfirmCard({ draft, phase, personStep, lang, message, showText, expect, onYes, onNo, listening, level, interim, onPress, onRelease, onCancel, onTapRow, onChoose, onType }: Props) {
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
   const person = draft.fields.person?.value
   const saved = phase === 'saved'
   const risk = draft.high_risk
   const issueFields = new Set(draft.issues.map((i) => i.field))
-  const choosing = phase === 'choosing_person'
+  const choosing = phase === 'choosing_person' && personStep === 'pick'
+  const newStep = phase === 'choosing_person' && (personStep === 'is_new' || personStep === 'confirm_new')
+  const askingName = phase === 'asking_field' && expect === 'person'
   const busy = phase === 'processing'
+  const canYes = newStep || draft.issues.length === 0
 
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 sm:items-center" role="dialog" aria-modal="true" aria-label={t('field.person')}>
@@ -59,26 +64,48 @@ export default function ConfirmCard({ draft, phase, lang, message, showText, exp
         )}
 
         {/* Person */}
-        <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          disabled={saved || busy || newStep || choosing}
+          onClick={() => onTapRow('person')}
+          data-testid="person-row"
+          className={`flex w-full items-center gap-3 border-b border-slate-200 pb-3 text-left ${askingName ? 'rounded-lg bg-amber-50 p-2 ring-2 ring-amber-400' : ''}`}
+        >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-800">
             <PersonIcon className="h-7 w-7" />
           </span>
           <div className="min-w-0 flex-1">
-            {person && !person.new ? (
+            {person?.name_native ? (
               <>
                 <p className="text-xl font-bold text-slate-900">
-                  {person.name_native} <span className="text-sm font-normal text-slate-500">{person.name_latin}</span>
+                  {person.name_native}{' '}
+                  {person.name_latin !== person.name_native && <span className="text-sm font-normal text-slate-500">{person.name_latin}</span>}
+                  {person.new && <span className="ml-2 rounded-full bg-amber-500 px-2 py-0.5 align-middle text-xs font-bold text-white">{t('new_badge')}</span>}
                 </p>
                 <p className="text-sm text-slate-600">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</p>
               </>
             ) : (
               <p className="text-xl font-bold text-slate-900">
-                {draft.beneficiary_candidates[0]?.name_native ?? '?'} <span className="text-amber-700">?</span>
+                {draft.beneficiary_candidates[0]?.name_native ?? (askingName ? t('field.person') : '?')} <span className="text-amber-700">?</span>
               </p>
             )}
           </div>
           {saved && <CheckIcon className="h-12 w-12 rounded-full bg-emerald-500 p-2 text-white" />}
-        </div>
+        </button>
+
+        {/* Someone new? / read back the new person */}
+        {newStep && (
+          <div className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3" data-testid="new-person">
+            <p className="text-lg font-bold text-amber-900">
+              {personStep === 'is_new' ? draft.prompt || t('new_person_q') : t('new_person_check')}
+            </p>
+            {personStep === 'is_new' && (
+              <button type="button" onClick={onNo} data-testid="not-new" className="mt-2 min-h-12 w-full rounded-xl border-2 border-amber-500 bg-white font-semibold text-amber-900">
+                {t('not_new_btn')}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Choosing between namesakes */}
         {choosing && (
@@ -133,7 +160,7 @@ export default function ConfirmCard({ draft, phase, lang, message, showText, exp
         </ul>
 
         {/* What the app said (large when there is no voice for this language) */}
-        {message && (
+        {message && !(newStep && !showText && (message === draft.prompt || message === draft.person_readback)) && (
           <p className={`mt-3 rounded-xl bg-slate-100 p-3 text-slate-800 ${showText ? 'text-xl font-semibold' : 'text-sm'}`} aria-live="polite">
             {message}
           </p>
@@ -160,7 +187,7 @@ export default function ConfirmCard({ draft, phase, lang, message, showText, exp
               <button
                 type="button"
                 onClick={onYes}
-                disabled={busy || listening || draft.issues.length > 0}
+                disabled={busy || listening || !canYes}
                 className="min-h-16 rounded-2xl bg-emerald-600 text-xl font-bold text-white disabled:opacity-40"
                 data-testid="confirm-yes"
               >

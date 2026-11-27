@@ -11,19 +11,27 @@ import Footer from '../components/Footer'
 import { formatDate } from '../components/format'
 import Header from '../components/Header'
 import MicButton from '../components/MicButton'
+import PendingCard from '../components/PendingCard'
 import SamplesPanel from '../components/SamplesPanel'
 import TypeInstead from '../components/TypeInstead'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
+import { usePending } from '../voice/pending'
 import { speechSupported } from '../voice/speech'
+import { useRetryPending } from '../voice/useRetryPending'
 import { useVoiceFlow } from '../voice/useVoiceFlow'
 
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
   const { data, error, loading, reload } = useFetch(() => api.today())
   const languages = profile?.languages ?? [lang]
-  const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload })
+  const pending = usePending()
+  const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })
   const st = flow.state
+  useRetryPending({
+    items: pending.items, online: pending.online, phase: st.phase, remove: pending.remove, add: pending.add,
+    submit: flow.submit, onSent: reload,
+  })
   const [speechOk] = useState(speechSupported)
   const busy = st.phase === 'processing'
   const cardOpen = !!st.draft && st.phase !== 'idle' && st.phase !== 'retry' && st.phase !== 'error'
@@ -50,6 +58,25 @@ export default function Today({ profile }: { profile: Profile | null }) {
               {t('retry')}
             </button>
           </div>
+        )}
+
+        {pending.items.length > 0 && (
+          <section className="mb-3" aria-label={t('pending_title')}>
+            <h2 className="mb-2 text-base font-semibold text-amber-800">{t('pending_title')}</h2>
+            <ul className="flex flex-col gap-2">
+              {pending.items.map((item) => (
+                <PendingCard
+                  key={item.id}
+                  item={item}
+                  online={pending.online}
+                  onOpen={() => {
+                    pending.remove(item.id)
+                    flow.submit(item.transcript, item.source, item.lang)
+                  }}
+                />
+              ))}
+            </ul>
+          </section>
         )}
 
         {data && (
@@ -86,11 +113,13 @@ export default function Today({ profile }: { profile: Profile | null }) {
         <ConfirmCard
           draft={st.draft}
           phase={st.phase}
+          personStep={st.personStep}
           lang={st.lang}
           message={st.message}
           showText={st.showText}
           expect={st.expect}
           onYes={flow.confirm}
+          onNo={flow.deny}
           listening={st.phase === 'listening'}
           level={flow.level}
           interim={flow.interim}

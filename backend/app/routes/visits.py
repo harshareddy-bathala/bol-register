@@ -1,4 +1,5 @@
 """POST /api/visits — save a visit the ASHA confirmed (or left unconfirmed).
+PATCH /api/visits/{id} — correct a saved visit; every change goes to correction_log.
 
 The server re-validates every field and recomputes risk itself: the client's
 draft is never trusted for anything clinical. Saving a confirmed visit
@@ -6,6 +7,7 @@ closes today's due item for that person and creates the next one from the
 spoken next-visit date.
 """
 
+import json
 from datetime import date
 from typing import Any, Optional
 
@@ -14,7 +16,7 @@ from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Beneficiary, DueItem, Visit
+from ..models import Beneficiary, CorrectionLog, DueItem, Visit
 from ..parser.extract import validate
 from ..parser.fields import VISIT_FIELDS, Field
 from ..risk import risk_reasons
@@ -58,6 +60,31 @@ def _check(fields: dict, today: date) -> list[dict]:
     return issues
 
 
+def _update_due(session: Session, person: Beneficiary, visit: Visit, today: date) -> date | None:
+    """A confirmed visit closes today's (and overdue) due items and books the spoken next date."""
+    for due in session.exec(select(DueItem).where(
+        DueItem.beneficiary_id == person.id, DueItem.done == False, DueItem.due_date <= today  # noqa: E712
+    )).all():
+        due.done = True
+        session.add(due)
+    if not visit.next_visit_date:
+        return None
+    exists = session.exec(select(DueItem).where(
+        DueItem.beneficiary_id == person.id, DueItem.due_date == visit.next_visit_date,
+        DueItem.done == False,  # noqa: E712
+    )).first()
+    if not exists:
+        session.add(DueItem(beneficiary_id=person.id, due_date=visit.next_visit_date, kind=visit.visit_type, source="spoken"))
+    return visit.next_visit_date
+
+
+def _mark_person(session: Session, person: Beneficiary, reasons: list[str]) -> None:
+    if reasons:  # a high-risk visit marks the person high risk (stays until reviewed)
+        person.high_risk = True
+        person.risk_reasons = sorted(set(person.risk_reasons or []) | set(reasons))
+        session.add(person)
+
+
 @router.post("/visits", status_code=201)
 def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     person = session.get(Beneficiary, body.beneficiary_id)
@@ -86,27 +113,80 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     )
     session.add(visit)
 
-    if reasons:  # a high-risk visit marks the person high risk (stays until reviewed)
-        person.high_risk = True
-        person.risk_reasons = sorted(set(person.risk_reasons or []) | set(reasons))
-        session.add(person)
-
-    due_created = None
-    if body.confirmed:
-        for due in session.exec(select(DueItem).where(
-            DueItem.beneficiary_id == person.id, DueItem.done == False, DueItem.due_date <= today  # noqa: E712
-        )).all():
-            due.done = True
-            session.add(due)
-        if visit.next_visit_date:
-            exists = session.exec(select(DueItem).where(
-                DueItem.beneficiary_id == person.id, DueItem.due_date == visit.next_visit_date,
-                DueItem.done == False,  # noqa: E712
-            )).first()
-            if not exists:
-                session.add(DueItem(beneficiary_id=person.id, due_date=visit.next_visit_date, kind=vtype, source="spoken"))
-            due_created = visit.next_visit_date
-
+    _mark_person(session, person, reasons)
+    due_created = _update_due(session, person, visit, today) if body.confirmed else None
     session.commit()
     session.refresh(visit)
     return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created}
+
+
+class VisitPatch(BaseModel):
+    fields: dict[str, Any] = PField(default_factory=dict)  # only the fields that change
+    confirmed: Optional[bool] = None
+
+
+# Visit field -> how to read it from / write it to the Visit row.
+def _get(visit: Visit, name: str) -> Any:
+    if name == "bp":
+        return {"sys": visit.bp_sys, "dia": visit.bp_dia} if visit.bp_sys is not None else None
+    if name == "next_visit_date":
+        return visit.next_visit_date.isoformat() if visit.next_visit_date else None
+    if name == "hb":
+        return visit.notes or None
+    return getattr(visit, name)
+
+
+def _set(visit: Visit, name: str, value: Any) -> None:
+    if name == "bp":
+        visit.bp_sys, visit.bp_dia = (value or {}).get("sys"), (value or {}).get("dia")
+    elif name == "next_visit_date":
+        visit.next_visit_date = date.fromisoformat(value) if value else None
+    elif name == "hb":
+        visit.notes = f"Hb {value}" if value is not None else ""
+    else:
+        setattr(visit, name, value if value is not None or name not in ("medicines", "danger_signs") else [])
+
+
+@router.patch("/visits/{visit_id}")
+def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_session)) -> dict:
+    visit = session.get(Visit, visit_id)
+    if visit is None:
+        raise HTTPException(404, detail={"error": "unknown_visit"})
+    unknown = [k for k in body.fields if k not in VISIT_FIELDS]
+    if unknown:
+        raise HTTPException(422, detail={"error": "unknown_fields", "fields": unknown})
+    today = ist_today()
+    issues = _check(body.fields, today)
+    if issues:
+        raise HTTPException(422, detail={"error": "invalid_fields", "issues": issues})
+
+    changed = []
+    for name in body.fields:
+        old, new = _get(visit, name), _value(body.fields, name)
+        if old == new:
+            continue
+        session.add(CorrectionLog(visit_id=visit.id, field=name, old_value=_text(old), new_value=_text(new)))
+        _set(visit, name, new)
+        changed.append(name)
+
+    visit.risk_reasons = risk_reasons(visit.bp_sys, visit.bp_dia, list(visit.danger_signs or []))
+    visit.high_risk = bool(visit.risk_reasons)
+    person = session.get(Beneficiary, visit.beneficiary_id)
+    _mark_person(session, person, visit.risk_reasons)
+
+    due_created = None
+    if body.confirmed and not visit.confirmed:
+        visit.confirmed, visit.confirmed_at = True, utcnow()
+        changed.append("confirmed")
+        due_created = _update_due(session, person, visit, today)
+    elif visit.confirmed and "next_visit_date" in changed and visit.next_visit_date:
+        due_created = _update_due(session, person, visit, today)
+    session.add(visit)
+    session.commit()
+    session.refresh(visit)
+    return {"visit": visit.model_dump(), "changed": changed, "high_risk": visit.high_risk,
+            "risk_reasons": visit.risk_reasons, "due_created": due_created}
+
+
+def _text(v: Any) -> str | None:
+    return None if v is None else v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)

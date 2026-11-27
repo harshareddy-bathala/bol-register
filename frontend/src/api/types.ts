@@ -14,7 +14,7 @@ export interface Profile {
   phc: string
 }
 
-export type RelationType = 'wife_of' | 'daughter_of' | 'mother_of'
+export type RelationType = 'wife_of' | 'daughter_of' | 'mother_of' | '' // '' = not said yet
 
 export interface DueItem {
   due_id: number
@@ -98,7 +98,7 @@ export interface Issue {
 }
 
 export type Intent =
-  | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'new_person' | 'unclear'
+  | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'new_person' | 'person' | 'unclear'
 
 export interface ParseResult {
   intent: Intent
@@ -111,6 +111,7 @@ export interface ParseResult {
   high_risk: boolean
   risk_reasons: string[]
   readback: string
+  person_readback: string // new person read-back ("సుజాత, రాజు భార్య. సరేనా?")
   prompt: string
   risk_text: string
   extractor: string
@@ -134,6 +135,16 @@ export interface VisitedItem {
   high_risk: boolean
   risk_reasons: string[]
   confirmed: boolean
+}
+
+export interface NewPersonBody {
+  name_native: string
+  name_latin?: string
+  relation_type?: RelationType
+  relation_name?: string
+  relation_name_native?: string | null
+  category?: 'pregnant' | 'mother' | 'child' | 'other'
+  pregnancy_month?: number | null
 }
 
 export interface SaveVisitResult {

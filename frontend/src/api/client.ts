@@ -1,6 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  Health, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields,
+  BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields,
 } from './types'
 
 export class ApiError extends Error {
@@ -51,4 +51,10 @@ export const api = {
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
   person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
+  createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
+}
+
+/** True when the request never reached a working server (offline, timeout, 5xx). */
+export function isNetworkError(err: unknown): boolean {
+  return !(err instanceof ApiError) || err.status >= 500
 }

@@ -1,13 +1,15 @@
 // The voice flow: one hook, one state object, explicit transitions (logged in dev).
 // Speech, sample taps and typed text all enter through the same path.
 import { useCallback, useReducer, useRef } from 'react'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, isNetworkError, type SaveVisitBody } from '../api/client'
 import type { Candidate, Issue, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import {
-  ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, withCorrection, withPerson,
+  ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection,
   type FlowState, type Phase, type Source,
 } from './flowState'
+import type { PendingItem } from './pending'
+import { personSteps } from './personSteps'
 import { devLog, speechSupported } from './speech'
 import { useLevelMeter, type LevelStats } from './useLevelMeter'
 import { useRecognizer } from './useRecognizer'
@@ -15,7 +17,14 @@ import { useSpeak } from './useSpeak'
 
 const NOISY_FLOOR = 0.12 // RMS (0..1) of the quiet part of the clip; above this the room is loud
 
-export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSaved: () => void }) {
+type NewPending = Omit<PendingItem, 'id' | 'at'>
+
+export function useVoiceFlow(opts: {
+  mainLang: string
+  languages: string[]
+  onSaved: () => void
+  onPending: (item: NewPending) => void // network down: keep it on the phone
+}) {
   const s = useRef<FlowState>(initialFlow(opts.mainLang))
   const [, render] = useReducer((x: number) => x + 1, 0)
   const rec = useRecognizer()
@@ -60,16 +69,14 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
   const advance = async (draft: ParseResult) => {
     const personId = s.current.personId ?? draft.fields.person?.value?.beneficiary_id ?? null
     if (needsPerson(draft, personId)) {
-      go('choosing_person', { draft, personId: null, expect: null })
+      go('choosing_person', { draft, personId: null, expect: null, personStep: 'pick' })
       if (await say(draft.prompt)) await autoListen()
       return
     }
-    const personIssue = draft.issues.find((i) => i.code === 'unknown_person' || i.code === 'missing_name')
-    if (personIssue) {
-      // Creating a new person by voice arrives in M3; until then ask again.
-      go('retry', { draft: null, personId: null })
-      await say(draft.prompt || t('noisy'))
-      return
+    if (personId === null) {
+      if (personIssue(draft) === 'unknown_person') return people.askIsNew(draft)
+      go('asking_field', { draft })
+      return people.askName(draft.prompt)
     }
     const fieldIssue = firstFieldIssue(draft.issues)
     if (fieldIssue) {
@@ -77,7 +84,7 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
       if (await say(t(`reask.${fieldIssue.field}`))) await autoListen()
       return
     }
-    go('confirming', { draft, personId, expect: null })
+    go('confirming', { draft, personId, expect: null, personStep: null })
     const text = [draft.readback, draft.high_risk ? draft.risk_text : ''].filter(Boolean).join(' ')
     if (!(await say(text))) return
     go('awaiting_answer')
@@ -86,12 +93,19 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
 
   const newVisit = async (text: string, source: Source, lang: string) => {
     const id = ++run.current
-    go('processing', { transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0, saved: null })
+    go('processing', {
+      transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0,
+      saved: null, personStep: null, standalone: false,
+    })
     let res: ParseResult
     try {
       res = await api.parse(text, lang, langs())
-    } catch {
-      if (id === run.current) go('error', { message: t('network_error') })
+    } catch (err) {
+      if (id !== run.current) return
+      if (!isNetworkError(err)) return go('error', { message: t('network_error') })
+      opts.onPending({ kind: 'parse', transcript: text, lang, source })
+      go('retry', { message: t('waiting_network') }) // amber "waiting", not a red error
+      await say(t('waiting_network'))
       return
     }
     if (id !== run.current) return
@@ -101,6 +115,17 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
       const second = opts.languages.find((l) => l !== lang) ?? null
       go('retry', { noFields, suggestLang: noFields >= 2 ? second : null })
       await say(res.issues[0]?.code === 'empty_transcript' ? t('empty') : noisy ? t('noisy') : res.prompt || t('noisy'))
+      return
+    }
+    if (res.intent === 'new_person') {
+      // "కొత్త పేరు, సుజాత, రాజు భార్య" -> "సుజాత, రాజు భార్య. సరేనా?" -> yes adds her.
+      if (res.issues.length) {
+        go('retry')
+        await say(res.prompt)
+        return
+      }
+      go('choosing_person', { draft: res, expect: 'new_person', personStep: 'confirm_new', standalone: true })
+      if (await say(res.person_readback)) await autoListen()
       return
     }
     if (res.intent !== 'visit') {
@@ -129,14 +154,10 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
     }
     if (id !== run.current) return
     const draft = s.current.draft!
-    const cands = draft.beneficiary_candidates
 
-    if (prev === 'choosing_person') {
-      if (res.intent === 'confirm_yes') return choose(cands[0])
-      if (res.intent === 'confirm_no' && cands.length === 2) return choose(cands[1])
-      go('choosing_person')
-      if (await say(draft.prompt)) await autoListen()
-      return
+    if (prev === 'choosing_person' || (prev === 'asking_field' && st.expect === 'person')) {
+      go(prev)
+      return people.answer(res)
     }
     if (res.intent === 'confirm_yes' && prev !== 'asking_field') return save(true)
     if (res.intent === 'confirm_no') {
@@ -162,12 +183,10 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
   }
 
   const choose = async (c: Candidate) => {
-    const draft = s.current.draft
-    if (!draft) return
     run.current++
     rec.cancel()
-    s.current = { ...s.current, personId: c.id }
-    await advance(withPerson(draft, c))
+    tts.stop()
+    await people.choose(c)
   }
 
   const save = async (confirmed: boolean) => {
@@ -175,12 +194,13 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
     if (!st.draft || st.personId === null) return
     const id = run.current
     go('processing')
+    const body: SaveVisitBody = {
+      beneficiary_id: st.personId, language: st.lang, transcript: st.transcript,
+      stt_provider: st.source === 'voice' ? 'browser' : st.source, extractor: st.draft.extractor,
+      visit_type: st.draft.visit_type, fields: st.draft.fields, confirmed,
+    }
     try {
-      const saved = await api.saveVisit({
-        beneficiary_id: st.personId, language: st.lang, transcript: st.transcript,
-        stt_provider: st.source === 'voice' ? 'browser' : st.source, extractor: st.draft.extractor,
-        visit_type: st.draft.visit_type, fields: st.draft.fields, confirmed,
-      })
+      const saved = await api.saveVisit(body)
       if (id !== run.current) return
       go('saved', { saved, draft: confirmed ? st.draft : null })
       opts.onSaved()
@@ -190,7 +210,13 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
       if (id !== run.current) return
       const issues = (err instanceof ApiError && (err.detail as { issues?: Issue[] })?.issues) || null
       if (issues?.length) return advance({ ...st.draft, issues })
-      go('error', { message: t('network_error') })
+      if (!isNetworkError(err)) return go('error', { message: t('network_error') })
+      // Keep the confirmed visit on the phone; Today sends it when the network is back.
+      const p = st.draft.fields.person?.value
+      opts.onPending({ kind: 'save', transcript: st.transcript, lang: st.lang, source: st.source, name: p?.name_native, body })
+      go('saved', { draft: null, saved: null })
+      await say(t('saved_offline'))
+      window.setTimeout(() => id === run.current && s.current.phase === 'saved' && reset(), 4000)
     }
   }
 
@@ -204,6 +230,8 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
     s.current = { ...initialFlow(voiceLang()), noFields: keep.noFields, suggestLang: keep.suggestLang, voiceLang: keep.voiceLang }
     render()
   }, [rec, tts])
+
+  const people = personSteps({ s, run, go, say, autoListen, advance, t, onSaved: opts.onSaved, reset })
 
   const pressMic = () => {
     const st = s.current
@@ -281,6 +309,8 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
     if (!s.current.draft) return
     run.current++
     rec.cancel()
+    tts.stop()
+    if (field === 'person') return people.askName()
     go('asking_field', { expect: field })
     if (await say(t(`reask.${field}`))) await autoListen()
   }
@@ -288,7 +318,18 @@ export function useVoiceFlow(opts: { mainLang: string; languages: string[]; onSa
   return {
     state: s.current, level: meter.level, interim: rec.interim, recError: rec.error,
     pressMic, releaseMic, submit, reset, tapRow, listenAnswer: () => void listenAnswer(),
-    confirm: () => (s.current.phase === 'choosing_person' ? undefined : void save(true)),
+    confirm: () => {
+      tts.stop()
+      rec.cancel()
+      if (s.current.phase !== 'choosing_person') return void save(true)
+      run.current++
+      people.yes()
+    },
+    deny: () => {
+      tts.stop()
+      rec.cancel()
+      people.no()
+    },
     choose: (c: Candidate) => void choose(c),
     retrySave: () => void save(true),
     setLang: (lang: string) => go('idle', { lang, voiceLang: lang, suggestLang: null, noFields: 0 }),

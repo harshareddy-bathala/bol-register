@@ -37,6 +37,10 @@ export const SAMPLES: Sample[] = [
     text: 'Sunithaki nalugu nelalu, BP 118/76, iron matralu ichanu, next checkup 25th',
   },
   {
+    id: 'unknown-te', lang: 'te', label: 'New name → add her by voice',
+    text: 'సుజాతకి ఆరు నెలలు, బీపీ నూట ఇరవై బై ఎనభై, ఐరన్ మాత్రలు ఇచ్చాను',
+  },
+  {
     id: 'garbled', lang: 'te', label: 'Noisy / garbled',
     text: 'ఆ... హలో... వినపడుతుందా... ఏం',
   },

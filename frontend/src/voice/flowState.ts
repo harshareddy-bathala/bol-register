@@ -9,6 +9,9 @@ export type Phase =
 
 export type Source = 'voice' | 'sample' | 'typed'
 
+/** Sub-steps of choosing_person: pick a namesake, "someone new?", read back the new person. */
+export type PersonStep = 'pick' | 'is_new' | 'confirm_new'
+
 export interface FlowState {
   phase: Phase
   lang: string // language of the current visit (speech + read-back)
@@ -25,12 +28,14 @@ export interface FlowState {
   suggestLang: string | null
   resume: Phase | null // where to go back to after listening
   voiceLang: string | null // language she chose to speak in (null = her main language)
+  personStep: PersonStep | null
+  standalone: boolean // "కొత్త పేరు, సుజాత, ..." on its own: add the person, no visit
 }
 
 export const initialFlow = (lang: string): FlowState => ({
   phase: 'idle', lang, source: 'voice', transcript: '', draft: null, personId: null, expect: null,
   message: '', showText: false, noFields: 0, unclear: 0, saved: null, suggestLang: null, resume: null,
-  voiceLang: null,
+  voiceLang: null, personStep: null, standalone: false,
 })
 
 /** Phases in which new speech is an answer to the open card, not a new visit. */
@@ -48,7 +53,7 @@ export function withPerson(draft: ParseResult, c: Candidate): ParseResult {
   return {
     ...draft,
     beneficiary_candidates: [c],
-    issues: draft.issues.filter((i) => i.code !== 'ambiguous_person'),
+    issues: draft.issues.filter((i) => i.field !== 'person'),
     prompt: '',
     fields: {
       ...draft.fields,
@@ -81,3 +86,25 @@ export function withCorrection(draft: ParseResult, res: ParseResult): ParseResul
 
 export const needsPerson = (d: ParseResult, personId: number | null) =>
   personId === null && d.issues.some((i) => i.code === 'ambiguous_person')
+
+/** Merge the answer to "పేరు చెప్పండి" (intent 'person') onto the card; other fields stay. */
+export function withPersonAnswer(draft: ParseResult, res: ParseResult): ParseResult {
+  return {
+    ...draft,
+    fields: { ...draft.fields, person: res.fields.person },
+    beneficiary_candidates: res.beneficiary_candidates,
+    issues: [...draft.issues.filter((i) => i.field !== 'person'), ...res.issues],
+    prompt: res.prompt,
+    readback: res.readback || draft.readback,
+    person_readback: res.person_readback,
+    visit_type: !draft.visit_type || draft.visit_type === 'general' ? res.visit_type : draft.visit_type,
+  }
+}
+
+/** Merge an edit of the new person's name/relation (intent 'new_person') onto the card. */
+export function withNewPerson(draft: ParseResult, res: ParseResult): ParseResult {
+  return { ...draft, fields: { ...draft.fields, person: res.fields.person }, person_readback: res.person_readback }
+}
+
+export const personIssue = (d: ParseResult) =>
+  d.issues.find((i) => i.code === 'unknown_person' || i.code === 'missing_name')?.code ?? null

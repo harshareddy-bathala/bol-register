@@ -10,7 +10,8 @@ export function useFetch<T>(loader: () => Promise<T>) {
     setState((s) => ({ ...s, loading: true, error: null }))
     loader()
       .then((data) => setState({ data, error: null, loading: false }))
-      .catch((error: Error) => setState({ data: null, error, loading: false }))
+      // Keep the last good data on error, so a lost network does not blank the screen.
+      .catch((error: Error) => setState((s) => ({ data: s.data, error, loading: false })))
     // The loader is a stable module function in every caller.
   }, [])
 
