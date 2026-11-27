@@ -452,7 +452,8 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 - **Iteration 4 (small):** "Skip to speaking" first Tab stop on Today; browser Back closes the human check; status chip in her language and honest when there is no voice.
 - **Iteration 5:** names and relations in her script everywhere: the server adds `name_display` / `relation_display` (parse candidates and person, today, due, beneficiaries, ask, demo parse; `?lang=` on GET lists), and the app shows "सुरेश की पत्नी" instead of "Suresh की पत्नी". Phone copies are kept per language. 534 pytest.
 - **Final round (05:00):** typed English on the landing demo is read back in English; landing card uses her-script display names (Tamil "அனிதா · நரேஷ் மனைவி"); balanced H1/tagline wraps; the hero left column no longer jumps; trust caption fits one line on a phone. Tester sweep: no regressions (personas hi/ta/en, typed demo te/hi/ta, 25 rapid calls → 18×200 then 429, keyboard, 320 px, dark).
-- **Follow-ups:** focus returns to the opener when the confirm sheet closes (keyboard); the 429 label names the demo language even for English text; the landing phone frame (date, buttons) stays in the demo language for an English card; the demo rate limit is per IP (people on one Wi-Fi share it).
+- Keyboard: when the confirm sheet closes and its opener is gone, focus goes to the visible mic orb.
+- **Follow-ups:** the 429 label names the demo language even for English text; the landing phone frame (date, buttons) stays in the demo language for an English card; the demo rate limit is per IP (people on one Wi-Fi share it).
 - **Not verified:** real iPhone Safari (Playwright WebKit cannot start on this machine), and the hero mic path with a real microphone.
 - Tests: **534 pytest**.
 

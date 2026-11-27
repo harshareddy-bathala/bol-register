@@ -48,8 +48,14 @@ export function useDialogFocus(
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('keydown', trap)
-      // Back to the opener, if it is still on the page (the dialog may have replaced it).
+      // Back to the opener, if it is still on the page. If the dialog replaced it
+      // (e.g. a sample tapped inside the samples sheet), go to the visible mic orb,
+      // so a keyboard user is not sent back to the top of the page.
       if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true })
+      else if (!document.querySelector('[role="dialog"]')) {
+        const orb = [...document.querySelectorAll<HTMLElement>('[data-testid="mic-button"]')].find((el) => el.offsetParent !== null)
+        orb?.focus({ preventScroll: true })
+      }
     }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 }
