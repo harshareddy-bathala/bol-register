@@ -12,6 +12,7 @@ from sqlmodel import Session
 from .. import readback as rb
 from ..ask import answer_text, help_text
 from ..db import get_session
+from ..incentive import claim
 from ..parser.intents import detect
 from ..parser.text import original, prepare, tokenize, using_languages
 from ..timeutil import today as ist_today
@@ -26,12 +27,24 @@ class AskIn(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=5)
 
 
+def incentive_text(c: dict, lang: str) -> str:
+    t = rb.T[lang]["ask"]
+    text = t["incentive"].format(total=c["total"], visits=c["visits_counted"]) if c["total"] else t["incentive_none"]
+    if c["unconfirmed"]:
+        text += t["incentive_pending"].format(n=c["unconfirmed"])
+    return text
+
+
 @router.post("/ask")
 def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
     lang = rb.lang_of(body.language)
     with using_languages([lang] + body.languages):
         intent = detect(tokenize(prepare(body.transcript), original(body.transcript))).intent
     today = ist_today()
+    if intent == "ask_incentive":
+        c = claim(session, today.strftime("%Y-%m"))
+        return {"intent": intent, "day": None, "date": today, "answer_text": incentive_text(c, lang),
+                "items": [], "claim": c}
     if intent == "ask_today":
         day, items = "today", due_list(session, today)
     elif intent == "ask_tomorrow":

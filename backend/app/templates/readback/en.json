@@ -71,6 +71,9 @@
   "count_many": "{n} houses",
   "more": "and {n} more",
   "risk": "high risk",
+  "incentive": "Your incentive this month is {total} rupees, from {visits} visits.",
+  "incentive_pending": " {n} visits are not confirmed yet.",
+  "incentive_none": "No incentive yet this month.",
   "help": "Ask: whose houses tomorrow?"
  }
 }

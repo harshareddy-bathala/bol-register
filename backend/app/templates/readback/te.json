@@ -83,6 +83,9 @@
   "count_many": "{n} ఇళ్ళు",
   "more": "ఇంకా {n} మంది",
   "risk": "హై రిస్క్",
+  "incentive": "ఈ నెల మీ incentive {total} రూపాయలు, {visits} విజిట్ల నుండి.",
+  "incentive_pending": " {n} విజిట్లు ఇంకా సరిచూడలేదు.",
+  "incentive_none": "ఈ నెల ఇంకా incentive లేదు.",
   "help": "రేపు ఎవరి ఇంటికి వెళ్లాలి అని అడగండి."
  }
 }

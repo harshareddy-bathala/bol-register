@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import AshaProfile, Beneficiary, DueItem, Visit
+from ..incentive import claim
 from ..seed import reset
 from ..timeutil import today as ist_today
 
@@ -133,11 +134,14 @@ def anm_summary(session: Session = Depends(get_session)) -> dict:
     # Visits are not linked to an ASHA yet (one ASHA per demo), so each profile
     # is credited with every visit. With several ASHAs this becomes a filter.
     week_ago = today - timedelta(days=7)
+    month = today.strftime("%Y-%m")
+    month_claim = claim(session, month)
     last = max((v.visit_date for v in visits), default=None)
     ashas = [{
         "name": a.name, "village": a.village, "phc": a.phc, "languages": list(a.languages or []),
         "visits_total": len(visits), "visits_7d": sum(1 for v in visits if v.visit_date > week_ago),
         "unconfirmed": sum(1 for v in visits if not v.confirmed), "last_visit": last,
+        "claim_month": month, "claim_total": month_claim["total"],
     } for a in session.exec(select(AshaProfile)).all()]
 
     return {

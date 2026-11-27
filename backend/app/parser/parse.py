@@ -92,7 +92,7 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
         res.issues = [issue("empty_transcript", None)]
         res.prompt = rb.message("empty", lang)
         return res
-    if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow"):
+    if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow", "ask_incentive"):
         return res
     if guess.intent == "confirm_no":
         res.prompt = rb.message("what_wrong", lang)

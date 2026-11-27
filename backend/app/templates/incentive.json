@@ -1,0 +1,11 @@
+{
+  "_comment": "SAMPLE RATES FOR THE PROTOTYPE ONLY. Real ASHA incentives are set by NHM and each state and change over time; replace this file with the state's official list before any real use. Amounts are in rupees.",
+  "note": "Sample rates (prototype). Real ASHA incentive rates vary by state.",
+  "activities": [
+    {"code": "anc_checkup", "label": "ANC home visit with BP recorded", "rate": 100, "per": "person_month"},
+    {"code": "high_risk_followup", "label": "High-risk mother identified and reported to ANM", "rate": 300, "per": "person_month"},
+    {"code": "ifa_given", "label": "IFA tablets given", "rate": 20, "per": "visit"},
+    {"code": "pnc_newborn_visit", "label": "Home visit to new mother or newborn", "rate": 50, "per": "visit"},
+    {"code": "immunisation", "label": "Child brought for immunisation", "rate": 100, "per": "visit"}
+  ]
+}

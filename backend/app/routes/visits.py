@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
 
 from ..db import get_session
+from ..incentive import registers_for
 from ..models import Beneficiary, CorrectionLog, DueItem, Visit
 from ..parser.extract import validate
 from ..parser.fields import VISIT_FIELDS, Field
@@ -122,7 +123,8 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     due_created = _update_due(session, person, visit, today) if body.confirmed else None
     session.commit()
     session.refresh(visit)
-    return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created}
+    return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created,
+            "registers_updated": registers_for(visit) if visit.confirmed else []}
 
 
 class VisitPatch(BaseModel):

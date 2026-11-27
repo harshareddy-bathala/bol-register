@@ -13,7 +13,7 @@ from .text import Token, normalise_word, load, phrases
 
 @dataclass
 class IntentGuess:
-    intent: str  # empty | confirm_yes | confirm_no | maybe_correction | ask_today | ask_tomorrow | new_person | maybe_visit
+    intent: str  # empty | confirm_yes | confirm_no | maybe_correction | ask_today | ask_tomorrow | ask_incentive | new_person | maybe_visit
     start: int = 0  # first token after the intent words
 
 
@@ -40,6 +40,10 @@ def _covers_all(tokens: list[Token], concept: str) -> bool:
 def detect(tokens: list[Token]) -> IntentGuess:
     if not tokens:
         return IntentGuess("empty")
+
+    # "ఈ నెల నా incentive ఎంత?" / "इस महीने मेरा इंसेंटिव" / "my incentive this month"
+    if phrases("terms", "incentive").find_all(tokens):
+        return IntentGuess("ask_incentive")
 
     # Questions: "రేపు ఎవరి ఇంటికి వెళ్లాలి?", "आज किसके घर", "who is due tomorrow"
     question = phrases("terms", "question").find_all(tokens)
