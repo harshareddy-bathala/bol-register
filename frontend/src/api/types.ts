@@ -190,6 +190,14 @@ export interface BeneficiaryRecord {
   risk_reasons: string[]
 }
 
+/** One row of the People list (GET /api/beneficiaries). */
+export interface PersonRow extends BeneficiaryRecord {
+  last_visit: string | null
+  pregnancy_month: number | null
+  next_due: string | null
+  next_due_kind: string | null
+}
+
 export interface PersonDetail {
   beneficiary: BeneficiaryRecord
   visits: VisitRecord[]

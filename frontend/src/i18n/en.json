@@ -152,5 +152,25 @@
   "coach_orb": "Hold here and say the visit.",
   "coach_cards": "Today's houses. Red means high risk.",
   "coach_samples": "No microphone? Try a sample visit here.",
-  "coach_ok": "Got it"
+  "coach_ok": "Got it",
+  "tab_today": "Today",
+  "tab_people": "People",
+  "tab_me": "Me",
+  "people_title": "People you look after",
+  "people_search": "Search a name",
+  "filter_all": "All",
+  "people_empty": "No one found",
+  "last_visit": "Last visit",
+  "houses_done": "{done} of {total} houses done",
+  "me_langs": "My languages",
+  "change_langs": "Change languages",
+  "theme_dark": "Dark theme",
+  "home_page": "Home page",
+  "mode": "Voice mode",
+  "cat": {
+    "pregnant": "Pregnant",
+    "mother": "Mothers",
+    "child": "Children",
+    "other": "Others"
+  }
 }

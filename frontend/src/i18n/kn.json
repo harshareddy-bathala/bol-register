@@ -152,5 +152,25 @@
   "coach_orb": "ಇಲ್ಲಿ ಒತ್ತಿ ಹಿಡಿದು ಭೇಟಿಯನ್ನು ಹೇಳಿ.",
   "coach_cards": "ಇಂದಿನ ಮನೆಗಳು. ಕೆಂಪು ಎಂದರೆ ಹೈ ರಿಸ್ಕ್.",
   "coach_samples": "ಮೈಕ್ ಇಲ್ಲವೇ? ಇಲ್ಲಿ ಮಾದರಿ ಭೇಟಿ ಪ್ರಯತ್ನಿಸಿ.",
-  "coach_ok": "ಸರಿ"
+  "coach_ok": "ಸರಿ",
+  "tab_today": "ಇಂದು",
+  "tab_people": "ಜನರು",
+  "tab_me": "ನಾನು",
+  "people_title": "ನೀವು ನೋಡಿಕೊಳ್ಳುವವರು",
+  "people_search": "ಹೆಸರು ಹುಡುಕಿ",
+  "filter_all": "ಎಲ್ಲರೂ",
+  "people_empty": "ಯಾರೂ ಸಿಗಲಿಲ್ಲ",
+  "last_visit": "ಕೊನೆಯ ಭೇಟಿ",
+  "houses_done": "{total} ರಲ್ಲಿ {done} ಮನೆಗಳು ಆಯಿತು",
+  "me_langs": "ನನ್ನ ಭಾಷೆಗಳು",
+  "change_langs": "ಭಾಷೆ ಬದಲಿಸಿ",
+  "theme_dark": "ಡಾರ್ಕ್ ಥೀಮ್",
+  "home_page": "ಮುಖಪುಟ",
+  "mode": "ಧ್ವನಿ ಮೋಡ್",
+  "cat": {
+    "pregnant": "ಗರ್ಭಿಣಿಯರು",
+    "mother": "ತಾಯಂದಿರು",
+    "child": "ಮಕ್ಕಳು",
+    "other": "ಇತರರು"
+  }
 }

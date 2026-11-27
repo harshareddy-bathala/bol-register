@@ -66,7 +66,13 @@ export default function Coach({ ready }: { ready: boolean }) {
 
   if (!on || !ready || !rect) return null
   const pad = 10
-  const above = rect.top > window.innerHeight / 2
+  // Keep the spotlight on screen (a long list is taller than the phone) and put
+  // the hint on whichever side has more room, so it never lands off-screen.
+  const vh = window.innerHeight
+  const top = Math.max(rect.top, 8)
+  const bottom = Math.min(rect.bottom, vh - 8)
+  const box = { left: rect.left, width: rect.width, top, height: Math.max(0, bottom - top), bottom }
+  const above = top > vh - bottom
   const next = () => (i < STEPS.length - 1 ? setI(i + 1) : finish())
 
   return (
@@ -76,16 +82,16 @@ export default function Coach({ ready }: { ready: boolean }) {
         aria-hidden
         className="pointer-events-none absolute rounded-[28px] transition-all duration-300"
         style={{
-          left: rect.left - pad,
-          top: rect.top - pad,
-          width: rect.width + pad * 2,
-          height: rect.height + pad * 2,
+          left: box.left - pad,
+          top: box.top - pad,
+          width: box.width + pad * 2,
+          height: box.height + pad * 2,
           boxShadow: '0 0 0 9999px rgb(10 10 10 / 0.62)',
         }}
       />
       <div
         className="absolute inset-x-4 mx-auto max-w-sm rounded-[24px] border border-line bg-surface p-5 shadow-xl"
-        style={above ? { bottom: window.innerHeight - rect.top + pad + 14 } : { top: rect.bottom + pad + 14 }}
+        style={above ? { bottom: Math.min(vh - box.top + pad + 14, vh - 160) } : { top: Math.min(box.bottom + pad + 14, vh - 160) }}
       >
         <p className="text-lead text-ink">{t(STEPS[i][1])}</p>
         <div className="mt-4 flex items-center justify-between">

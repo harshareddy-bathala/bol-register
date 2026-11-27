@@ -119,7 +119,7 @@ try:
         log.append("6 reload stays on Today")
 
         # 4. Other screens for the a11y scan
-        for path, name in (("/app/ask", "ask"), ("/app/person/1", "person"), ("/anm", "anm"), ("/anm/register/1", "register")):
+        for path, name in (("/app/ask", "ask"), ("/app/people", "people"), ("/app/person/1", "person"), ("/anm", "anm"), ("/anm/register/1", "register")):
             page.goto(BASE + path)
             page.wait_for_timeout(800)
             scan(page, name)

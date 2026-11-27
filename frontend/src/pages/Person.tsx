@@ -5,6 +5,7 @@ import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { VisitRecord } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import AppNav from '../components/AppNav'
 import Footer from '../components/Footer'
 import { fieldLines, formatDate, nameIn, relationText } from '../components/format'
 import Header from '../components/Header'
@@ -34,7 +35,7 @@ export default function Person() {
   const b = data?.beneficiary
 
   return (
-    <div className="min-h-dvh bg-paper pb-10" lang={lang}>
+    <div className="min-h-dvh bg-paper pb-40 lg:pb-10" lang={lang}>
       <Header back={{ to: '/app', label: t('back') }} />
       <main className="mx-auto max-w-md px-4 pt-6 lg:grid lg:max-w-6xl lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-12 lg:px-8">
         {error && <p className="mt-4 text-risk">{t('error_api')}</p>}
@@ -112,6 +113,7 @@ export default function Person() {
         )}
       </main>
       <Footer />
+      <AppNav />
     </div>
   )
 }

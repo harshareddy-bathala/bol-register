@@ -51,7 +51,7 @@ If the browser has no speech recognition (e.g. Firefox), show: "Voice needs Chro
 - Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat), `altcha` (human check, added 27 Nov per chat).
 - Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide. (Added 27 Nov per chat, redesign) `cube-motion` (rise/leave/morph/reveal on the Web Animations API), `@lucasmarkes/hairline` (monochrome line illustrations, lazy-loaded), `altcha` (human-check widget).
 - One Docker image, multi-stage: Node stage builds the frontend; Python stage serves the API and the built static files from FastAPI. One service in `docker-compose.yml`, port 8000, with a named volume for the SQLite file.
-- App URL: http://localhost:8000. (Changed 27 Nov per chat) Landing page at `/`; ASHA app at `/app` (`/app/ask`, `/app/person/:id`, `/app/welcome`); ANM dashboard at `/anm`. Both the app and the dashboard sit behind the human check (section 18). Old paths `/ask`, `/person/:id`, `/welcome` redirect.
+- App URL: http://localhost:8000. (Changed 27 Nov per chat) Landing page at `/`; ASHA app at `/app` (`/app/ask`, `/app/people`, `/app/person/:id`, `/app/welcome`); ANM dashboard at `/anm`. Both the app and the dashboard sit behind the human check (section 18). Old paths `/ask`, `/person/:id`, `/welcome` redirect.
 
 Pinned versions (M0, Nov 2026): Python 3.12 image, fastapi 0.165.0, uvicorn 0.54.0, sqlmodel 0.0.50, pydantic 2.14.4, httpx 0.29.0, rapidfuzz 3.14.6, indic-transliteration 2.3.83, tzdata, pytest 9.2.0. Node 26, react 19.3.1, react-router 8.5.3, vite 8.4.0, typescript 7.0.2, tailwindcss 4.3.5 (configured via `@tailwindcss/vite` and `@theme` in CSS, no tailwind.config.js), fonts (changed 27 Nov, redesign): @fontsource-variable/geist 5.3.0, @fontsource/instrument-serif 5.3.0, @fontsource-variable/anek-{telugu,devanagari,tamil,kannada,malayalam} 5.3.0; cube-motion 0.1.0, @lucasmarkes/hairline 0.5.1, altcha 3.7.0 (npm) and altcha 2.5.0 (PyPI).
 
@@ -190,6 +190,7 @@ ASHA app (mobile-first, large touch targets ≥ 48 px, high contrast, icons + co
 3. Confirm card overlay (section 9).
 4. Person: timeline of visits, next due, risk reasons.
 5. Ask: chat-style list of questions and spoken answers.
+6. (Added 27 Nov per chat) People (`/app/people`): everyone she looks after, search in either script, filters (all, high risk, pregnant, mothers, children), grouped by village. Phone navigation is a bottom tab bar: Today · Ask · (orb, raised) · People · Me (profile sheet). From 1024 px the header carries the links.
 
 ANM dashboard `/anm` (desktop and tablet):
 1. Visits table: date, beneficiary, village, type, BP, month, medicines, danger signs, next date, high risk, confirmed. Filters for high risk and date range.
@@ -203,7 +204,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 
 - `GET /api/health` → `{status, providers: {stt, tts, extractor}, keys: {sarvam: bool, llm: bool}}`
 - `GET /api/profile`, `PUT /api/profile`
-- `GET /api/beneficiaries`, `POST /api/beneficiaries`, `GET /api/beneficiaries/{id}` (with visits and due items)
+- `GET /api/beneficiaries` (each row also carries `last_visit`, `pregnancy_month`, `next_due`, `next_due_kind` for the People list), `POST /api/beneficiaries`, `GET /api/beneficiaries/{id}` (with visits and due items)
 - `GET /api/today?date=YYYY-MM-DD` and `GET /api/due?date=` → due list, high risk first
 - `POST /api/parse` `{transcript, language, languages, context?}` → intent, candidates, fields (value/source_text/confidence), issues, readback text
 - `POST /api/visits` (confirmed visit) → saves, applies risk, creates due item from next date

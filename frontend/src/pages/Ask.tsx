@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
+import AppNav from '../components/AppNav'
 import DueCard from '../components/DueCard'
 import Footer from '../components/Footer'
 import { plain } from '../components/format'
@@ -50,8 +51,8 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   }
 
   return (
-    <div className="min-h-dvh bg-paper pb-10" lang={lang}>
-      <Header back={{ to: '/app', label: t('back') }} />
+    <div className="min-h-dvh bg-paper pb-40 lg:pb-10" lang={lang}>
+      <Header />
       <main className="mx-auto max-w-md px-4 pt-6 lg:max-w-2xl">
         <h1 className="font-display mb-5 text-[36px] leading-tight text-ink">{t('ask_title')}</h1>
 
@@ -104,6 +105,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
         <TypeInstead disabled={busy} onSubmit={(text) => void ask(text)} />
       </main>
       <Footer />
+      <AppNav />
     </div>
   )
 }

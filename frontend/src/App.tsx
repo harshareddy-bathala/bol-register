@@ -8,6 +8,7 @@ import RequireHuman from './components/RequireHuman'
 import { isLang, LangProvider } from './i18n'
 import Ask from './pages/Ask'
 import Onboarding, { isOnboarded } from './pages/Onboarding'
+import People from './pages/People'
 import Person from './pages/Person'
 import Today from './pages/Today'
 
@@ -61,6 +62,7 @@ export default function App() {
             {/* Remount once the profile has loaded, so the form starts from it. */}
             <Route path="/app/welcome" element={gate(<Onboarding key={profile ? 'loaded' : 'loading'} profile={profile} onSaved={reload} />)} />
             <Route path="/app/ask" element={gate(<Ask profile={profile} />)} />
+            <Route path="/app/people" element={gate(<People />)} />
             <Route path="/app/person/:id" element={gate(<Person />)} />
             <Route path="/anm" element={gate(<Anm />)} />
             <Route path="/anm/register/:id" element={gate(<AnmRegisterPrint />)} />

@@ -93,3 +93,13 @@ def test_patch_confirms_an_unconfirmed_visit(client):
     assert r["changed"] == ["confirmed"] and r["visit"]["confirmed"] is True and r["due_created"] == nxt
     due = client.get(f"/api/beneficiaries/{bid}").json()["due_items"]
     assert any(d["due_date"] == nxt and d["source"] == "spoken" for d in due)
+
+
+def test_list_has_people_fields(client):
+    rows = client.get("/api/beneficiaries").json()
+    assert len(rows) == 10
+    for r in rows:
+        assert {"last_visit", "pregnancy_month", "next_due", "next_due_kind"} <= r.keys()
+    # The seeded high-risk Lakshmi (wife of Suresh) has a visit, a month and an open due item.
+    lak = next(r for r in rows if r["name_latin"] == "Lakshmi" and r["relation_name"] == "Suresh")
+    assert lak["high_risk"] and lak["last_visit"] and lak["next_due"] and lak["pregnancy_month"]

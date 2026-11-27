@@ -1,7 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields,
-} from './types'
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -60,6 +59,7 @@ export const api = {
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
+  people: () => request<PersonRow[]>('/api/beneficiaries'),
   person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
   createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
   ask: (transcript: string, language: string, languages: string[]) =>

@@ -152,5 +152,25 @@
   "coach_orb": "यहाँ दबाकर विज़िट बोलिए।",
   "coach_cards": "आज के घर। लाल मतलब हाई रिस्क।",
   "coach_samples": "माइक नहीं है? यहाँ नमूना विज़िट आज़माइए।",
-  "coach_ok": "ठीक है"
+  "coach_ok": "ठीक है",
+  "tab_today": "आज",
+  "tab_people": "लोग",
+  "tab_me": "मैं",
+  "people_title": "जिनकी आप देखभाल करती हैं",
+  "people_search": "नाम खोजें",
+  "filter_all": "सभी",
+  "people_empty": "कोई नहीं मिला",
+  "last_visit": "पिछली विज़िट",
+  "houses_done": "{total} में से {done} घर हो गए",
+  "me_langs": "मेरी भाषाएँ",
+  "change_langs": "भाषा बदलें",
+  "theme_dark": "डार्क थीम",
+  "home_page": "होम पेज",
+  "mode": "वॉइस मोड",
+  "cat": {
+    "pregnant": "गर्भवती",
+    "mother": "माताएँ",
+    "child": "बच्चे",
+    "other": "अन्य"
+  }
 }

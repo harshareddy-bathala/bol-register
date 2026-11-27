@@ -20,7 +20,7 @@ interface Props {
   notice?: ReactNode
   left?: ReactNode
   right?: ReactNode
-  variant?: 'dock' | 'panel'
+  variant?: 'dock' | 'panel' | 'bar'
 }
 
 export default function MicButton(p: Props) {
@@ -47,6 +47,52 @@ export default function MicButton(p: Props) {
             : 'rest'
   const dock = (p.variant ?? 'dock') === 'dock'
 
+  const orbButton = (size: number) => (
+    <button
+      type="button"
+      disabled={p.disabled}
+      aria-label={p.label}
+      aria-pressed={p.listening}
+      data-testid="mic-button"
+      data-coach="orb"
+      onPointerDown={down}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && p.onPress()}
+      onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && p.onRelease()}
+      className="pointer-events-auto grid touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed"
+      style={{ width: size + 8, height: size + 8 }}
+    >
+      <Orb state={state} size={size} level={p.level} vtName="orb" />
+    </button>
+  )
+
+  // In the tab bar: the orb is raised out of the bar; what she is saying and
+  // any "say it again" message float just above the bar.
+  if (p.variant === 'bar') {
+    return (
+      <>
+        <div className="pointer-events-none fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="mx-auto flex max-w-md flex-col gap-2">
+            {p.notice && <div className="pointer-events-auto">{p.notice}</div>}
+            {p.listening && (
+              <p className="rounded-2xl border border-line bg-surface px-4 py-2.5 text-center text-[16px] text-ink shadow-lg" aria-live="polite">
+                {p.interim || '…'}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="-mt-10 flex flex-col items-center">
+          {orbButton(76)}
+          <span className="mt-0.5 max-w-[104px] text-center text-[10.5px] font-semibold leading-tight text-ink">
+            <MorphText>{p.listening ? t('release_to_stop') : p.label}</MorphText>
+          </span>
+        </div>
+      </>
+    )
+  }
+
   const inner = (
     <div className={`mx-auto flex w-full flex-col items-center gap-2 ${dock ? 'max-w-md px-4' : ''}`}>
       {p.notice && <div className="pointer-events-auto w-full">{p.notice}</div>}
@@ -60,23 +106,7 @@ export default function MicButton(p: Props) {
       )}
       <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="pointer-events-auto flex justify-start">{p.left}</div>
-        <button
-          type="button"
-          disabled={p.disabled}
-          aria-label={p.label}
-          aria-pressed={p.listening}
-          data-testid="mic-button"
-          data-coach="orb"
-          onPointerDown={down}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && p.onPress()}
-          onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && p.onRelease()}
-          className="pointer-events-auto grid h-[112px] w-[112px] touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed"
-        >
-          <Orb state={state} size={104} level={p.level} vtName="orb" />
-        </button>
+        {orbButton(104)}
         <div className="pointer-events-auto flex justify-end">{p.right}</div>
       </div>
       <span className="text-[16px] font-semibold text-ink">

@@ -14,15 +14,18 @@ import { FlowNotice, FlowWarnings } from '../components/FlowBanner'
 import Footer from '../components/Footer'
 import { formatDate, plain } from '../components/format'
 import Header from '../components/Header'
-import { ChatIcon, ListIcon, QuestionIcon } from '../components/icons'
-import Figure from '../components/illustrations/Figure'
-import MicButton, { DockTool } from '../components/MicButton'
+import AppNav from '../components/AppNav'
+import { ListIcon, QuestionIcon } from '../components/icons'
+import MicButton from '../components/MicButton'
+import TodaySummary from '../components/TodaySummary'
+import Chip from '../components/ui/Chip'
+import EmptyState from '../components/ui/EmptyState'
+import { SkeletonCards } from '../components/ui/Skeleton'
 import PendingCard from '../components/PendingCard'
 import SamplesSheet, { SamplesList } from '../components/SamplesPanel'
 import TypeInstead from '../components/TypeInstead'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
-import { useMorphNavigate } from '../lib/navigate'
 import { useMedia } from '../lib/useMedia'
 import { PRACTICE } from '../samples'
 import Coach from '../components/Coach'
@@ -34,15 +37,6 @@ import { recorderSupported } from '../voice/useRecorder'
 import { useRetryPending } from '../voice/useRetryPending'
 import { useVoiceFlow } from '../voice/useVoiceFlow'
 
-function Count({ n, label, tone }: { n: number; label: string; tone?: 'risk' }) {
-  return (
-    <div className="min-w-0 border-l border-line pl-3 first:border-l-0 first:pl-0">
-      <p className={`font-display nums text-[34px] leading-none ${tone === 'risk' && n > 0 ? 'text-risk' : 'text-ink'}`}>{n}</p>
-      <p className="mt-1.5 text-[12.5px] leading-tight text-mute">{label}</p>
-    </div>
-  )
-}
-
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
   const { data, error, loading, reload } = useFetch(() => api.today())
@@ -51,7 +45,6 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })
   const st = flow.state
   const desktop = useMedia('(min-width: 1024px)')
-  const go = useMorphNavigate()
   const [samplesOpen, setSamplesOpen] = useState(false)
 
   // Onboarding's practice run: "/app?practice=1" runs her language's golden sentence once.
@@ -87,7 +80,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const riskCount = (data?.items.filter((i) => i.high_risk).length ?? 0) + attention.filter((v) => v.high_risk).length
   const pickSample = (s: { text: string; lang: string }) => flow.submit(s.text, 'sample', s.lang)
 
-  const mic = (variant: 'dock' | 'panel') => (
+  const mic = (variant: 'bar' | 'panel') => (
     <MicButton
       variant={variant}
       listening={st.phase === 'listening'}
@@ -101,13 +94,11 @@ export default function Today({ profile }: { profile: Profile | null }) {
       onPress={flow.pressMic}
       onRelease={flow.releaseMic}
       notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
-      left={variant === 'dock' && <DockTool icon={<ListIcon className="h-5 w-5" />} label={t('try_sample')} onClick={() => setSamplesOpen(true)} coach="samples" />}
-      right={variant === 'dock' && <DockTool icon={<ChatIcon className="h-5 w-5" />} label={t('ask_title')} onClick={() => go('/app/ask')} />}
     />
   )
 
   return (
-    <div className="min-h-dvh bg-paper pb-64 lg:pb-10" lang={lang}>
+    <div className="min-h-dvh bg-paper pb-40 lg:pb-10" lang={lang}>
       {/* While a sheet is open, the page behind it is inert: no focus, hidden from screen readers. */}
       <div inert={cardOpen || samplesOpen}>
       <Header subtitle={profile ? `${profile.name} · ${profile.village}` : undefined} />
@@ -116,39 +107,39 @@ export default function Today({ profile }: { profile: Profile | null }) {
         <main className="min-w-0 pt-5">
           <FlowWarnings lang={st.lang} speechOk={speechOk} micBlocked={flow.recError === 'not-allowed'} />
 
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              {data && <p className="text-[13.5px] text-mute">{formatDate(data.date, lang, true)}</p>}
-              <h1 className="font-display mt-1 text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('today_title')}</h1>
-            </div>
+          <div className="mt-2">
+            {data && (
+              <p className="text-caption text-mute">
+                {profile ? `${t('ob_hello')}, ${profile.name} · ` : ''}
+                {formatDate(data.date, lang, true)}
+              </p>
+            )}
+            <h1 className="font-display mt-1 text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('today_title')}</h1>
           </div>
 
           {data && (
-            <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
-              <Count n={data.items.length} label={t('count_due')} />
-              <Count n={riskCount} label={t('high_risk')} tone="risk" />
-              <Count n={data.visited.length} label={t('visited_today')} />
+            <div className="mt-5">
+              <TodaySummary done={data.visited.length} total={data.items.length + data.visited.length} due={data.items.length} risk={riskCount} />
             </div>
           )}
 
-          {/* Quick question (the same as asking with the mic) */}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => flow.submit(t('ask_tomorrow_q'), 'sample', lang)}
-              data-testid="ask-tomorrow"
-              className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink hover:border-ink"
-            >
-              <QuestionIcon className="h-5 w-5" />
+          {/* Quick actions: a sample (no microphone needed) and the tomorrow question */}
+          <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            {!desktop && (
+              <Chip onClick={() => setSamplesOpen(true)} data-coach="samples" className="border-ink">
+                <ListIcon className="h-4 w-4" /> {t('try_sample')}
+              </Chip>
+            )}
+            <Chip disabled={busy} onClick={() => flow.submit(t('ask_tomorrow_q'), 'sample', lang)} data-testid="ask-tomorrow">
+              <QuestionIcon className="h-4 w-4" />
               {plain(t('ask_tomorrow_q'))}
-            </button>
+            </Chip>
           </div>
 
           <div className="mt-5">
             {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} speaking={flow.speaking} />}
 
-            {loading && !data && <p className="py-10 text-center text-mute">{t('loading')}</p>}
+            {loading && !data && <SkeletonCards count={4} label={t('loading')} />}
             {error && (
               <div className="mb-4 rounded-3xl border border-wait-line bg-wait-bg p-4 text-wait">
                 <p>{t('error_api')}</p>
@@ -190,10 +181,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
                 <section>
                   <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('sec_due')}</h2>
                   {data.items.length === 0 ? (
-                    <div className="rounded-[24px] border border-line bg-surface px-6 pb-6 pt-2 text-center">
-                      <Figure name="basket" label={t('nothing_due')} className="mx-auto max-w-[260px]" />
-                      <p className="text-[16px] text-ink-2">{t('nothing_due')}</p>
-                    </div>
+                    <EmptyState title={t('nothing_due')} />
                   ) : (
                     <Rise as="ul" targets="children" className="flex flex-col gap-2.5" data-testid="due-list" data-coach="cards">
                       {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
@@ -258,7 +246,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
         />
       )}
 
-      {!desktop && !cardOpen && mic('dock')}
+      {!desktop && !cardOpen && <AppNav center={mic('bar')} />}
       <Coach ready={!!data && !cardOpen && !samplesOpen && st.phase === 'idle' && !practice} />
       {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} />}
     </div>

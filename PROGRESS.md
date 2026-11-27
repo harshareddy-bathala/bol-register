@@ -342,6 +342,28 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - 16 new i18n keys in all six languages (key parity checked).
   - `e2e/m6.py` updated (welcome, mic step, coach). Checks: axe clean on 13 screens incl. welcome, mic step and coach; acceptance 8/8; flow.py passes; no page errors.
 
+- **Phase 4, app shell, Today and People (done, 27 Nov):**
+  - **Phone tab bar** (`TabBar`, `AppNav`): Today · Ask · raised orb · People · Me. On Today the centre is the live hold-to-talk orb (`MicButton` variant `bar`); what she says and "say it again" float above the bar. The old dock no longer covers the cards. The bar hides while the confirm card is open. From 1024 px the header carries Today/Ask/People links and a Me button; the right-hand orb panel on Today stays.
+  - **Me sheet** (`ProfileSheet`): name, village, PHC, languages in order, voice/parser chip, dark-theme switch, "Change languages" (reruns onboarding), home page.
+  - **Today:**
+    - greeting + date
+    - `TodaySummary` ring ("2 of 5 houses done", still to visit, high risk in red)
+    - a "Try a sample" chip next to the tomorrow question
+    - skeleton loading and an `EmptyState`
+  - **People** (`/app/people`, new):
+    - search in either script ("laks" and "లక్ష్మి" both find the two Lakshmis)
+    - filter chips with counts
+    - grouped by village, high risk first
+    - each row shows relation · month (or group), up to two risk reasons and the next due date
+  - Backend: `GET /api/beneficiaries` rows add `last_visit`, `pregnancy_month` (latest said), `next_due`, `next_due_kind` (+1 test, **274 passing**).
+  - The header's sheet sits outside the blurred header (same containing-block issue as the landing menu).
+  - Coach marks keep the hint on screen when the target (the long due list) is taller than the phone.
+  - 15 new i18n keys + `cat.*` in all six languages.
+  - Checks:
+    - axe clean on 14 screens, incl. People and the Me sheet
+    - acceptance 8/8; flow, m3 and m4 pass (m3/m4 need fresh demo data; run a reset first)
+    - no page errors
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

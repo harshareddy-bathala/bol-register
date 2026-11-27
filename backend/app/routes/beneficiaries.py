@@ -28,8 +28,29 @@ class BeneficiaryIn(BaseModel):
 
 
 @router.get("/beneficiaries")
-def list_beneficiaries(session: Session = Depends(get_session)) -> list[Beneficiary]:
-    return list(session.exec(select(Beneficiary).order_by(Beneficiary.name_latin)).all())
+def list_beneficiaries(session: Session = Depends(get_session)) -> list[dict]:
+    """Everyone she looks after, for the People list: each record plus her last
+    visit date, the latest pregnancy month said, and the next open due date."""
+    people = session.exec(select(Beneficiary).order_by(Beneficiary.name_latin)).all()
+    last: dict[int, Visit] = {}
+    for v in session.exec(select(Visit).order_by(Visit.visit_date, Visit.id)).all():
+        last[v.beneficiary_id] = v  # ascending, so the last one wins
+    next_due: dict[int, DueItem] = {}
+    for d in session.exec(select(DueItem).where(DueItem.done == False).order_by(DueItem.due_date.desc())).all():  # noqa: E712
+        next_due[d.beneficiary_id] = d  # descending, so the earliest wins
+    out = []
+    for b in people:
+        v = last.get(b.id)
+        d = next_due.get(b.id)
+        month = v.pregnancy_month if v and v.pregnancy_month else b.pregnancy_month_at_registration
+        out.append({
+            **b.model_dump(),
+            "last_visit": v.visit_date.isoformat() if v else None,
+            "pregnancy_month": month,
+            "next_due": d.due_date.isoformat() if d else None,
+            "next_due_kind": d.kind if d else None,
+        })
+    return out
 
 
 @router.post("/beneficiaries", status_code=201)
