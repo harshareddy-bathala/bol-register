@@ -7,4 +7,5 @@ httpx==0.29.0
 rapidfuzz==3.14.6
 indic-transliteration==2.3.83
 sarvamai==0.1.49
+psycopg[binary]==3.3.9
 tzdata==2026.6

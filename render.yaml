@@ -1,0 +1,22 @@
+# Render Blueprint: an alternative to fly.toml (see DEPLOY.md).
+# Render has no India region (checked 27 Nov 2026); Singapore is the closest.
+# Persistent disks need a paid plan; the free plan sleeps after 15 min (~1 min to wake)
+# and has no disk, so on free use DATABASE_URL (e.g. Supabase Postgres in Mumbai).
+services:
+  - type: web
+    name: bol-register
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: bol-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_PATH
+        value: /app/data/bol-register.db
+      - key: SARVAM_API_KEY      # optional; set in the dashboard, never in this file
+        sync: false
+      - key: DATABASE_URL        # optional Postgres; empty = SQLite on the disk
+        sync: false

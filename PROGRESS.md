@@ -242,11 +242,22 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Final acceptance test, fresh clone, no keys:** `git clone` into an empty folder (no `.env`), `docker compose build --no-cache && up` (88 s). `e2e/acceptance.py`: **8/8 PASS**, no page errors, `/api/tts` → 503 `key_not_set`.
 - README: status, onboarding, architecture, folder guide, the acceptance command, limitations.
 
+## Done (27 Nov 2026): Postgres option and deploy setup
+
+- **Optional Postgres:** `DATABASE_URL` (psycopg 3, `psycopg[binary]==3.3.9`). SQLite stays the default for Docker and local runs.
+  - `postgres://` and `postgresql://` are rewritten to `postgresql+psycopg://`; the engine uses `pool_pre_ping`.
+  - `/api/health` reports `"database": "sqlite" | "postgresql"`.
+  - The forward-only column migration now uses the SQLAlchemy inspector (was SQLite `PRAGMA`).
+  - Demo reset on Postgres uses `TRUNCATE … RESTART IDENTITY CASCADE`, so IDs start at 1 like on SQLite (the e2e and `/person/1` links rely on that).
+  - Tests: `TEST_DATABASE_URL=… pytest` runs the API tests on Postgres. **261 passing on both SQLite and Postgres 17.** `acceptance.py` (8/8), `m3.py` and `m4.py` also pass against a Postgres-backed server.
+- **Container:** `backend/entrypoint.sh` makes the SQLite folder writable on root-owned hosted volumes, then drops to the non-root `app` user (`setpriv`). The image listens on `$PORT` (default 8000).
+  - Tested: a root-owned volume (DB created as uid 1000), `PORT=10000`, compose healthy, acceptance 8/8.
+- **Deploy config:** `fly.toml` (Singapore, 1 GB volume, one Machine, `/api/health` check, auto stop/start) and `render.yaml` (alternative), plus `DEPLOY.md` with step-by-step instructions. **Not deployed yet:** it needs your hosting account.
+
 ## Next
 
-- **Live deployment** (needs your go-ahead and accounts): the plan in Decisions is Vercel + Neon Postgres via an optional `DATABASE_URL`. That needs a small Postgres path in `db.py` (SQLite stays the Docker default), plus a Vercel config. Alternative with no code change: a container host (Render / Railway / Fly.io) running the same Docker image with a disk for SQLite.
-- Push the commits to GitHub (the repo must be public for judging).
-- Optional: native-speaker review of the ta/kn/ml text; a real-phone test of hold-to-talk on Android Chrome over HTTPS.
+- Deploy (`DEPLOY.md`, option A or B) and test hold-to-talk on a real Android phone over the HTTPS link.
+- Optional: native-speaker review of the ta/kn/ml text.
 
 ## Known issues
 
@@ -269,7 +280,7 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Register language:** visits are stored as language-neutral structured data (numbers, codes like `IFA`/`bp_high`, ISO dates), plus the verbatim transcript and names in both native script and Latin. Nothing is machine-translated before saving. Each viewer sees it rendered in their language (ASHA in hers, ANM dashboard and CSV in English). If free-text notes are added later, the original is kept and an optional English translation (Sarvam translate) goes in a separate, labelled field.
 - **TypeScript 7.0.2** (the native compiler; matches the current create-vite template). `tsc -b` passes.
 - **Uvicorn runs with `--no-access-log`** so no request paths or health data end up in logs.
-- **Live deployment (M6): Vercel.** FastAPI + static build run natively. Vercel's filesystem is ephemeral, so the live link will use Postgres (Neon via the Vercel Marketplace) through an optional `DATABASE_URL`; Docker/local stay SQLite. The local `vercel` CLI shim currently fails (installed under a different Node version than the active one, node@26.13.1); fix with `npm i -g vercel`.
+- **Live deployment (changed 27 Nov): a Docker host, not Vercel.** The same image everywhere (no drift between the judges' Docker run and the live site), and an always-on server suits uploads, 2–15 s Sarvam calls and offline retries. No India region on Fly.io, Render or Railway, and Neon has no Mumbai region either (checked 27 Nov). So: Fly.io Singapore, with SQLite on a volume or Supabase Postgres in Mumbai (`ap-south-1`) via `DATABASE_URL`.
 - **Risk rule (decided 27 Nov):** keep systolic ≥ 140 OR diastolic ≥ 90. The golden 130/90 is already high risk; acceptance test 4 reworded in CLAUDE.md.
 - **Languages (decided 27 Nov):** the South Indian languages (te, ta, kn, ml) + hi + en get the full parser now; other Indian languages later if time allows. Onboarding (M6) lists all and lets her order up to 3; voice uses her first language, then the next.
 - **Voice UX:** a press shorter than 400 ms is a tap and listens until she stops talking; a longer press is hold-to-talk. Auto-listen after a read-back only happens when the visit itself was spoken (samples and typing never trigger a mic prompt). While the card is open the floating mic hides and 🎤 సరిచేయండి becomes the mic. "Please say it again" messages float just above the mic.

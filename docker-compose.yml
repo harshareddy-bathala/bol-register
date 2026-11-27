@@ -10,6 +10,8 @@ services:
     environment:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_LLM_MODEL: ${SARVAM_LLM_MODEL:-}
+      # Optional Postgres (e.g. a managed database); empty = SQLite on the bol-data volume.
+      DATABASE_URL: ${DATABASE_URL:-}
     volumes:
       - bol-data:/data
     healthcheck:

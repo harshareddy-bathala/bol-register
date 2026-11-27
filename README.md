@@ -57,6 +57,7 @@ Copy `.env.example` to `.env` (or export the variables in your shell) and fill i
 |---|---|
 | `SARVAM_API_KEY` | One key, three upgrades: Sarvam **Saaras v4** speech-to-text (code-mix, 23 Indian languages), **Bulbul** read-back voice, and the **sarvam-105b-conversations** LLM (Sarvam's fast real-time model) that extracts visit fields as strict JSON. Each falls back to the built-in mode on any error. New Sarvam accounts get free credits. |
 | `SARVAM_LLM_MODEL` | Optional; a different Sarvam chat model for the extractor (default `sarvam-105b-conversations`) |
+| `DATABASE_URL` | Optional Postgres (e.g. a managed database for a hosted demo). Empty = SQLite on the Docker volume. `/api/health` shows which one is in use. |
 
 If a key is missing or a keyed provider fails, the app falls back to the no-key mode and says so in the status chip (e.g. `Parser: built-in (LLM failed)`).
 
@@ -103,7 +104,9 @@ frontend/src/voice/        voice flow state machine, mic, recorder, read-back, o
 frontend/src/i18n/         te, ta, kn, ml, hi, en .json: every UI string
 e2e/                       Playwright checks in real Chrome (acceptance.py = the final test)
 Dockerfile                 multi-stage: Node builds the UI, Python serves API + UI
+backend/entrypoint.sh      makes the SQLite folder writable, then runs as non-root
 docker-compose.yml         one service, port 8000, named volume, optional keys
+fly.toml, render.yaml      hosted deploys of the same image (see DEPLOY.md)
 ```
 
 ## Running tests and dev servers
@@ -123,6 +126,8 @@ Keyed mode: `uv run --with playwright python e2e/m5.py keyed /tmp/shots http://l
 cd backend
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
+# The same tests on Postgres (any empty database; tables are recreated per test)
+TEST_DATABASE_URL=postgresql://user:pw@localhost:5432/test .venv/bin/python -m pytest -q
 
 # Backend dev server
 .venv/bin/uvicorn app.main:app --reload --port 8000
@@ -133,7 +138,15 @@ cd frontend && npm install && npm run dev
 
 ## Testing on a phone
 
-Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link (Vercel, coming in M6), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
+Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, deploy it (see below) or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
+
+## Deploying (live link)
+
+The same Docker image runs on a container host. One HTTPS URL serves the ASHA app, the ANM dashboard and the API. [DEPLOY.md](DEPLOY.md) has step-by-step instructions:
+- Fly.io in Singapore with SQLite on a volume (`fly.toml`), or with Postgres in Mumbai (Supabase) via `DATABASE_URL`.
+- Render as an alternative (`render.yaml`).
+
+None of these hosts has an India region yet.
 
 ## Known limitations
 

@@ -142,3 +142,5 @@ def test_demo_reset(client):
     assert len(client.get("/api/beneficiaries").json()) == 10
     assert len(client.get("/api/anm/visits").json()) == 20
     assert [x["name_latin"] for x in client.get("/api/anm/high-risk").json()] == ["Lakshmi"]
+    # IDs start again at 1 (SQLite and Postgres), so a reset demo is identical.
+    assert min(b["id"] for b in client.get("/api/beneficiaries").json()) == 1

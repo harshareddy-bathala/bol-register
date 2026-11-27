@@ -84,3 +84,17 @@ def test_unknown_api_path_is_404(client):
 def test_phonetic_key_lakshmi_variants():
     keys = {phonetic_key(n) for n in ("Lakshmi", "Laxmi", "Lakshmee", "లక్ష్మి", "लक्ष्मी")}
     assert len(keys) == 1, keys
+
+
+def test_health_reports_database(client):
+    from tests.conftest import PG_URL
+    assert client.get("/api/health").json()["database"] == ("postgresql" if PG_URL else "sqlite")
+
+
+def test_database_url_normalised(monkeypatch):
+    from app.config import database_url
+    for raw in ("postgres://u:p@h:5432/d?sslmode=require", "postgresql://u:p@h:5432/d?sslmode=require"):
+        monkeypatch.setenv("DATABASE_URL", raw)
+        assert database_url() == "postgresql+psycopg://u:p@h:5432/d?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", "  ")
+    assert database_url() == ""

@@ -22,6 +22,19 @@ def database_path() -> Path:
     return Path(raw) if raw else BACKEND_DIR / "bol-register.db"
 
 
+def database_url() -> str:
+    """Optional Postgres URL (e.g. a managed database for the live demo).
+
+    Empty -> SQLite at database_path() (the Docker / local default).
+    postgres:// and postgresql:// are rewritten to use the psycopg 3 driver.
+    """
+    url = _env("DATABASE_URL")
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def static_dir() -> Path:
     # Built frontend files. In Docker: /app/static. Locally: frontend/dist.
     raw = _env("STATIC_DIR")

@@ -21,9 +21,13 @@ RUN pip install -r requirements.txt
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 
-# Run as a non-root user; /data is the named volume holding SQLite.
+# The app runs as a non-root user. entrypoint.sh starts as root only to make the
+# SQLite folder writable (hosted volumes are mounted root-owned), then drops to "app".
+# /data is the named volume holding SQLite (unused when DATABASE_URL points at Postgres).
+COPY backend/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN useradd --create-home --uid 1000 app && mkdir -p /data && chown app:app /data
-USER app
 VOLUME ["/data"]
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+# PORT: hosts like Render set it; locally and on Fly.io it is 8000.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

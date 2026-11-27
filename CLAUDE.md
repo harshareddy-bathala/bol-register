@@ -47,7 +47,7 @@ If the browser has no speech recognition (e.g. Firefox), show: "Voice needs Chro
 
 ## 4. Stack and repo layout
 
-- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat).
+- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat).
 - Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide.
 - One Docker image, multi-stage: Node stage builds the frontend; Python stage serves the API and the built static files from FastAPI. One service in `docker-compose.yml`, port 8000, with a named volume for the SQLite file.
 - App URL: http://localhost:8000. ASHA app at `/`, ANM dashboard at `/anm`.
@@ -57,6 +57,7 @@ Pinned versions (M0, Nov 2026): Python 3.12 image, fastapi 0.165.0, uvicorn 0.54
 Fixed runtime rules:
 - "Today" always means today in Asia/Kolkata (`app/timeutil.py`), even though the container runs in UTC.
 - SQLite path comes from `DATABASE_PATH` (Docker: `/data/bol-register.db` on the named volume; local default `backend/bol-register.db`, gitignored).
+- (Added 27 Nov per chat) Optional `DATABASE_URL` switches to Postgres for a hosted demo; empty = SQLite. Deploys use the same Docker image on a container host (`fly.toml`, `render.yaml`, `DEPLOY.md`).
 - Seed runs only when the database is empty; `POST /api/demo/reset` wipes and reseeds.
 
 Layout (adjust if you have a good reason, and note it in PROGRESS.md):
