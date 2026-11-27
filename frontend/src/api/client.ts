@@ -37,6 +37,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T
 }
 
+/**
+ * Reads the ASHA needs at a doorstep with no signal (due list, profile, people):
+ * the last good answer is kept on the phone and shown when the network is down.
+ * Only these lists are kept; transcripts and the offline queue live in voice/pending.ts.
+ */
+async function withPhoneCopy<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const slot = `bol-register.copy.${key}`
+  try {
+    const data = await load()
+    try {
+      localStorage.setItem(slot, JSON.stringify(data))
+    } catch {
+      /* storage full or blocked: still return fresh data */
+    }
+    return data
+  } catch (err) {
+    const raw = isNetworkError(err) ? localStorage.getItem(slot) : null
+    if (raw) return JSON.parse(raw) as T
+    throw err
+  }
+}
+
 const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
 export interface SaveVisitBody {
@@ -52,14 +74,14 @@ export interface SaveVisitBody {
 
 export const api = {
   health: () => request<Health>('/api/health'),
-  profile: () => request<Profile>('/api/profile'),
+  profile: () => withPhoneCopy('profile', () => request<Profile>('/api/profile')),
   saveProfile: (body: { name: string; languages: string[]; village: string }) =>
     request<Profile>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
-  today: (date?: string) => request<TodayResponse>(date ? `/api/today?date=${date}` : '/api/today'),
+  today: (date?: string) => (date ? request<TodayResponse>(`/api/today?date=${date}`) : withPhoneCopy('today', () => request<TodayResponse>('/api/today'))),
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
-  people: () => request<PersonRow[]>('/api/beneficiaries'),
+  people: () => withPhoneCopy('people', () => request<PersonRow[]>('/api/beneficiaries')),
   person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
   createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
   ask: (transcript: string, language: string, languages: string[]) =>
