@@ -16,7 +16,7 @@ from .extract import extract, validate
 from .fields import VISIT_FIELDS, Field, issue
 from .intents import detect
 from .names import NameResult, Person, clean_spoken_name, display_latin, find_relation, is_name_like, match_person
-from .text import original, prepare, span_text, tokenize, using_languages
+from .text import original, prepare, scripts_in, span_text, tokenize, using_languages
 
 
 @dataclass
@@ -77,7 +77,8 @@ def parse(
 ) -> ParseResult:
     lang = rb.lang_of(language)
     ctx = context or Context()
-    with using_languages([lang] + list(languages or [])):
+    # Her languages first, then any other script the transcript is written in.
+    with using_languages([lang] + list(languages or []) + scripts_in(transcript)):
         return _parse(transcript, lang, people, today, ctx)
 
 

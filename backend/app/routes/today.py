@@ -96,21 +96,29 @@ def get_today(date: Optional[date] = None, session: Session = Depends(get_sessio
 
 
 def visited_on(session: Session, day: date) -> list[VisitedOut]:
+    """One entry per person seen on `day`: her latest visit (its id and confirmed
+    state), red if ANY of that day's visits was high risk, with all their reasons.
+    Two visits to the same house are one card and one count, not two."""
     rows = session.exec(
         select(Visit, Beneficiary)
         .join(Beneficiary, Beneficiary.id == Visit.beneficiary_id)
         .where(Visit.visit_date == day)
         .order_by(Visit.id.desc())
     ).all()
-    out = [
-        VisitedOut(
-            visit_id=v.id, beneficiary_id=b.id, name_native=b.name_native, name_latin=b.name_latin,
-            relation_type=b.relation_type, relation_name=b.relation_name,
-            relation_name_native=b.relation_name_native, village=b.village,
-            high_risk=v.high_risk, risk_reasons=list(v.risk_reasons or []), confirmed=v.confirmed,
-        )
-        for v, b in rows
-    ]
+    by_person: dict[int, VisitedOut] = {}
+    for v, b in rows:  # newest first
+        seen = by_person.get(b.id)
+        if seen is None:
+            by_person[b.id] = VisitedOut(
+                visit_id=v.id, beneficiary_id=b.id, name_native=b.name_native, name_latin=b.name_latin,
+                relation_type=b.relation_type, relation_name=b.relation_name,
+                relation_name_native=b.relation_name_native, village=b.village,
+                high_risk=v.high_risk, risk_reasons=list(v.risk_reasons or []), confirmed=v.confirmed,
+            )
+        elif v.high_risk:
+            seen.high_risk = True
+            seen.risk_reasons += [r for r in (v.risk_reasons or []) if r not in seen.risk_reasons]
+    out = list(by_person.values())
     out.sort(key=lambda x: (not x.high_risk, x.confirmed))  # red first, then unconfirmed (amber)
     return out
 

@@ -37,14 +37,15 @@ def lang_of(language: str | None) -> str:
     return code if code in T else "en"
 
 
-def in_script(native: str | None, latin: str | None, lang: str) -> str:
+def in_script(native: str | None, latin: str | None, lang: str, relation: bool = False) -> str:
     """Pick the spelling a TTS voice for `lang` can read: the stored name if it is
-    in her script, else the name moved into her script, else the Latin spelling."""
+    in her script, else the name moved into her script, else the Latin spelling.
+    `relation`: a husband's/parent's name (Hindi keeps its final i short: रवि)."""
     lo_hi = _SCRIPT.get(lang)
     if native and lo_hi and any(lo_hi[0] <= c <= lo_hi[1] for c in native):
         return native
     if native and lo_hi:
-        moved = to_script(native, lang)
+        moved = to_script(native, lang, long_final_i=not relation)
         if moved:
             return moved
     return latin or native or ""
@@ -52,7 +53,7 @@ def in_script(native: str | None, latin: str | None, lang: str) -> str:
 
 def relation_text(rel_type: str, rel_native: str | None, rel_latin: str, lang: str) -> str:
     tpl = T[lang]["relation"].get(rel_type, "{n}")
-    return tpl.format(n=in_script(rel_native, rel_latin, lang))
+    return tpl.format(n=in_script(rel_native, rel_latin, lang, relation=True))
 
 
 def _num(v: float) -> str:

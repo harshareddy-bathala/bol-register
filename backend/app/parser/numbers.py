@@ -38,7 +38,56 @@ class _Lex:
         self.prefix = {n(k) for k in d.get("hundred_prefix", [])}
         self.points = {n(k) for k in d.get("point_words", [])}
         self.joiners = {n(k) for k in d.get("joiners", [])}
+        _add_joined(self.values, self.prefix)
         self.vocab = set(self.values) | set(self.ordinals) | self.markers | self.hundreds | self.prefix | self.points
+
+
+# ---- Joined compounds -------------------------------------------------------
+# STT often writes a compound as one word: நூற்றுப்பத்து (110), నూటముప్పై (130),
+# എഴുപത്തഞ്ചു... and South Indian scripts fuse a vowel-initial second part
+# into the first (முப்பத்து + ஐந்து -> முப்பத்தைந்து, నూట + ఇరవై -> నూటిరవై).
+# We generate those joined forms from the lexicon, so no list has to spell them.
+
+def _block(ch: str) -> int:
+    return ord(ch) & ~0x7F  # start of the 128-char Indic block (Devanagari 0x900, Tamil 0xB80, ...)
+
+
+def _is_sign(ch: str) -> bool:
+    """A dependent vowel sign or virama (offsets 0x3E-0x4D in every Indic block)."""
+    return 0x900 <= ord(ch) < 0xD80 and 0x3E <= ord(ch) - _block(ch) <= 0x4D
+
+
+def _is_vowel(ch: str) -> bool:
+    """An independent vowel (offsets 0x06-0x14); அ/अ (0x05) has no sign."""
+    return 0x900 <= ord(ch) < 0xD80 and 0x05 <= ord(ch) - _block(ch) <= 0x14
+
+
+def joined_forms(first: str, second: str) -> set[str]:
+    """Ways `first second` is written as one word (same script only)."""
+    if not first or not second or not 0x900 <= ord(first[-1]) < 0xD80 or _block(first[-1]) != _block(second[0]):
+        return set()
+    out = {first + second}
+    if _is_vowel(second[0]):
+        base = first[:-1] if _is_sign(first[-1]) else first
+        off = ord(second[0]) - _block(second[0])
+        sign = "" if off == 0x05 else chr(_block(second[0]) + off + 0x38)  # இ -> ி, ஐ -> ை
+        out.add(base + sign + second[1:])
+    return out
+
+
+def _add_joined(values: dict[str, int], prefixes: set[str]) -> None:
+    """tens + unit (ఇరవైఐదు = 25) and hundred-prefix + 1..99 (நூற்றுப்பத்து = 110)."""
+    tens = [(w, v) for w, v in values.items() if v in range(20, 100, 10)]
+    units = [(w, v) for w, v in values.items() if 1 <= v <= 9]
+    for tw, tv in tens:
+        for uw, uv in units:
+            for form in joined_forms(tw, uw):
+                values.setdefault(form, tv + uv)
+    small = [(w, v) for w, v in values.items() if 1 <= v <= 99]
+    for p in prefixes:
+        for w, v in small:
+            for form in joined_forms(p, w):
+                values.setdefault(form, 100 + v)
 
 
 def lex() -> _Lex:

@@ -163,6 +163,9 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
         fields["danger_signs"] = signs
 
     issues += validate(fields)
+    if "bp" not in fields and phrases("terms", "bp").find_all(tokens, skip=used):
+        # "BP ..." with no numbers we can read: re-ask the BP rather than drop it silently.
+        issues.append(issue("bp_incomplete", "bp"))
     flags = {
         "pregnancy": bool(phrases("terms", "pregnancy").find_all(tokens)) or "pregnancy_month" in fields,
         "newborn": bool(phrases("terms", "newborn").find_all(tokens)),

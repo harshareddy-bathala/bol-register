@@ -58,22 +58,25 @@ def claim(session: Session, month: str) -> dict:
     ).all()
     conf = rules()
     lines = {a["code"]: {**a, "count": 0, "amount": 0, "visit_ids": []} for a in conf["activities"]}
-    seen: set[tuple[str, int]] = set()  # (code, person) for once-a-month activities
+    # Once-a-month activities count once per person per month; per-visit ones once
+    # per person per day (two entries for the same house that day are one visit).
+    seen: set[tuple] = set()
     counted = 0
     for v in visits:
         if not v.confirmed:
             continue
-        codes = activities(v)
-        counted += bool(codes)
-        for code in codes:
+        added = False
+        for code in activities(v):
             line = lines[code]
-            if line["per"] == "person_month":
-                if (code, v.beneficiary_id) in seen:
-                    continue
-                seen.add((code, v.beneficiary_id))
+            key = (code, v.beneficiary_id) if line["per"] == "person_month" else (code, v.beneficiary_id, v.visit_date)
+            if key in seen:
+                continue
+            seen.add(key)
+            added = True
             line["count"] += 1
             line["amount"] += line["rate"]
             line["visit_ids"].append(v.id)
+        counted += added
     out = [ln for ln in lines.values() if ln["count"]]
     return {
         "month": month,

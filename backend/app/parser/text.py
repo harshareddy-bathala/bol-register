@@ -124,6 +124,17 @@ def resolve_languages(langs: list[str] | tuple[str, ...] | None) -> tuple[str, .
     return tuple(dict.fromkeys(chosen))
 
 
+def scripts_in(text: str) -> list[str]:
+    """Languages whose script appears in `text` (te, hi, ta, kn, ml), in order of first use.
+    A visit typed or heard in a script she did not choose still gets that lexicon."""
+    found: list[str] = []
+    for ch in text or "":
+        for code, rng in _SCRIPTS.items():
+            if code not in found and re.match(f"[{rng}]", ch):
+                found.append(code)
+    return found
+
+
 def active_languages() -> tuple[str, ...]:
     return _ACTIVE.get() or available_languages()
 

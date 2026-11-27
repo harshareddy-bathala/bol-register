@@ -371,9 +371,11 @@ def test_empty():
 # ---- Language filter ------------------------------------------------------------------
 
 def test_only_chosen_languages_are_recognised():
-    # A Telugu-only ASHA: Hindi "कल" is not a word the parser listens for.
-    assert val(p("Padma BP 120/80 अगली जांच कल", "te", languages=["te"]), "next_visit_date") is None
-    assert val(p("Padma BP 120/80 अगली जांच कल", "te", languages=["te", "hi"]), "next_visit_date") == "2026-11-28"
+    # A Telugu-only ASHA: romanized Hindi "kal" is not a word the parser listens for.
+    assert val(p("Padma BP 120/80 agli jaanch kal", "te", languages=["te"]), "next_visit_date") is None
+    assert val(p("Padma BP 120/80 agli jaanch kal", "te", languages=["te", "hi"]), "next_visit_date") == "2026-11-28"
+    # Words in a script she did not choose can only be that language, so its lexicon loads.
+    assert val(p("Padma BP 120/80 अगली जांच कल", "te", languages=["te"]), "next_visit_date") == "2026-11-28"
 
 
 # ---- API ---------------------------------------------------------------------------------
@@ -556,9 +558,9 @@ def test_person_answer_hindi_unknown():
 
 @pytest.mark.parametrize("native,lang,expected", [
     ("లక్ష్మి", "te", "లక్ష్మి"),      # already in her script
-    ("రమేష్", "hi", "रमेष"),          # no trailing halant
+    ("రమేష్", "hi", "रमेश"),          # no trailing halant; ష (sh) is श in Hindi
     ("రేణుక", "hi", "रेणुका"),         # final a kept for Hindi
-    ("रेखा", "te", "రేఖా"),
+    ("रेखा", "te", "రేఖ"),            # Telugu ends the name on the inherent a
     ("राजेश", "te", "రాజేశ్"),         # Hindi drops the final a; Telugu needs the virama
     ("लक्ष्मी", "kn", "ಲಕ್ಷ್ಮೀ"),
     ("லக்ஷ்மி", "te", "Lakshmi"),      # Tamil is never a source: use the Latin spelling

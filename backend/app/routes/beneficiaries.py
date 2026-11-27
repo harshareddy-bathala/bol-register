@@ -8,8 +8,9 @@ from sqlmodel import Session, select
 
 from .. import dictionary
 from ..db import get_session
-from ..models import AshaProfile, Beneficiary, DueItem, Visit
-from ..parser.names import display_latin, phonetic_key
+from ..models import AshaProfile, Beneficiary, DueItem, NameAlias, Visit
+from ..parser.names import MATCH_THRESHOLD, display_latin, phonetic_key, score
+from ..parser.text import prepare, tokenize
 from ..timeutil import today as ist_today
 
 router = APIRouter(prefix="/api", tags=["beneficiaries"])
@@ -46,12 +47,50 @@ def list_beneficiaries(session: Session = Depends(get_session)) -> list[dict]:
         month = v.pregnancy_month if v and v.pregnancy_month else b.pregnancy_month_at_registration
         out.append({
             **b.model_dump(),
+            # Recomputed from the name, so it always follows the current matching rules.
+            "phonetic_key": phonetic_key(b.name_latin),
             "last_visit": v.visit_date.isoformat() if v else None,
             "pregnancy_month": month,
             "next_due": d.due_date.isoformat() if d else None,
             "next_due_kind": d.kind if d else None,
         })
     return out
+
+
+@router.get("/beneficiaries/search")
+def search_beneficiaries(q: str = "", session: Session = Depends(get_session)) -> dict:
+    """People whose name sounds like `q`, in any script: "laxmi", "Lakshmee" and
+    "लक्ष्मी" all find both Lakshmis. A typed prefix ("lak") also counts, so the
+    list narrows while she types. A husband's name ("Ramesh") finds his wife.
+
+    -> {q, ids: [best first], results: [{id, score, match: "name" | "relation"}]}
+    """
+    words = [t.norm for t in tokenize(prepare(q[:80])) if not t.is_digit]
+    if not words:
+        return {"q": q, "ids": [], "results": []}
+    aliases: dict[int, list[str]] = {}
+    for a in session.exec(select(NameAlias)).all():
+        aliases.setdefault(a.beneficiary_id, []).append(a.heard_key)
+    results = []
+    for b in session.exec(select(Beneficiary)).all():
+        keys = [phonetic_key(b.name_latin), phonetic_key(b.name_native)] + aliases.get(b.id, [])
+        name = max(_word_score(w, k) for w in words for k in keys if k)
+        rel_key = phonetic_key(b.relation_name) if b.relation_name else ""
+        rel = max((_word_score(w, rel_key) for w in words), default=0) - 5 if rel_key else 0
+        best, match = (name, "name") if name >= rel else (rel, "relation")
+        if best >= MATCH_THRESHOLD:
+            results.append({"id": b.id, "score": best, "match": match})
+    results.sort(key=lambda r: (-r["score"], r["id"]))
+    return {"q": q, "ids": [r["id"] for r in results], "results": results}
+
+
+def _word_score(word: str, key: str) -> int:
+    """Phonetic similarity (0-100); a prefix of 3+ letters of the key scores 85."""
+    s = score(word, key)
+    wkey = phonetic_key(word)
+    if len(wkey) >= 3 and key.startswith(wkey):
+        s = max(s, 85)
+    return s
 
 
 @router.post("/beneficiaries", status_code=201)
