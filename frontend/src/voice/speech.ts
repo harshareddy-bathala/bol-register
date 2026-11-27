@@ -43,6 +43,16 @@ export function readResults(e: SpeechRecognitionEvent): { final: string; interim
   return { final: final.trim(), interim: interim.trim() }
 }
 
+// Transition log: always in dev; in a build only if localStorage['bol-register.debug'] = '1'
+// (her own browser console only; nothing is sent anywhere).
+const DEBUG = import.meta.env.DEV || (() => {
+  try {
+    return window.localStorage.getItem('bol-register.debug') === '1'
+  } catch {
+    return false
+  }
+})()
+
 export const devLog = (...args: unknown[]) => {
-  if (import.meta.env.DEV) console.debug('[voice]', ...args)
+  if (DEBUG) console.debug('[voice]', ...args)
 }

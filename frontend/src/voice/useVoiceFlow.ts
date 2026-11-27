@@ -3,7 +3,7 @@
 import { useCallback, useReducer, useRef } from 'react'
 import { api, ApiError, isNetworkError, type SaveVisitBody } from '../api/client'
 import type { Candidate, Issue, ParseResult } from '../api/types'
-import { tr } from '../i18n'
+import { scriptLang, tr } from '../i18n'
 import {
   ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection,
   type FlowState, type Phase, type Source,
@@ -266,10 +266,12 @@ export function useVoiceFlow(opts: {
 
   /** Samples and typed text run exactly the same path as speech. */
   const submit = (text: string, source: Source, lang?: string) => {
+    run.current++ // a read-back still playing must not move the card afterwards
     tts.stop()
     rec.cancel()
     if (s.current.draft && ANSWER_PHASES.includes(s.current.phase)) void answer(text)
-    else void newVisit(text, source, lang ?? voiceLang())
+    // Typed in Devanagari (or another of her scripts)? Run the visit in that language.
+    else void newVisit(text, source, lang ?? scriptLang(text, opts.languages) ?? voiceLang())
   }
 
   const tapRow = async (field: string) => {
@@ -286,10 +288,12 @@ export function useVoiceFlow(opts: {
     state: s.current, level: meter.level, interim: rec.interim, recError: rec.error,
     pressMic: mic.press, releaseMic: mic.release, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
     confirm: () => {
+      // Tapping ✔ during the read-back is normal: bump `run` first so the read-back's
+      // pending continuation (go('awaiting_answer') etc.) cannot undo the save.
+      run.current++
       tts.stop()
       rec.cancel()
       if (s.current.phase !== 'choosing_person') return void save(true)
-      run.current++
       people.yes()
     },
     deny: () => {
@@ -298,7 +302,10 @@ export function useVoiceFlow(opts: {
       people.no()
     },
     choose: (c: Candidate) => void choose(c),
-    retrySave: () => void save(true),
+    retrySave: () => {
+      run.current++
+      void save(true)
+    },
     setLang: (lang: string) => go('idle', { lang, voiceLang: lang, suggestLang: null, noFields: 0 }),
   }
 }

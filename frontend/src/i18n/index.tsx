@@ -32,6 +32,19 @@ function lookup(dict: Dict, key: string): string | undefined {
   return typeof cur === 'string' ? cur : undefined
 }
 
+/** The language whose script most of `text` is written in, if it is one of `langs`. */
+export function scriptLang(text: string, langs: string[]): string | null {
+  let best: string | null = null
+  let bestN = 0
+  for (const l of langs) {
+    const re = SCRIPT[l]
+    if (!re) continue
+    const n = [...text].filter((ch) => re.test(ch)).length
+    if (n > bestN) [best, bestN] = [l, n]
+  }
+  return bestN >= 3 ? best : null
+}
+
 /** Language names in their own script (for pickers and "Try in తెలుగు?"). */
 export const LANG_NAMES: Record<string, string> = {
   te: 'తెలుగు', hi: 'हिंदी', en: 'English', ta: 'தமிழ்', kn: 'ಕನ್ನಡ', ml: 'മലയാളം',
