@@ -114,7 +114,8 @@ export interface ParseResult {
   person_readback: string // new person read-back ("సుజాత, రాజు భార్య. సరేనా?")
   prompt: string
   risk_text: string
-  extractor: string
+  extractor: string // 'rules' | 'llm'
+  fallback?: string // 'llm_failed': the LLM failed and the rules answered
 }
 
 export interface ParseContext {

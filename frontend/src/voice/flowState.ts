@@ -31,12 +31,14 @@ export interface FlowState {
   personStep: PersonStep | null
   standalone: boolean // "కొత్త పేరు, సుజాత, ..." on its own: add the person, no visit
   ask: AskResult | null // answer to "రేపు ఎవరి ఇంటికి వెళ్లాలి?" (shown as cards)
+  stt: 'browser' | 'sarvam' // which speech-to-text produced the visit transcript
 }
 
 export const initialFlow = (lang: string): FlowState => ({
   phase: 'idle', lang, source: 'voice', transcript: '', draft: null, personId: null, expect: null,
   message: '', showText: false, noFields: 0, unclear: 0, saved: null, suggestLang: null, resume: null,
   voiceLang: null, personStep: null, standalone: false, ask: null,
+  stt: 'browser',
 })
 
 /** Phases in which new speech is an answer to the open card, not a new visit. */

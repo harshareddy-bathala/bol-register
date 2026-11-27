@@ -13,7 +13,8 @@ import type { PendingItem } from './pending'
 import { personSteps } from './personSteps'
 import { devLog, speechSupported } from './speech'
 import { useLevelMeter, type LevelStats } from './useLevelMeter'
-import { useRecognizer } from './useRecognizer'
+import { reportFallback } from './providers'
+import { sarvamStt, useCapture, type Heard } from './useCapture'
 import { useSpeak } from './useSpeak'
 
 const NOISY_FLOOR = 0.12 // RMS (0..1) of the quiet part of the clip; above this the room is loud
@@ -28,7 +29,8 @@ export function useVoiceFlow(opts: {
 }) {
   const s = useRef<FlowState>(initialFlow(opts.mainLang))
   const [, render] = useReducer((x: number) => x + 1, 0)
-  const rec = useRecognizer()
+  const rec = useCapture() // browser speech, plus Sarvam STT when a key is set
+  const lastAudio = useRef<Blob | null>(null) // the last spoken visit, for a second-language retry
   const meter = useLevelMeter()
   const tts = useSpeak()
   const stats = useRef<LevelStats>({ peak: 0, floor: 0 })
@@ -110,10 +112,19 @@ export function useVoiceFlow(opts: {
       return
     }
     if (id !== run.current) return
+    if (res.extractor === 'llm' || res.fallback) reportFallback('extractor', !!res.fallback)
     if (res.intent === 'unclear') {
       const noFields = s.current.noFields + 1
       const noisy = source === 'voice' && stats.current.floor > NOISY_FLOOR
       const second = opts.languages.find((l) => l !== lang) ?? null
+      const audio = source === 'voice' ? lastAudio.current : null
+      if (noFields >= 2 && second && audio) {
+        // Keyed mode: before suggesting her second language, try the same audio in it.
+        lastAudio.current = null
+        const again = await sarvamStt(audio, second)
+        if (id !== run.current) return
+        if (again?.trim()) return newVisit(again, 'voice', second)
+      }
       go('retry', { noFields, suggestLang: noFields >= 2 ? second : null })
       await say(res.issues[0]?.code === 'empty_transcript' ? t('empty') : noisy ? t('noisy') : res.prompt || t('noisy'))
       return
@@ -212,7 +223,7 @@ export function useVoiceFlow(opts: {
     go('processing')
     const body: SaveVisitBody = {
       beneficiary_id: st.personId, language: st.lang, transcript: st.transcript,
-      stt_provider: st.source === 'voice' ? 'browser' : st.source, extractor: st.draft.extractor,
+      stt_provider: st.source === 'voice' ? st.stt : st.source, extractor: st.draft.extractor,
       visit_type: st.draft.visit_type, fields: st.draft.fields, confirmed,
     }
     try {
@@ -259,7 +270,9 @@ export function useVoiceFlow(opts: {
     pressedAt.current = Date.now()
     go('listening', { resume, source: resume ? st.source : 'voice', lang: resume ? st.lang : voiceLang() })
     void meter.start()
-    void rec.hold(s.current.lang).then(async (text) => {
+    void rec.hold(s.current.lang).then(async (heard) => {
+      const text = heard.text
+      noteHeard(heard)
       const back = s.current.resume
       if (!text.trim()) {
         const noisy = stats.current.peak > 0.35
@@ -278,7 +291,6 @@ export function useVoiceFlow(opts: {
     if (s.current.phase !== 'listening') return
     if (Date.now() - pressedAt.current < TAP_MS) {
       // A tap, not a hold: keep the mic open until she stops talking.
-      rec.cancel()
       stats.current = meter.stop()
       void tapListen()
       return
@@ -287,11 +299,20 @@ export function useVoiceFlow(opts: {
     rec.release()
   }
 
+  /** Remember which STT produced the text (saved with the visit) and the audio. */
+  const noteHeard = (heard: Heard) => {
+    if (s.current.resume) return // an answer on the card, not the visit itself
+    lastAudio.current = heard.audio
+    s.current = { ...s.current, stt: heard.provider }
+  }
+
   const tapListen = async () => {
     const id = run.current
     const back = s.current.resume
-    const text = await rec.once(s.current.lang, 10000)
+    const heard = await rec.tapOnce(s.current.lang, 10000)
     if (id !== run.current) return
+    const text = heard.text
+    noteHeard(heard)
     go(back ?? 'idle', { resume: null })
     if (!text.trim()) {
       if (!back) go('retry')
@@ -312,7 +333,7 @@ export function useVoiceFlow(opts: {
 
   /** "🎤 Correct" button: listen once for a correction (any source). */
   const listenAnswer = async () => {
-    if (!s.current.draft || !speechSupported()) return
+    if (!s.current.draft || !speechSupported()) return // hold-to-talk on it still works with Sarvam
     run.current++
     tts.stop()
     const id = run.current

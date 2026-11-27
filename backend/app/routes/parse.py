@@ -12,7 +12,8 @@ from sqlmodel import Session, select
 from ..db import get_session
 from ..models import Beneficiary
 from ..parser.names import Person, phonetic_key
-from ..parser.parse import Context, parse
+from ..parser.parse import Context
+from ..providers.extractor import extract_visit
 from ..timeutil import today as ist_today
 
 router = APIRouter(prefix="/api", tags=["parse"])
@@ -46,7 +47,7 @@ def people_from_db(session: Session) -> list[Person]:
 @router.post("/parse")
 def post_parse(body: ParseIn, session: Session = Depends(get_session)) -> dict:
     ctx = Context(**body.context.model_dump()) if body.context else None
-    result = parse(
+    result = extract_visit(
         body.transcript, body.language, people_from_db(session), ist_today(),
         languages=body.languages, context=ctx,
     )

@@ -8,8 +8,8 @@ that is not actually doing the work.
 
 from ..config import llm_key_set, sarvam_key_set
 
-# Flipped to True in M5 when the Sarvam / LLM integrations land.
-IMPLEMENTED = {"sarvam": False, "llm": False}
+# Integrations that exist (M5). Tests flip these to check the chip logic.
+IMPLEMENTED = {"sarvam": True, "llm": True}
 
 
 def active_providers() -> dict[str, str]:

@@ -11,8 +11,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | **Done** (27 Nov) |
 | M3 | Corrections and every section 10 error case | 5 | **Done** (27 Nov) |
 | M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | **Done** (27 Nov) |
-| M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | Next |
-| M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | |
+| M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | **Done** (27 Nov) |
+| M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | Next |
 
 ## Done (M0, 27 Nov 2026)
 
@@ -173,15 +173,60 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - filters, CSV download, register page + PDF in print media, demo reset
   - `flow.py` and `m3.py` still pass; no page errors in any.
 
-## Next (M5)
+## Done (M5, 27 Nov 2026): Sarvam providers with fallback
 
-- Sarvam STT (`saaras:v4`, code-mix), Bulbul TTS and the `sarvam-105b` extractor behind the existing interfaces, with automatic fallback and the status chip. Read docs.sarvam.ai first.
-- Keyed mode: on `no_fields`, re-run STT on the same audio in her second language.
-- Later (M6): ta/kn/ml UI strings, onboarding, a11y pass, live deploy.
+- I read the docs first (docs.sarvam.ai: STT transcribe, TTS convert, chat completions) and checked the installed `sarvamai` 0.1.49 SDK signatures. Live-tested with the real key.
+- Backend `app/providers/`:
+  - `sarvam.py`: shared client, `KeyNotSet` / `ProviderError`, no retries, short timeouts.
+  - `stt.py`: Saaras v4, `mode=codemix`, her language as BCP-47.
+  - `tts.py`: Bulbul v3, speaker `priya`, MP3, 128-entry cache.
+  - `llm.py`: strict `json_schema`, every field with `source_text`.
+  - `extractor.py`: the VisitExtractor; `/api/parse` uses it.
+- `parser/llm_merge.py`:
+  - the rules win wherever they found a field; the LLM fills only the gaps
+  - an LLM value is kept only if its `source_text` occurs in the transcript; then the same validation, DB name matching, risk and read-back
+  - an LLM date is re-derived by `find_date` from its own words when possible
+- Routes: `POST /api/stt` (multipart) and `POST /api/tts` (MP3).
+  - 503 `{error: "key_not_set"}` without a key; 502 `{error: "provider_failed"}` when Sarvam fails.
+  - `Cache-Control: no-store`.
+- Failures are logged by exception type only, never content.
+- `/api/health` now reports `sarvam` / `llm` when the key is set (`IMPLEMENTED` flipped).
+- Frontend:
+  - `voice/providers.ts`: cached health plus a runtime fallback store. The status chip shows e.g. `Voice: browser (Sarvam failed) · Parser: built-in (LLM failed)` in amber.
+  - `voice/useRecorder.ts` (MediaRecorder, WebM/Opus).
+  - `voice/useCapture.ts`:
+    - the browser recognizer for live text, plus the recording for Sarvam during a hold or tap
+    - Sarvam's transcript wins; the recording runs until release even if the browser recognizer stops early
+    - `stt_provider` is saved on the visit
+  - `useSpeak`: Bulbul audio first, then browser speechSynthesis, then large text + tone.
+  - Keyed no_fields ×2: the same audio is re-sent to Sarvam in her second language before suggesting the switch.
+  - With a key, voice works without browser speech recognition (e.g. Firefox).
+- Tests: **258 pytest passing**.
+  - `tests/test_providers.py`, with Sarvam mocked. It uses real LLM outputs, incl. its mistakes: an invented relation, "बाय" rewritten as "by", and a wrong date.
+  - Covers grounding, rules-first merge, date re-derivation, validation, fallback, answers staying on rules, the HTTP 503/502/200 paths, the TTS cache, the MIME fix and health.
+- e2e `e2e/m5.py`:
+  - `keyed` (real key; Chrome's fake mic plays the Telugu golden sentence spoken by Bulbul): hold-to-talk → Sarvam STT → LLM → namesake choice → Bulbul read-back → save.
+  - `badkey` (`SARVAM_API_KEY=invalid`): every Sarvam call fails, the visit is still understood, read back and saved, and the chip shows both fallbacks.
+  - Fresh Docker build checked three ways:
+    - keyed: m5 keyed ×2, m4 ×3
+    - no key forced: flow.py, `/api/stt` → 503
+    - flow, m3 and m4 also pass on a no-key local server
+- Measured live (27 Nov):
+  - STT: ~2–6 s
+  - TTS: ~2 s (cached repeats instant)
+  - LLM (`sarvam-105b-conversations`): ~0.8–1.1 s
+
+## Next (M6)
+
+- i18n strings for ta/kn/ml UI, onboarding (languages in order, name, village, practice run), accessibility pass.
+- Split `useVoiceFlow.ts` (now ~375 lines): move mic press/release/tap into its own hook.
+- Live deployment (Vercel + Neon Postgres via `DATABASE_URL`), README polish, final fresh-clone acceptance test.
 
 ## Known issues
 
-- `frontend/src/voice/useVoiceFlow.ts` is 353 lines (guideline ~300). Split the mic controls (press/release/tap) into their own hook in M6.
+- `frontend/src/voice/useVoiceFlow.ts` is ~375 lines (guideline ~300). Split the mic controls (press/release/tap) into their own hook in M6.
+- Keyed e2e: the first run right after a rebuild can be slow (cold Bulbul cache), so `e2e/m4.py` waits up to 30 s for the card to close after a high-risk save.
+- Not verified with a real microphone or phone in keyed mode either; the fake-mic run exercised the real MediaRecorder → Sarvam path.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - **Not verified with a real microphone yet:** hold-to-talk, auto-listen after read-back, the restart-while-held path, the level meter on Android Chrome. Headless Chrome has no speech recognition or TTS voices, so the e2e run exercised the samples/typed path and the "no voice → large text + tone" path. To check on a phone: Chrome on Android over HTTPS (tunnel), then hold and speak the golden sentence.
 - UI strings exist for te/hi/en; Tamil/Kannada/Malayalam visits work end to end but the card labels fall back to English until M6.
@@ -216,4 +261,10 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Ask answers (M4):** "tomorrow" means items due exactly tomorrow (not overdue ones, which "today" already covers). At most 5 names are spoken so the reply stays under ~10 s; the cards show all.
 - **ANM dashboard (M4)** is English and has no login. CSV leaves out the verbatim transcript (privacy; the register does not need it).
 - **Effects must not return values** (M4): in current Chrome `scrollIntoView()` returns a Promise, and an arrow-bodied `useEffect` handed it to React as a "cleanup" → "l is not a function". Use block bodies.
+- **Sarvam (M5, measured live):**
+  - LLM model: `sarvam-105b-conversations` (~1 s, correct) instead of `sarvam-105b` (9 s+ or timeouts).
+  - Merge: rules first, the LLM fills gaps. The LLM misread "20వ తేదీ" as 30 Nov, and wrote "by" for "बाय".
+  - STT MIME: Sarvam rejects `audio/webm;codecs=opus` but accepts `audio/webm`, so the server strips MIME parameters.
+  - TTS: MP3, ~2.5× smaller than WAV at the same speed.
+  - Short answers on the card use only the browser recognizer and the rules: instant, no network round trip.
 - **Offline queue (M3):** localStorage instead of IndexedDB. It is simpler, survives a reload, and is enough for a few pending visits. Items are deleted as soon as the server has them. A queued *spoken* visit reopens its card by itself only when the flow is idle and the item is at least 8 s old, so it never interrupts her and a failing server is not hammered.

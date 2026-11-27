@@ -44,6 +44,7 @@ class ParseResult:
     prompt: str = ""  # what to say first when something needs an answer
     risk_text: str = ""
     extractor: str = "rules"
+    fallback: str = ""  # e.g. "llm_failed": a keyed provider failed and the rules answered
 
     def to_dict(self) -> dict:
         return dict(self.__dict__)

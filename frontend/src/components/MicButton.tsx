@@ -43,6 +43,7 @@ export default function MicButton({ listening, busy, disabled, level, interim, l
           disabled={disabled}
           aria-label={label}
           aria-pressed={listening}
+          data-testid="mic-button"
           onPointerDown={down}
           onPointerUp={up}
           onPointerCancel={up}

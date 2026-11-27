@@ -53,10 +53,16 @@ Copy `.env.example` to `.env` (or export the variables in your shell) and fill i
 
 | Variable | What it improves |
 |---|---|
-| `SARVAM_API_KEY` | One key, three upgrades: Sarvam **Saaras v4** speech-to-text (code-mix, 23 Indian languages), **Bulbul** read-back voice, and the **sarvam-105b** LLM that extracts visit fields as strict JSON. Each falls back to the built-in mode on any error. New Sarvam accounts get free credits. |
-| `SARVAM_LLM_MODEL` | Optional; a different Sarvam chat model for the extractor (default `sarvam-105b`) |
+| `SARVAM_API_KEY` | One key, three upgrades: Sarvam **Saaras v4** speech-to-text (code-mix, 23 Indian languages), **Bulbul** read-back voice, and the **sarvam-105b-conversations** LLM (Sarvam's fast real-time model) that extracts visit fields as strict JSON. Each falls back to the built-in mode on any error. New Sarvam accounts get free credits. |
+| `SARVAM_LLM_MODEL` | Optional; a different Sarvam chat model for the extractor (default `sarvam-105b-conversations`) |
 
-If a key is missing or a keyed provider fails, the app falls back to the no-key mode and says so in the status chip.
+If a key is missing or a keyed provider fails, the app falls back to the no-key mode and says so in the status chip (e.g. `Parser: built-in (LLM failed)`).
+
+How the keyed mode works:
+- **Speech.** While she holds the mic, the browser still shows live text, and the audio is also recorded (WebM/Opus) and sent to Saaras v4 in code-mix mode. Sarvam's transcript wins; if Sarvam fails, the browser's is used. With a key, voice also works in browsers without speech recognition, such as Firefox.
+- **Read-back.** Bulbul (`bulbul:v3`, a female voice, MP3) reads it back. Repeated sentences are cached on the server.
+- **Understanding.** The built-in parser always runs. The LLM fills in only what the parser missed, and an LLM value is kept only if its words really occur in what she said; then the same checks run. In testing, the LLM once read "20వ తేదీ" as 30 Nov, so the parser's values win. Short answers on the card ("అవును", "కాదు, BP …") stay on the built-in parser and the browser's recognition, because they must be instant.
+- **Second language.** If nothing usable is heard twice, the same recording is sent to Sarvam again in her second language before the app suggests switching.
 
 ## Architecture
 
@@ -98,6 +104,7 @@ End-to-end (samples path, real Chrome) against a fresh `docker compose up`:
 `uv run --with playwright python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
 `uv run --with playwright python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save) and
 `uv run --with playwright python e2e/m4.py /tmp/shots` (questions, correction to 140/90 → red on `/anm`, filters, CSV, print page as PDF, demo reset).
+Keyed mode: `uv run --with playwright python e2e/m5.py keyed /tmp/shots http://localhost:8000 speech.wav`. Chrome's fake microphone plays `speech.wav` (any spoken visit, 16–48 kHz WAV), so hold-to-talk → Sarvam STT → LLM → Bulbul runs with no person present. `… m5.py badkey …` against a server started with `SARVAM_API_KEY=invalid` checks every fallback.
 
 ```bash
 # Backend tests (Python 3.12)
@@ -120,7 +127,7 @@ Browsers only allow the microphone on `https://` or `localhost`. To test on a ph
 
 - The ANM dashboard is in English only and shows every ASHA's visits (there is one seeded ASHA; no login or per-ASHA filter in the prototype).
 - A person stays flagged high risk until reviewed; there is no "reviewed" action yet.
-- Keyed Sarvam providers (better speech, voice and extraction) arrive in M5; the app runs fully without them.
+- Keyed mode needs the network for every visit; on a weak signal the built-in mode is faster.
 - The offline queue lives in the phone's localStorage (not IndexedDB). It holds what she said until the server has it, then deletes it.
 - Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.
 - Tamil/Kannada/Malayalam visits are understood and read back, but card labels are in English until the UI translations land.
@@ -129,6 +136,7 @@ Browsers only allow the microphone on `https://` or `localhost`. To test on a ph
 
 - **All data is fake sample data.** No real people.
 - Browser speech recognition (Chrome/Edge) may send audio to the browser vendor's servers. A production version would use India-hosted speech providers.
+- With a Sarvam key, the recorded audio, the transcript and read-back text go to Sarvam AI (an Indian provider). Nothing is stored by the app beyond the saved visit; audio is never stored. The server logs only the kind of failure (e.g. "ReadTimeout"), never content.
 - No location tracking, no analytics, and no health data in notifications or logs (the server runs with access logs off).
 - **Risk thresholds are for this prototype only** (BP ≥ 140/90 or any danger sign). They must be reviewed against MoHFW guidance by a clinician before any real use. The app never diagnoses or suggests medicines; it only records and flags.
 

@@ -28,8 +28,12 @@ def static_dir() -> Path:
     return Path(raw) if raw else BACKEND_DIR.parent / "frontend" / "dist"
 
 
+def sarvam_key() -> str:
+    return _env("SARVAM_API_KEY")
+
+
 def sarvam_key_set() -> bool:
-    return bool(_env("SARVAM_API_KEY"))
+    return bool(sarvam_key())
 
 
 def llm_key_set() -> bool:
@@ -38,5 +42,9 @@ def llm_key_set() -> bool:
 
 
 def sarvam_llm_model() -> str:
-    """Sarvam chat model for the visit extractor (overridable, rarely needed)."""
-    return _env("SARVAM_LLM_MODEL") or "sarvam-105b"
+    """Sarvam chat model for the visit extractor.
+
+    Default sarvam-105b-conversations: Sarvam's real-time model. Measured 27 Nov:
+    ~0.8 s and correct on the golden sentence, while sarvam-105b took 9 s or more.
+    """
+    return _env("SARVAM_LLM_MODEL") or "sarvam-105b-conversations"

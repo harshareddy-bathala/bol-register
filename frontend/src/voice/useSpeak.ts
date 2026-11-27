@@ -1,7 +1,29 @@
-// Read-back with the browser's speechSynthesis. If there is no voice for the
-// language, we play a short tone and the caller shows the text large instead.
+// Read-back voice. With a Sarvam key: Bulbul audio from POST /api/tts.
+// Otherwise (or if Sarvam fails): the browser's speechSynthesis. If there is no
+// voice for the language, we play a short tone and the caller shows the text large.
 import { useCallback, useEffect, useRef } from 'react'
+import { providers, reportFallback } from './providers'
 import { bcp47, devLog } from './speech'
+
+/** Fetch Sarvam audio for `text`; null if not keyed or it failed. */
+async function sarvamAudio(text: string, lang: string): Promise<Blob | null> {
+  const h = await providers()
+  if (h?.providers.tts !== 'sarvam') return null
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, language: lang }),
+    })
+    if (!res.ok) throw new Error(String(res.status))
+    reportFallback('tts', false)
+    return await res.blob()
+  } catch (err) {
+    devLog('Sarvam TTS failed, using the browser voice', err)
+    reportFallback('tts', true)
+    return null
+  }
+}
 
 export type SpeakResult = 'spoken' | 'no_voice'
 
@@ -35,6 +57,8 @@ export function playTone() {
 
 export function useSpeak() {
   const ready = useRef<Promise<void> | null>(null)
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const turn = useRef(0) // bumps on stop() so a late Sarvam response is not played
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return
@@ -46,8 +70,30 @@ export function useSpeak() {
     })
   }, [])
 
+  const playBlob = (blob: Blob, id: number) =>
+    new Promise<boolean>((resolve) => {
+      if (id !== turn.current) return resolve(true)
+      const url = URL.createObjectURL(blob)
+      const el = new Audio(url)
+      audio.current = el
+      const done = (ok: boolean) => {
+        URL.revokeObjectURL(url)
+        if (audio.current === el) audio.current = null
+        resolve(ok)
+      }
+      el.onended = () => done(true)
+      el.onpause = () => done(true) // stop() pauses it
+      el.onerror = () => done(false)
+      el.play().catch(() => done(false)) // e.g. autoplay blocked: fall back to the browser voice
+    })
+
   const speak = useCallback(async (text: string, lang: string): Promise<SpeakResult> => {
     if (!text) return 'spoken'
+    const id = ++turn.current
+    const blob = await sarvamAudio(text, lang)
+    if (id !== turn.current) return 'spoken'
+    if (blob && (await playBlob(blob, id))) return 'spoken'
+    if (id !== turn.current) return 'spoken'
     await ready.current
     const voice = pickVoice(lang)
     if (!voice) {
@@ -70,7 +116,11 @@ export function useSpeak() {
   }, [])
 
   const hasVoice = useCallback((lang: string) => pickVoice(lang) !== null, [])
-  const stop = useCallback(() => window.speechSynthesis?.cancel(), [])
+  const stop = useCallback(() => {
+    turn.current++
+    audio.current?.pause()
+    window.speechSynthesis?.cancel()
+  }, [])
 
   return { speak, hasVoice, stop }
 }

@@ -32,7 +32,7 @@ Consequences for you:
 | Part | No keys (default, what judges see) | With keys (optional, better quality) |
 |---|---|---|
 | Speech to text | Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`), lang from her first language (`te-IN`, `ta-IN`, `kn-IN`, `ml-IN`, `hi-IN`, `en-IN`) | Sarvam Saaras v4 (`saaras:v4`, server side), code-mix mode, via `SARVAM_API_KEY` |
-| Understanding the visit | Our own rule-based parser (Python, section 7) | Sarvam's LLM (`sarvam-105b`, `response_format` json_schema) via the same `SARVAM_API_KEY`, validated by the same checks. If the LLM fails, fall back to the rule-based parser. (Changed 27 Nov per chat: Sarvam only, no separate LLM key.) |
+| Understanding the visit | Our own rule-based parser (Python, section 7) | Sarvam's LLM (`sarvam-105b-conversations`, `response_format` json_schema; changed 27 Nov: `sarvam-105b` was too slow) via the same `SARVAM_API_KEY`, validated by the same checks. If the LLM fails, fall back to the rule-based parser. (Changed 27 Nov per chat: Sarvam only, no separate LLM key.) |
 | Read-back voice | Browser `speechSynthesis`, choosing a voice whose lang matches; if none exists, show the text large on screen + play a short tone | Sarvam Bulbul TTS (server side) |
 
 Put each capability behind a small interface/provider so modes can be swapped: `SpeechToText`, `TextToSpeech`, `VisitExtractor`. Show the active mode in a small status chip in the app header, e.g. "Voice: browser · Parser: built-in" or "Voice: Sarvam · Parser: LLM".

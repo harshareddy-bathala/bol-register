@@ -1,6 +1,5 @@
 // Today screen: due list (high risk red on top, overdue amber), visits saved
 // today, the hold-to-talk button, samples and "type instead".
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
@@ -19,7 +18,9 @@ import TypeInstead from '../components/TypeInstead'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
 import { usePending } from '../voice/pending'
+import { useProviders } from '../voice/providers'
 import { speechSupported } from '../voice/speech'
+import { recorderSupported } from '../voice/useRecorder'
 import { useRetryPending } from '../voice/useRetryPending'
 import { useVoiceFlow } from '../voice/useVoiceFlow'
 
@@ -34,7 +35,9 @@ export default function Today({ profile }: { profile: Profile | null }) {
     items: pending.items, online: pending.online, phase: st.phase, remove: pending.remove, add: pending.add,
     submit: flow.submit, onSent: reload,
   })
-  const [speechOk] = useState(speechSupported)
+  const prov = useProviders()
+  // Voice works with browser recognition, or (with a Sarvam key) by recording for Sarvam STT.
+  const speechOk = speechSupported() || (prov?.providers.stt === 'sarvam' && recorderSupported())
   const busy = st.phase === 'processing'
   const cardOpen = !!st.draft && st.phase !== 'idle' && st.phase !== 'retry' && st.phase !== 'error'
   const micLabel = st.phase === 'listening' ? t('listening') : cardOpen ? t('hold_to_answer') : t('hold_to_speak')

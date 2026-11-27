@@ -66,7 +66,7 @@ try:
         assert card.get_attribute("data-high-risk") == "true"
         log.append("4 corrected card: " + text(card, 200))
         page.get_by_test_id("confirm-yes").click()
-        expect(card).to_be_hidden(timeout=10000)
+        expect(card).to_be_hidden(timeout=30000)  # keyed: Bulbul reads "saved + tell the ANM" first
 
         # 5. ANM dashboard shows it: high-risk list + red row on top
         dash = browser.new_page(viewport={"width": 1280, "height": 900})
