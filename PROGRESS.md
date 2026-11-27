@@ -431,6 +431,28 @@ A review against the Round 1 Idea/Prompt/Impact texts found four promises missin
 - **Live:** deployed to https://bol-register.fly.dev; acceptance 8/8, claim and offline pass against it; the demo was then reset to the fresh seed.
 - **Live now has the Sarvam key** (per chat, `fly secrets import`, never committed). `/api/health`: stt sarvam, tts sarvam, extractor llm. Checked live: Bulbul TTS of the golden sentence (4.2 s) → Saaras STT (3.4 s) gave "లక్ష్మికి 8 months, BP 130/90, iron tablets ఇచ్చాను. next checkup 20వ తేదీ." → parse month 8, BP 130/90, next 20 Dec, two Lakshmis. `e2e/m5.py keyed` (Chrome fake mic, real hold-to-talk) passed against the live URL; one LLM call fell back to the rules (llm_failed) and the card was still right. Public traffic now spends Sarvam credits; writes need the human check, but there is no per-visitor cap. After judging: `fly secrets unset SARVAM_API_KEY`.
 
+## Overnight improvement loop (27 Nov 22:42 → 28 Nov 06:00 IST, per chat)
+
+Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera" and Tester "Ravi" audit and review; Devs "Kiran" (frontend) and "Farah" (backend/full-stack) implement. Each change was reviewed by another agent, then gated by the Lead (pytest, tsc/build, all 8 e2e scripts), deployed, and checked live (acceptance 9/9 every time).
+
+- **Iteration 1 (usability audit in 6 languages):**
+  - Profile per browser (friends on the shared link no longer overwrite each other).
+  - Onboarding in the browser's language with nothing pre-ticked; hero in the visitor's language with an English gloss.
+  - Short docked orb label; double-tap guard; kn/ml samples.
+  - Typed text in any script (the parser loads any script's lexicon).
+  - Joined number words (நூற்றுப்பத்து), `bp_incomplete` re-ask, name spellings in every script.
+  - One card per person per day; phonetic People search (`/api/beneficiaries/search`).
+  - Dark-mode band and risk fills.
+- **Iteration 2 (landing clarity):** CTA copy "Try a visit — 2 min" + "No sign-up · a one-second check first", phone first viewport, `--section-y` spacing, trust caption, Scenes type, confirm sheet says high risk once.
+- **Iteration 3 (the "wow" and new perspectives):**
+  - "Say your own visit" on the landing page (`POST /api/demo/parse`: no human check, rules only, never Sarvam, 20/min/IP, writes nothing), "▶ Hear it", a native-script tagline; the whole landing follows the visitor's language.
+  - Inline splash for slow networks; no-voice warning in her language with iPhone advice.
+  - Skip keeps the visitor's language; not-found pages; focus management/Escape/live regions; Tamil/Kannada/Malayalam suffix stripping.
+- **Decision:** a transcript in any supported script loads that script's lexicon (replaces "only her chosen languages"). Romanized forms still follow her languages.
+- **Iteration 4 (small):** "Skip to speaking" first Tab stop on Today; browser Back closes the human check; status chip in her language and honest when there is no voice.
+- **Not verified:** real iPhone Safari (Playwright WebKit cannot start on this machine), and the hero mic path with a real microphone.
+- Tests: **513 pytest**.
+
 ## Next
 
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):

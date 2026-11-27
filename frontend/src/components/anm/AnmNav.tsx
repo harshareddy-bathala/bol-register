@@ -43,7 +43,7 @@ export default function AnmNav({ onReset }: { onReset: () => void }) {
             </MorphLink>
           </nav>
           <div className="mt-auto flex flex-col items-start gap-3">
-            <StatusChip />
+            <StatusChip lang="en" />
             {tools}
             <p className="text-[12px] leading-relaxed text-mute">Sample data — prototype. Fake people only; not an official register.</p>
           </div>

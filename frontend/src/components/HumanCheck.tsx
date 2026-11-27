@@ -29,6 +29,28 @@ export default function HumanCheck({ open, lang, onClose, onVerified }: Props) {
   const t = (k: string) => tr(lang, `human.${k}`)
   const en = (k: string) => tr('en', `human.${k}`)
 
+  // Browser Back closes the sheet instead of leaving the site: opening it adds a
+  // history entry. Closing it any other way removes that entry again; after a
+  // pass it is left alone, so the move into the app is not undone.
+  const close = useRef(onClose)
+  close.current = onClose
+  const passed = useRef(false)
+  useEffect(() => {
+    if (!open) return
+    passed.current = false
+    let popped = false
+    history.pushState({ ...(history.state ?? {}), bolCheck: true }, '')
+    const onPop = () => {
+      popped = true
+      close.current()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      if (!popped && !passed.current && history.state?.bolCheck) history.back()
+    }
+  }, [open])
+
   // Load the widget only when the sheet opens (keeps it out of the app bundle).
   useEffect(() => {
     if (!open) return
@@ -64,6 +86,7 @@ export default function HumanCheck({ open, lang, onClose, onVerified }: Props) {
     try {
       await api.humanVerify(payload)
       markVerified(true)
+      passed.current = true
       setStep('verified')
       window.setTimeout(onVerified, 650) // let the tick land before the page morphs
     } catch {

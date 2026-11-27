@@ -220,5 +220,16 @@
     "unknown-te": "New name → add her by voice",
     "garbled": "Noisy / garbled"
   },
-  "claim_shared": "Sample register — shared demo data"
+  "claim_shared": "Sample register — shared demo data",
+  "chip": {
+    "voice": "Voice",
+    "parser": "Parser",
+    "browser": "browser",
+    "builtin": "built-in",
+    "sarvam_failed": "browser (Sarvam failed)",
+    "llm_failed": "built-in (LLM failed)",
+    "offline": "Server offline",
+    "no_voice": "No voice here — samples work"
+  },
+  "skip_to_speak": "Skip to speaking"
 }

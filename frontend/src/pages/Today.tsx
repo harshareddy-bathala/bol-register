@@ -105,6 +105,15 @@ export default function Today({ profile }: { profile: Profile | null }) {
     <div className="min-h-dvh bg-paper pb-40 lg:pb-10" lang={lang}>
       {/* While a sheet is open, the page behind it is inert: no focus, hidden from screen readers. */}
       <div inert={cardOpen || samplesOpen}>
+      {/* The orb comes after every due card in the page; this first stop jumps straight to it. */}
+      <button
+        type="button"
+        onClick={() => (document.querySelector('[data-testid=mic-button]') as HTMLElement | null)?.focus()}
+        className="sr-only z-50 rounded-full bg-ink px-5 py-3 text-small font-semibold text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+        data-testid="skip-to-speak"
+      >
+        {t('skip_to_speak')}
+      </button>
       <Header subtitle={profile ? `${profile.name} · ${profile.village}` : undefined} />
 
       <div className="mx-auto max-w-md px-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:px-8">
