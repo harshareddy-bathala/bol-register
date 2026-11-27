@@ -23,6 +23,7 @@ export interface MicKit {
   tts: ReturnType<typeof useSpeak>
   stats: Ref<LevelStats>
   lastAudio: Ref<Blob | null>
+  heardConfidence: Ref<number | null>
   pressedAt: Ref<number>
   t: (key: string, vars?: Record<string, string | number>) => string
   voiceLang: () => string
@@ -31,7 +32,7 @@ export interface MicKit {
 }
 
 export function micControls(k: MicKit) {
-  const { s, run, go, say, rec, meter, tts, stats, lastAudio, pressedAt, t, voiceLang, answer, newVisit } = k
+  const { s, run, go, say, rec, meter, tts, stats, lastAudio, heardConfidence, pressedAt, t, voiceLang, answer, newVisit } = k
 
   const press = () => {
     const st = s.current
@@ -76,6 +77,7 @@ export function micControls(k: MicKit) {
   const noteHeard = (heard: Heard) => {
     if (s.current.resume) return // an answer on the card, not the visit itself
     lastAudio.current = heard.audio
+    heardConfidence.current = heard.confidence
     s.current = { ...s.current, stt: heard.provider }
   }
 

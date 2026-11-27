@@ -15,6 +15,7 @@ export interface Heard {
   text: string
   provider: 'browser' | 'sarvam'
   audio: Blob | null // kept for a second try in her second language
+  confidence: number | null // browser recognizer only; null = not reported
 }
 
 const MIN_AUDIO_BYTES = 2000 // shorter than this is a click, not speech
@@ -39,6 +40,7 @@ export async function sarvamStt(audio: Blob, lang: string): Promise<string | nul
 
 export function useCapture() {
   const rec = useRecognizer()
+  const confidenceOf = rec.confidence
   const recorder = useRecorder()
   const keyed = useRef(false)
   const releaseWait = useRef<(() => void) | null>(null)
@@ -50,12 +52,13 @@ export function useCapture() {
   const finish = useCallback(
     async (browserText: string, lang: string, recording: boolean): Promise<Heard> => {
       const audio = recording ? await recorder.stop() : null
-      if (!audio || audio.size < MIN_AUDIO_BYTES) return { text: browserText, provider: 'browser', audio: null }
+      const confidence = confidenceOf()
+      if (!audio || audio.size < MIN_AUDIO_BYTES) return { text: browserText, provider: 'browser', audio: null, confidence }
       const text = await sarvamStt(audio, lang)
-      if (text === null || (!text.trim() && browserText.trim())) return { text: browserText, provider: 'browser', audio }
-      return { text, provider: 'sarvam', audio }
+      if (text === null || (!text.trim() && browserText.trim())) return { text: browserText, provider: 'browser', audio, confidence }
+      return { text, provider: 'sarvam', audio, confidence: null }
     },
-    [recorder],
+    [recorder, confidenceOf],
   )
 
   /** While the button is held. Resolves after release(). */

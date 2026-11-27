@@ -13,7 +13,8 @@ export function useRecognizer() {
   const recRef = useRef<Recognizer | null>(null)
   const heldRef = useRef(false)
   const doneText = useRef('') // text from sessions that already ended (restarts)
-  const session = useRef({ final: '', interim: '' })
+  const session = useRef<{ final: string; interim: string; confidence?: number | null }>({ final: '', interim: '' })
+  const lowest = useRef<number | null>(null) // lowest reported confidence in this listen
   const resolveRef = useRef<((text: string) => void) | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
 
@@ -46,6 +47,8 @@ export function useRecognizer() {
       session.current = { final: '', interim: '' }
       rec.onresult = (e) => {
         session.current = readResults(e)
+        const c = session.current.confidence
+        if (c != null) lowest.current = lowest.current === null ? c : Math.min(lowest.current, c)
         setInterim(current())
       }
       rec.onerror = (e) => {
@@ -87,6 +90,7 @@ export function useRecognizer() {
     (lang: string): Promise<string> => {
       recRef.current?.abort()
       doneText.current = ''
+      lowest.current = null
       heldRef.current = true
       const p = new Promise<string>((resolve) => (resolveRef.current = resolve))
       begin(lang, true)
@@ -109,6 +113,7 @@ export function useRecognizer() {
     (lang: string, maxMs = 7000): Promise<string> => {
       recRef.current?.abort()
       doneText.current = ''
+      lowest.current = null
       heldRef.current = false
       const p = new Promise<string>((resolve) => (resolveRef.current = resolve))
       begin(lang, false)
@@ -127,5 +132,8 @@ export function useRecognizer() {
     setInterim('')
   }, [])
 
-  return { hold, release, once, cancel, interim, error }
+  /** Lowest confidence the browser reported for the last listen, or null if unknown. */
+  const confidence = useCallback(() => lowest.current, [])
+
+  return { hold, release, once, cancel, interim, error, confidence }
 }

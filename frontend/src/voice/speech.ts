@@ -32,15 +32,21 @@ export const BCP47: Record<string, string> = {
 export const bcp47 = (lang: string) => BCP47[lang] ?? 'en-IN'
 
 /** Join the text of a result list: finals and the current interim separately. */
-export function readResults(e: SpeechRecognitionEvent): { final: string; interim: string } {
+/** Text so far, and the lowest confidence among final results (null when the
+ *  browser does not report one: Chrome often gives 0, which means "unknown"). */
+export function readResults(e: SpeechRecognitionEvent): { final: string; interim: string; confidence: number | null } {
   let final = ''
   let interim = ''
+  let confidence: number | null = null
   for (let i = 0; i < e.results.length; i++) {
     const r = e.results[i]
-    if (r.isFinal) final += r[0].transcript + ' '
-    else interim += r[0].transcript + ' '
+    if (r.isFinal) {
+      final += r[0].transcript + ' '
+      const c = r[0].confidence
+      if (c > 0) confidence = confidence === null ? c : Math.min(confidence, c)
+    } else interim += r[0].transcript + ' '
   }
-  return { final: final.trim(), interim: interim.trim() }
+  return { final: final.trim(), interim: interim.trim(), confidence }
 }
 
 // Transition log: always in dev; in a build only if localStorage['bol-register.debug'] = '1'

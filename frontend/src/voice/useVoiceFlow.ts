@@ -19,6 +19,7 @@ import { sarvamStt, useCapture } from './useCapture'
 import { useSpeak } from './useSpeak'
 
 const NOISY_FLOOR = 0.12 // RMS (0..1) of the quiet part of the clip; above this the room is loud
+const LOW_CONFIDENCE = 0.5 // browser STT confidence below this, with almost nothing understood -> say it again
 
 type NewPending = Omit<PendingItem, 'id' | 'at'>
 
@@ -32,6 +33,7 @@ export function useVoiceFlow(opts: {
   const [, render] = useReducer((x: number) => x + 1, 0)
   const rec = useCapture() // browser speech, plus Sarvam STT when a key is set
   const lastAudio = useRef<Blob | null>(null) // the last spoken visit, for a second-language retry
+  const heardConfidence = useRef<number | null>(null) // browser STT confidence of the last spoken visit
   const meter = useLevelMeter()
   const tts = useSpeak()
   const stats = useRef<LevelStats>({ peak: 0, floor: 0 })
@@ -96,6 +98,9 @@ export function useVoiceFlow(opts: {
 
   const newVisit = async (text: string, source: Source, lang: string) => {
     const id = ++run.current
+    const confidence = source === 'voice' ? heardConfidence.current : null
+    heardConfidence.current = null
+    const unsure = confidence !== null && confidence < LOW_CONFIDENCE
     go('processing', {
       transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0,
       saved: null, personStep: null, standalone: false, ask: null,
@@ -113,9 +118,17 @@ export function useVoiceFlow(opts: {
     }
     if (id !== run.current) return
     if (res.extractor === 'llm' || res.fallback) reportFallback('extractor', !!res.fallback)
+    // The recognizer itself was unsure and almost nothing was understood: never
+    // build a card from a guess. Ask her to say it again (nothing is saved).
+    const understood = Object.values(res.fields ?? {}).filter((f) => f && f.value != null).length
+    if (unsure && res.intent === 'visit' && understood <= 1) {
+      go('retry')
+      await say(t('noisy'))
+      return
+    }
     if (res.intent === 'unclear') {
       const noFields = s.current.noFields + 1
-      const noisy = source === 'voice' && stats.current.floor > NOISY_FLOOR
+      const noisy = source === 'voice' && (stats.current.floor > NOISY_FLOOR || unsure)
       const second = opts.languages.find((l) => l !== lang) ?? null
       const audio = source === 'voice' ? lastAudio.current : null
       if (noFields >= 2 && second && audio) {
@@ -261,7 +274,7 @@ export function useVoiceFlow(opts: {
   const people = personSteps({ s, run, go, say, autoListen, advance, t, onSaved: opts.onSaved, reset })
 
   const mic = micControls({
-    s, run, go, say, rec, meter, tts, stats, lastAudio, pressedAt, t, voiceLang, answer, newVisit,
+    s, run, go, say, rec, meter, tts, stats, lastAudio, heardConfidence, pressedAt, t, voiceLang, answer, newVisit,
   })
 
   /** Samples and typed text run exactly the same path as speech. */
