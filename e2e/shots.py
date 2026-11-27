@@ -41,7 +41,9 @@ def shot(page, tag, name, full=True):
 def run(p, vp_key, scheme):
     tag = f"{vp_key}-{scheme}"
     browser = p.chromium.launch(channel="chrome")
-    ctx = browser.new_context(viewport=VIEWPORTS[vp_key], color_scheme=scheme)
+    ctx = browser.new_context(viewport=VIEWPORTS[vp_key])
+    # Light is the default; dark is the footer toggle's stored choice.
+    ctx.add_init_script(f"try {{ localStorage.setItem('bol-register.theme', '{scheme}') }} catch (e) {{}}")
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

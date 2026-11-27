@@ -9,6 +9,7 @@ import VisitsTable from '../components/anm/VisitsTable'
 import { AlertIcon, ArrowIcon, DownloadIcon, GridIcon, ListIcon, ResetIcon } from '../components/icons'
 import Figure from '../components/illustrations/Figure'
 import StatusChip from '../components/StatusChip'
+import ThemeToggle from '../components/ThemeToggle'
 import MorphLink from '../lib/MorphLink'
 import { useMedia } from '../lib/useMedia'
 
@@ -84,6 +85,12 @@ export default function Anm() {
       <ResetIcon className="h-4 w-4" /> Reset demo data
     </button>
   )
+  const footerTools = (
+    <div className="flex items-center gap-2">
+      {resetButton}
+      <ThemeToggle />
+    </div>
+  )
 
   return (
     <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)]" lang="en">
@@ -104,7 +111,7 @@ export default function Anm() {
           </nav>
           <div className="mt-auto flex flex-col items-start gap-3">
             <StatusChip />
-            {desktop && resetButton}
+            {desktop && footerTools}
             <p className="text-[12px] leading-relaxed text-mute">Sample data — prototype. Fake people only; not an official register.</p>
           </div>
         </div>
@@ -213,7 +220,7 @@ export default function Anm() {
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-[12.5px] text-mute lg:hidden">
             <span>Sample data — prototype. Fake people only; not an official register.</span>
-            {!desktop && resetButton}
+            {!desktop && footerTools}
           </footer>
         </main>
       </div>

@@ -5,7 +5,7 @@
    means something: red = high risk, amber = waiting / not confirmed. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #fafafa;
   --surface: #ffffff;
   --sunk: #f2f2f2;
@@ -35,32 +35,32 @@
   --hairline-stroke: 1;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b0b0b;
-    --surface: #151515;
-    --sunk: #1c1c1c;
-    --ink: #f2f2f2;
-    --ink-2: #cfcfcf;
-    --mute: #9c9c9c;
-    --line: #262626;
-    --line-strong: #383838;
-    --risk: #ff8a80;
-    --risk-bg: #2a1412;
-    --risk-line: #5c2621;
-    --wait: #e6bb6e;
-    --wait-bg: #251e11;
-    --wait-line: #4f3d1d;
-    --orb-hi: #ffffff;
-    --orb-mid: #d4d4d4;
-    --orb-lo: #6e6e6e;
-    --orb-icon: #0a0a0a;
-    --halo: 255 255 255;
-    --hairline-hi: #fafafa;
-    --hairline-edge: #c4c4c4;
-    --hairline-mid: #6b6b6b;
-    --hairline-lo: #2e2e2e;
-  }
+/* Dark theme: chosen with the toggle in the footer (light is the default). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0b0b0b;
+  --surface: #151515;
+  --sunk: #1c1c1c;
+  --ink: #f2f2f2;
+  --ink-2: #cfcfcf;
+  --mute: #9c9c9c;
+  --line: #262626;
+  --line-strong: #383838;
+  --risk: #ff8a80;
+  --risk-bg: #2a1412;
+  --risk-line: #5c2621;
+  --wait: #e6bb6e;
+  --wait-bg: #251e11;
+  --wait-line: #4f3d1d;
+  --orb-hi: #ffffff;
+  --orb-mid: #d4d4d4;
+  --orb-lo: #6e6e6e;
+  --orb-icon: #0a0a0a;
+  --halo: 255 255 255;
+  --hairline-hi: #fafafa;
+  --hairline-edge: #c4c4c4;
+  --hairline-mid: #6b6b6b;
+  --hairline-lo: #2e2e2e;
 }
 
 @theme inline {
@@ -353,8 +353,8 @@ body {
   inset: 0;
   background: rgb(10 10 10 / 0.38);
 }
-@media (prefers-color-scheme: dark) {
-  .scrim { background: rgb(0 0 0 / 0.6); }
+:root[data-theme='dark'] .scrim {
+  background: rgb(0 0 0 / 0.6);
 }
 .grabber {
   width: 36px;
@@ -396,7 +396,8 @@ body {
     size: A4 landscape;
     margin: 12mm;
   }
-  :root {
+  :root,
+  :root[data-theme='dark'] {
     color-scheme: light;
     --paper: #ffffff;
     --surface: #ffffff;

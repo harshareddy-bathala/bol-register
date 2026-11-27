@@ -1,5 +1,6 @@
 // Landing footer: hackathon credit, team, sample-data notice, source link.
 import { ArrowIcon } from '../icons'
+import ThemeToggle from '../ThemeToggle'
 import { NAV } from './NavBar'
 
 export default function SiteFooter() {
@@ -21,6 +22,10 @@ export default function SiteFooter() {
             Source on GitHub <ArrowIcon className="h-4 w-4" />
           </a>
           <p className="max-w-[220px]">Sample data — prototype. Fake people only; not an official register.</p>
+          <div className="mt-3 flex items-center gap-3">
+            <ThemeToggle />
+            <span>Theme</span>
+          </div>
         </div>
       </div>
     </footer>
