@@ -399,9 +399,28 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
     - m4 passes (filters, CSV, print PDF, reset)
     - acceptance 8/8
 
+- **Phase 7, ship (done, 27 Nov):**
+  - **Bundle:** Onboarding, Ask, People and Person are lazy chunks (first-run flags moved to `lib/firstRun.ts`). The app's first load is 125.5 KB gz JS + the 49 KB React chunk + 26 KB CSS. The remaining weight is mostly the six i18n files, which stay eager because every screen can switch language.
+  - **Narrow screens and browsers:** 360 px Chrome, Chrome with reduced motion, and Firefox:
+    - every screen loads
+    - the sample → choose → yes flow works
+    - no page errors
+    - no horizontal scroll (the register's A4 table now scrolls inside its own box on a phone)
+  - **Slow CPU** (Chrome, 6× throttle, 390 px @2x):
+    - Today with the breathing orb holds 60 fps
+    - the landing hero went from 19 to 40 fps: the fake mic level only re-renders the orb, the demo text is cached, the decorative phones keep a still level, and `usePauseOffscreen` pauses orb and marquee loops in sections that are off screen
+    - landing scroll ~34 fps
+  - **Fresh clone** from GitHub, no `.env`: `docker compose build --no-cache` (60 s) + up → `/api/health` ok, acceptance **8/8**, no page errors.
+  - **Live:** deployed, acceptance **8/8** against https://bol-register.fly.dev, then the demo was reset to the fresh seed.
+  - README updated: onboarding, theme, People, Ask by voice, the new ANM dashboard, the folder guide, design notes.
+
 ## Next
 
-- Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
+- Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
+  - hold-to-talk in the tab bar and on Ask
+  - the spoken onboarding
+  - the word-by-word read-back caption
+  - the orb's smoothness
 - On demo day: `min_machines_running = 1` in fly.toml + `fly deploy --ha=false --remote-only`, so nobody waits for a wake-up.
 - Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
 - Optional: native-speaker review of the ta/kn/ml text.
