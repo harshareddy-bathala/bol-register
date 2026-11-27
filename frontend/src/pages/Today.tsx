@@ -1,6 +1,7 @@
 // Today screen: due list (high risk red on top, overdue amber), visits saved
 // today, the hold-to-talk button, samples and "type instead".
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import { useFetch } from '../api/useFetch'
@@ -14,6 +15,7 @@ import Header from '../components/Header'
 import MicButton from '../components/MicButton'
 import PendingCard from '../components/PendingCard'
 import SamplesPanel from '../components/SamplesPanel'
+import { PRACTICE } from '../samples'
 import TypeInstead from '../components/TypeInstead'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
@@ -31,6 +33,16 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const pending = usePending()
   const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })
   const st = flow.state
+
+  // Onboarding's practice run: "/?practice=1" runs her language's golden sentence once.
+  const [params, setParams] = useSearchParams()
+  const practice = params.get('practice') === '1' && !!profile
+  useEffect(() => {
+    if (!practice || !profile) return
+    setParams({}, { replace: true })
+    const l = profile.languages[0] ?? 'te'
+    flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
+  }, [practice]) // eslint-disable-line react-hooks/exhaustive-deps
   useRetryPending({
     items: pending.items, online: pending.online, phase: st.phase, remove: pending.remove, add: pending.add,
     submit: flow.submit, onSent: reload,
@@ -53,7 +65,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           <h1 className="text-2xl font-bold text-slate-900">{t('today_title')}</h1>
           {data && <span className="text-sm font-medium text-slate-600">{t('due_count', { n: data.items.length })}</span>}
         </div>
-        {data && <p className="-mt-2 mb-3 text-sm text-slate-500">{formatDate(data.date, lang, true)}</p>}
+        {data && <p className="-mt-2 mb-3 text-sm text-slate-600">{formatDate(data.date, lang, true)}</p>}
 
         {/* Quick questions (the same as asking with the mic) */}
         <div className="mb-3 flex flex-wrap gap-2">
@@ -73,7 +85,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
 
         {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} />}
 
-        {loading && !data && <p className="py-8 text-center text-slate-500">{t('loading')}</p>}
+        {loading && !data && <p className="py-8 text-center text-slate-600">{t('loading')}</p>}
         {error && (
           <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-amber-900">
             <p>{t('error_api')}</p>

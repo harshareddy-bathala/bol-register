@@ -4,7 +4,6 @@
   "overdue": "{n} days overdue",
   "high_risk": "High risk",
   "hold_to_speak": "Hold and speak",
-  "voice_soon": "Voice arrives in the next build",
   "nothing_due": "Nobody is due today",
   "loading": "Loading…",
   "error_api": "Server not reachable. Please try again.",
@@ -109,5 +108,18 @@
   "ask_hint": "You can also hold the mic on the Today screen and ask.",
   "close": "Close",
   "you": "You",
-  "app": "App"
+  "app": "App",
+  "ob_title": "Welcome to Bol-Register",
+  "ob_langs": "Which languages do you speak?",
+  "ob_langs_hint": "Tap up to 3, the one you speak most first.",
+  "ob_order": "#{n}",
+  "ob_name": "Your name",
+  "ob_village": "Your village",
+  "ob_next": "Next",
+  "ob_back": "Back",
+  "ob_skip": "Skip — use the sample ASHA",
+  "ob_practice_title": "Let's practise once",
+  "ob_practice_hint": "Say this sentence (or tap the button). The app will read it back and ask you to confirm.",
+  "ob_practice_btn": "▶ Try it",
+  "ob_saving": "Saving…"
 }

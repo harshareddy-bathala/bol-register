@@ -1,15 +1,23 @@
-// Tiny i18n: all UI strings live in {te,hi,en}.json. Adding a language means
-// adding one JSON file here (plus parser lexicons on the server).
+// Tiny i18n: all UI strings live in <code>.json (te, hi, en, ta, kn, ml). Adding a
+// language means adding one JSON file here (plus parser lexicons on the server).
 import { createContext, useContext, type ReactNode } from 'react'
 import en from './en.json'
 import hi from './hi.json'
+import kn from './kn.json'
+import ml from './ml.json'
+import ta from './ta.json'
 import te from './te.json'
 
-export type Lang = 'te' | 'hi' | 'en'
+export type Lang = 'te' | 'hi' | 'en' | 'ta' | 'kn' | 'ml'
 type Dict = Record<string, unknown>
 
-const DICTS: Record<Lang, Dict> = { te, hi, en }
-export const SUPPORTED: Lang[] = ['te', 'hi', 'en']
+const DICTS: Record<Lang, Dict> = { te, hi, en, ta, kn, ml }
+export const SUPPORTED: Lang[] = ['te', 'ta', 'kn', 'ml', 'hi', 'en']
+
+/** Unicode block of each language's script, to pick native vs Latin spellings. */
+export const SCRIPT: Record<string, RegExp> = {
+  te: /[\u0C00-\u0C7F]/, hi: /[\u0900-\u097F]/, ta: /[\u0B80-\u0BFF]/, kn: /[\u0C80-\u0CFF]/, ml: /[\u0D00-\u0D7F]/,
+}
 
 export function isLang(x: string | undefined): x is Lang {
   return !!x && (SUPPORTED as string[]).includes(x)

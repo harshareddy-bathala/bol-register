@@ -1,0 +1,110 @@
+"""End-to-end check of M6: onboarding, the Tamil UI, and an accessibility scan.
+
+    uv run --with playwright python e2e/m6.py <screenshot_dir> <base_url> [path/to/axe.min.js]
+
+With axe.min.js (npm pack axe-core), every screen is scanned for WCAG 2 A/AA issues.
+Leaves the profile as seeded (te, hi, en) at the end.
+"""
+import json
+import sys
+import urllib.request
+
+from playwright.sync_api import expect, sync_playwright
+
+OUT, BASE = sys.argv[1], sys.argv[2]
+AXE = open(sys.argv[3]).read() if len(sys.argv) > 3 else None
+log, a11y = [], {}
+
+
+def text(loc, n=300):
+    return loc.inner_text().replace("\n", " / ")[:n]
+
+
+def scan(page, name):
+    if not AXE:
+        return
+    page.add_script_tag(content=AXE)
+    res = page.evaluate("""async () => {
+      const r = await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa']}})
+      return r.violations.map(v => ({id: v.id, impact: v.impact, n: v.nodes.length,
+        targets: v.nodes.slice(0, 3).map(x => x.target.join(' '))}))
+    }""")
+    a11y[name] = res
+
+
+def put_profile(body):
+    req = urllib.request.Request(f"{BASE}/api/profile", data=json.dumps(body).encode(), method="PUT",
+                                 headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req).read()
+
+
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(viewport={"width": 360, "height": 780})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+
+        # 1. First run -> onboarding
+        page.goto(BASE)
+        expect(page).to_have_url(f"{BASE}/welcome")
+        scan(page, "onboarding-1")
+        page.get_by_test_id("lang-te").click()  # seeded profile has te first: unselect it,
+        page.get_by_test_id("lang-hi").click()
+        page.get_by_test_id("lang-en").click()
+        page.get_by_test_id("lang-ta").click()  # then pick Tamil first, Telugu second
+        page.get_by_test_id("lang-te").click()
+        expect(page.get_by_role("heading", level=2)).to_have_text("நீங்கள் எந்த மொழிகள் பேசுவீர்கள்?")
+        log.append("1 picked: " + " | ".join(t.replace("\n", " ") for t in page.locator("[aria-pressed=true]").all_inner_texts()))
+        page.screenshot(path=f"{OUT}/m6-1-languages.png")
+        page.get_by_test_id("ob-next").click()
+        page.get_by_test_id("ob-name").fill("Meena")
+        page.get_by_test_id("ob-village").fill("Hosur")
+        scan(page, "onboarding-2")
+        page.get_by_test_id("ob-save").click()
+        expect(page.get_by_test_id("ob-practice")).to_be_visible(timeout=10000)
+        log.append("3 practice: " + text(page.locator("main"), 200))
+        page.screenshot(path=f"{OUT}/m6-2-practice.png")
+
+        # 2. Practice run -> Tamil golden sentence on the Tamil UI
+        page.get_by_test_id("ob-practice").click()
+        card = page.get_by_test_id("confirm-card")
+        expect(card).to_be_visible(timeout=10000)
+        expect(card).to_contain_text("மாதம்")
+        log.append("4 practice card (ta UI): " + text(card, 250))
+        page.screenshot(path=f"{OUT}/m6-3-practice-card.png")
+        scan(page, "confirm-card")
+        page.get_by_test_id("candidate-1").click()
+        expect(page.get_by_test_id("confirm-yes")).to_be_enabled(timeout=10000)
+        page.get_by_test_id("confirm-yes").click()
+        expect(card).to_be_hidden(timeout=15000)
+        expect(page.get_by_role("heading", level=1)).to_have_text("இன்றைய வீடுகள்")
+        log.append("5 Today in Tamil: " + text(page.locator("main"), 160))
+        page.screenshot(path=f"{OUT}/m6-4-today-ta.png")
+        scan(page, "today")
+
+        # 3. Reload: onboarding does not come back
+        page.reload()
+        expect(page).to_have_url(f"{BASE}/")
+        log.append("6 reload stays on Today")
+
+        # 4. Other screens for the a11y scan
+        for path, name in (("/ask", "ask"), ("/person/1", "person"), ("/anm", "anm"), ("/anm/register/1", "register")):
+            page.goto(BASE + path)
+            page.wait_for_timeout(800)
+            scan(page, name)
+
+        # 5. A fresh browser can skip onboarding
+        other = browser.new_page(viewport={"width": 360, "height": 780})
+        other.goto(BASE)
+        other.get_by_test_id("ob-skip").click()
+        expect(other.get_by_test_id("due-card").first).to_be_visible()
+        log.append("7 skip -> Today")
+
+        log.append(f"page errors: {errors or 'none'}")
+        browser.close()
+finally:
+    put_profile({"name": "Saraswathi", "languages": ["te", "hi", "en"], "village": "Rapthadu"})
+    print("\n".join(log))
+    for name, vs in a11y.items():
+        print(f"a11y {name}: " + ("ok" if not vs else "; ".join(f"{v['id']}({v['impact']}) x{v['n']} {v['targets']}" for v in vs)))

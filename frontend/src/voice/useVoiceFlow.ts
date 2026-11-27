@@ -10,11 +10,12 @@ import {
 } from './flowState'
 import { saveAsk } from './askHistory'
 import type { PendingItem } from './pending'
+import { micControls } from './micControls'
 import { personSteps } from './personSteps'
 import { devLog, speechSupported } from './speech'
 import { useLevelMeter, type LevelStats } from './useLevelMeter'
 import { reportFallback } from './providers'
-import { sarvamStt, useCapture, type Heard } from './useCapture'
+import { sarvamStt, useCapture } from './useCapture'
 import { useSpeak } from './useSpeak'
 
 const NOISY_FLOOR = 0.12 // RMS (0..1) of the quiet part of the clip; above this the room is loud
@@ -36,7 +37,6 @@ export function useVoiceFlow(opts: {
   const stats = useRef<LevelStats>({ peak: 0, floor: 0 })
   const run = useRef(0) // bumps on cancel so stale async steps stop
   const pressedAt = useRef(0)
-  const TAP_MS = 400 // shorter than this = a tap: listen until she stops talking
 
   const go = useCallback((phase: Phase, patch: Partial<FlowState> = {}) => {
     devLog(`${s.current.phase} → ${phase}`, patch)
@@ -260,68 +260,9 @@ export function useVoiceFlow(opts: {
 
   const people = personSteps({ s, run, go, say, autoListen, advance, t, onSaved: opts.onSaved, reset })
 
-  const pressMic = () => {
-    const st = s.current
-    if (st.phase === 'processing' || st.phase === 'listening') return
-    run.current++
-    tts.stop()
-    rec.cancel()
-    const resume = ANSWER_PHASES.includes(st.phase) ? st.phase : null
-    pressedAt.current = Date.now()
-    go('listening', { resume, source: resume ? st.source : 'voice', lang: resume ? st.lang : voiceLang() })
-    void meter.start()
-    void rec.hold(s.current.lang).then(async (heard) => {
-      const text = heard.text
-      noteHeard(heard)
-      const back = s.current.resume
-      if (!text.trim()) {
-        const noisy = stats.current.peak > 0.35
-        go(back ?? 'retry', { resume: null })
-        await say(noisy ? t('noisy') : t('empty'))
-        return
-      }
-      if (back) {
-        go(back, { resume: null, source: 'voice' })
-        await answer(text)
-      } else await newVisit(text, 'voice', s.current.lang)
-    })
-  }
-
-  const releaseMic = () => {
-    if (s.current.phase !== 'listening') return
-    if (Date.now() - pressedAt.current < TAP_MS) {
-      // A tap, not a hold: keep the mic open until she stops talking.
-      stats.current = meter.stop()
-      void tapListen()
-      return
-    }
-    stats.current = meter.stop()
-    rec.release()
-  }
-
-  /** Remember which STT produced the text (saved with the visit) and the audio. */
-  const noteHeard = (heard: Heard) => {
-    if (s.current.resume) return // an answer on the card, not the visit itself
-    lastAudio.current = heard.audio
-    s.current = { ...s.current, stt: heard.provider }
-  }
-
-  const tapListen = async () => {
-    const id = run.current
-    const back = s.current.resume
-    const heard = await rec.tapOnce(s.current.lang, 10000)
-    if (id !== run.current) return
-    const text = heard.text
-    noteHeard(heard)
-    go(back ?? 'idle', { resume: null })
-    if (!text.trim()) {
-      if (!back) go('retry')
-      await say(t('empty'))
-      return
-    }
-    if (back) await answer(text)
-    else await newVisit(text, 'voice', s.current.lang)
-  }
+  const mic = micControls({
+    s, run, go, say, rec, meter, tts, stats, lastAudio, pressedAt, t, voiceLang, answer, newVisit,
+  })
 
   /** Samples and typed text run exactly the same path as speech. */
   const submit = (text: string, source: Source, lang?: string) => {
@@ -329,17 +270,6 @@ export function useVoiceFlow(opts: {
     rec.cancel()
     if (s.current.draft && ANSWER_PHASES.includes(s.current.phase)) void answer(text)
     else void newVisit(text, source, lang ?? voiceLang())
-  }
-
-  /** "🎤 Correct" button: listen once for a correction (any source). */
-  const listenAnswer = async () => {
-    if (!s.current.draft || !speechSupported()) return // hold-to-talk on it still works with Sarvam
-    run.current++
-    tts.stop()
-    const id = run.current
-    go(s.current.phase === 'confirming' ? 'awaiting_answer' : s.current.phase)
-    const text = await rec.once(s.current.lang)
-    if (id === run.current && text.trim()) await answer(text)
   }
 
   const tapRow = async (field: string) => {
@@ -354,7 +284,7 @@ export function useVoiceFlow(opts: {
 
   return {
     state: s.current, level: meter.level, interim: rec.interim, recError: rec.error,
-    pressMic, releaseMic, submit, reset, tapRow, listenAnswer: () => void listenAnswer(),
+    pressMic: mic.press, releaseMic: mic.release, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
     confirm: () => {
       tts.stop()
       rec.cancel()

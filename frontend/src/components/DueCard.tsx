@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { DueItem } from '../api/types'
 import { useT } from '../i18n'
-import { relationText } from './format'
+import { nameIn, relationText } from './format'
 import { AlertIcon, ClockIcon, KindIcon } from './icons'
 
 // One house on the Today list. Red = high risk, amber = overdue.
@@ -13,7 +13,7 @@ export default function DueCard({ item }: { item: DueItem }) {
       ? 'border-amber-500 bg-amber-50'
       : 'border-slate-200 bg-white'
   const iconTone = item.high_risk ? 'bg-red-600' : item.overdue ? 'bg-amber-500' : 'bg-teal-600'
-  const showLatin = item.name_native !== item.name_latin
+  const [name, also] = nameIn(lang, item.name_native, item.name_latin)
 
   return (
     <li>
@@ -29,8 +29,8 @@ export default function DueCard({ item }: { item: DueItem }) {
 
       <div className="min-w-0 flex-1">
         <p className="text-lg font-bold leading-tight text-slate-900">
-          {item.name_native}
-          {showLatin && <span className="ml-2 text-sm font-normal text-slate-500">{item.name_latin}</span>}
+          {name}
+          {also && <span className="ml-2 text-sm font-normal text-slate-600">{also}</span>}
         </p>
         <p className="text-sm text-slate-700">
           {relationText(lang, item.relation_type, item.relation_name, item.relation_name_native)} · {item.village}

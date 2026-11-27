@@ -1,6 +1,6 @@
 // Display helpers for card values, in the UI language.
 import type { Fields } from '../api/types'
-import { tr } from '../i18n'
+import { SCRIPT, tr } from '../i18n'
 
 export function formatDate(iso: string, lang: string, withWeekday = false): string {
   const locale = lang === 'en' ? 'en-IN' : `${lang}-IN`
@@ -10,8 +10,15 @@ export function formatDate(iso: string, lang: string, withWeekday = false): stri
 
 export function relationText(lang: string, type: string | undefined, latin?: string, native?: string | null): string {
   if (!type || !latin) return ''
-  const name = lang === 'te' && native && /[ఀ-౿]/.test(native) ? native : latin
+  const name = native && SCRIPT[lang]?.test(native) ? native : latin
   return tr(lang, `relation.${type}`, { name })
+}
+
+/** The name in her script if it is stored in it, else Latin; plus the other spelling (or ''). */
+export function nameIn(lang: string, native: string, latin: string): [string, string] {
+  if (native && SCRIPT[lang]?.test(native)) return [native, native !== latin ? latin : '']
+  if (lang === 'en' || !SCRIPT[lang]) return [latin || native, native !== latin ? native : '']
+  return [latin || native, '']  // another Indian script she may not read: Latin only
 }
 
 /** One line per field: [field key, display text]. */

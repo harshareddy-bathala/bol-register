@@ -28,6 +28,7 @@ try:
         browser = p.chromium.launch(channel="chrome", headless=True)
         ctx = browser.new_context(viewport={"width": 360, "height": 780})
         page = ctx.new_page()
+        page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(BASE)
@@ -130,7 +131,7 @@ try:
         page.screenshot(path=f"{OUT}/m3-6-offline-save.png")
         ctx.set_offline(False)
         expect(page.get_by_test_id("pending-card")).to_have_count(0, timeout=30000)
-        expect(page.get_by_test_id("visited-card").filter(has_text="रेखा")).to_be_visible(timeout=10000)
+        expect(page.get_by_test_id("visited-card").filter(has_text="Rekha")).to_be_visible(timeout=10000)
         log.append("6 sent after reconnect; Rekha in visited today")
         page.screenshot(path=f"{OUT}/m3-7-sent.png", full_page=True)
 

@@ -12,7 +12,7 @@ const CATEGORY: Record<string, string> = { pregnant: 'Pregnant woman', mother: '
 function Cell({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="border border-slate-400 px-2 py-1">
-      <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-[10px] uppercase tracking-wide text-slate-600">{label}</div>
       <div className="min-h-5 font-semibold">{value || '—'}</div>
     </div>
   )
@@ -63,13 +63,13 @@ export default function AnmRegisterPrint() {
             <Cell label="Registered on" value={dateText(b.registered_on)} />
             <Cell label="Month at registration" value={b.pregnancy_month_at_registration ?? ''} />
             <div className="col-span-2 border border-slate-400 px-2 py-1">
-              <div className="text-[10px] uppercase tracking-wide text-slate-500">High risk</div>
+              <div className="text-[10px] uppercase tracking-wide text-slate-600">High risk</div>
               <div className={`font-semibold ${b.high_risk ? 'text-red-700' : ''}`}>
                 {b.high_risk ? `YES — ${b.risk_reasons.map((r) => en(`risk.${r}`)).join(', ')}` : 'No'}
               </div>
             </div>
             <div className="col-span-2 border border-slate-400 px-2 py-1">
-              <div className="text-[10px] uppercase tracking-wide text-slate-500">Next due</div>
+              <div className="text-[10px] uppercase tracking-wide text-slate-600">Next due</div>
               <div className="font-semibold">{d.due_items[0] ? `${dateText(d.due_items[0].due_date)} · ${en(`kind.${d.due_items[0].kind}`)}` : '—'}</div>
             </div>
           </section>
@@ -101,11 +101,11 @@ export default function AnmRegisterPrint() {
                 </tr>
               ))}
               {visits.length === 0 && (
-                <tr><td colSpan={12} className="border border-slate-400 px-1.5 py-3 text-center text-slate-500">No visits yet</td></tr>
+                <tr><td colSpan={12} className="border border-slate-400 px-1.5 py-3 text-center text-slate-600">No visits yet</td></tr>
               )}
             </tbody>
           </table>
-          <p className="mt-4 text-[10px] text-slate-500">
+          <p className="mt-4 text-[10px] text-slate-600">
             Fake sample data generated for a hackathon prototype. Risk flags use prototype thresholds (BP ≥ 140/90 or any danger sign)
             and must be reviewed by a clinician against MoHFW guidance before any real use.
           </p>

@@ -90,7 +90,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-slate-500">{t('ask_hint')}</p>
+        <p className="mt-3 text-sm text-slate-600">{t('ask_hint')}</p>
         <TypeInstead disabled={busy} onSubmit={(text) => void ask(text)} />
         <Footer />
       </main>

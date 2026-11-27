@@ -46,6 +46,8 @@ export interface SaveVisitBody {
 export const api = {
   health: () => request<Health>('/api/health'),
   profile: () => request<Profile>('/api/profile'),
+  saveProfile: (body: { name: string; languages: string[]; village: string }) =>
+    request<Profile>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
   today: (date?: string) => request<TodayResponse>(date ? `/api/today?date=${date}` : '/api/today'),
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),

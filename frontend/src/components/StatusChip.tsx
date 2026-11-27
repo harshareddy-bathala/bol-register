@@ -20,7 +20,7 @@ export default function StatusChip() {
   const degraded = keyed && fallen.size > 0
 
   let text = '…'
-  let tone = 'bg-white/15 text-white'
+  let tone = 'bg-teal-900 text-white'
   if (data === null) {
     text = 'Server offline'
     tone = 'bg-amber-300 text-amber-950'

@@ -45,3 +45,13 @@ export const SAMPLES: Sample[] = [
     text: 'ఆ... హలో... వినపడుతుందా... ఏం',
   },
 ]
+
+/** One practice sentence per language for onboarding (the golden visit). */
+export const PRACTICE: Record<string, string> = {
+  te: SAMPLES[0].text,
+  hi: 'लक्ष्मी को आठ महीने, बीपी एक सौ तीस बाय नब्बे, आयरन की गोली दी, अगली जांच बीस तारीख',
+  en: 'Lakshmi eight months, BP 130 by 90, iron tablets given, next checkup on the 20th',
+  ta: 'லட்சுமிக்கு எட்டு மாதம், பிபி நூற்று முப்பது பை தொண்ணூறு, அயர்ன் மாத்திரை கொடுத்தேன், அடுத்த செக்கப் இருபதாம் தேதி',
+  kn: 'ಲಕ್ಷ್ಮಿಗೆ ಎಂಟು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಮೂವತ್ತು ಬೈ ತೊಂಬತ್ತು, ಐರನ್ ಮಾತ್ರೆ ಕೊಟ್ಟೆ, ಮುಂದಿನ ಚೆಕಪ್ ಇಪ್ಪತ್ತನೇ ತಾರೀಖು',
+  ml: 'ലക്ഷ്മിക്ക് എട്ട് മാസം, ബിപി നൂറ്റി മുപ്പത് ബൈ തൊണ്ണൂറ്, അയൺ ഗുളിക കൊടുത്തു, അടുത്ത ചെക്കപ്പ് ഇരുപതാം തീയതി',
+}

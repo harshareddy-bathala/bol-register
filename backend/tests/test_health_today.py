@@ -40,6 +40,14 @@ def test_profile_update(client):
     assert client.get("/api/profile").json()["languages"] == ["hi", "en"]
 
 
+def test_profile_languages_validated(client):
+    ok = client.put("/api/profile", json={"name": "Asha", "languages": ["ta", "kn", "ml"], "village": "X"})
+    assert ok.status_code == 200 and ok.json()["languages"] == ["ta", "kn", "ml"]
+    for bad in (["te", "te"], ["xx"], [], ["te", "hi", "en", "ta"]):
+        r = client.put("/api/profile", json={"name": "Asha", "languages": bad, "village": "X"})
+        assert r.status_code == 422, bad
+
+
 def test_today_counts_and_order(client):
     items = client.get("/api/today").json()["items"]
     # 4 due today + 1 overdue; tomorrow's are not included.

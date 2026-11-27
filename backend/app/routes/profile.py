@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session, select
 
 from ..db import get_session
@@ -7,12 +7,23 @@ from ..models import AshaProfile
 
 router = APIRouter(prefix="/api", tags=["profile"])
 
+SUPPORTED = {"te", "hi", "en", "ta", "kn", "ml"}
+
 
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     languages: list[str] = Field(min_length=1, max_length=3)  # main first
     village: str = Field(min_length=1, max_length=80)
     phc: str = Field(default="", max_length=120)
+
+    @field_validator("languages")
+    @classmethod
+    def _known(cls, langs: list[str]) -> list[str]:
+        # Languages with full support: parser lexicon, read-back templates and UI strings.
+        bad = [x for x in langs if x not in SUPPORTED]
+        if bad or len(set(langs)) != len(langs):
+            raise ValueError(f"languages must be distinct and in {sorted(SUPPORTED)}")
+        return langs
 
 
 def _profile(session: Session) -> AshaProfile:

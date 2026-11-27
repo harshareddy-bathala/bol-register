@@ -26,8 +26,8 @@ export default function VisitsTable({ rows }: { rows: AnmVisit[] }) {
                 <Link to={`/anm/register/${v.beneficiary_id}`} className="font-semibold text-teal-800 underline-offset-2 hover:underline">
                   {v.name_latin}
                 </Link>
-                {v.name_native !== v.name_latin && <span className="ml-1 text-slate-500">{v.name_native}</span>}
-                {v.relation && <span className="block text-xs text-slate-500">{v.relation}</span>}
+                {v.name_native !== v.name_latin && <span className="ml-1 text-slate-600">{v.name_native}</span>}
+                {v.relation && <span className="block text-xs text-slate-600">{v.relation}</span>}
               </td>
               <td className="px-3 py-2">{v.village}</td>
               <td className="px-3 py-2">{en(`kind.${v.visit_type}`)}</td>

@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import type { VisitRecord } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import Footer from '../components/Footer'
-import { fieldLines, formatDate, relationText } from '../components/format'
+import { fieldLines, formatDate, nameIn, relationText } from '../components/format'
 import Header from '../components/Header'
 import { AlertIcon, CalendarIcon } from '../components/icons'
 import { useT } from '../i18n'
@@ -41,7 +41,8 @@ export default function Person() {
           <>
             <section className={`mt-2 rounded-2xl border-2 bg-white p-4 ${data.beneficiary.high_risk ? 'border-red-600' : 'border-slate-200'}`}>
               <h1 className="text-2xl font-bold text-slate-900">
-                {data.beneficiary.name_native} <span className="text-base font-normal text-slate-500">{data.beneficiary.name_latin}</span>
+                {nameIn(lang, data.beneficiary.name_native, data.beneficiary.name_latin)[0]}{' '}
+                <span className="text-base font-normal text-slate-600">{nameIn(lang, data.beneficiary.name_native, data.beneficiary.name_latin)[1]}</span>
               </h1>
               <p className="text-slate-700">
                 {relationText(lang, data.beneficiary.relation_type, data.beneficiary.relation_name, data.beneficiary.relation_name_native)} ·{' '}
@@ -76,12 +77,12 @@ export default function Person() {
                   <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                     {visitLines(v, lang).map(([k, text]) => (
                       <div key={k} className="contents">
-                        <dt className="text-slate-500">{t(`field.${k}`)}</dt>
+                        <dt className="text-slate-600">{t(`field.${k}`)}</dt>
                         <dd className={k === 'danger_signs' ? 'font-semibold text-red-700' : 'text-slate-900'}>{text}</dd>
                       </div>
                     ))}
                   </dl>
-                  {v.transcript && v.transcript !== '(sample data)' && <p className="mt-2 text-xs text-slate-400">“{v.transcript}”</p>}
+                  {v.transcript && v.transcript !== '(sample data)' && <p className="mt-2 text-xs text-slate-600">“{v.transcript}”</p>}
                 </li>
               ))}
             </ol>

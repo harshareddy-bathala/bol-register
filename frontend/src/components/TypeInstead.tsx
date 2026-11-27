@@ -14,7 +14,7 @@ export default function TypeInstead({ onSubmit, disabled }: { onSubmit: (text: s
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 min-h-12 text-sm text-slate-500 underline">
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 min-h-12 text-sm text-slate-600 underline">
         {t('type_instead')}
       </button>
     )

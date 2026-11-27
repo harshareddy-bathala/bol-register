@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import type { VisitedItem } from '../api/types'
 import { useT } from '../i18n'
-import { relationText } from './format'
+import { nameIn, relationText } from './format'
 import { AlertIcon, CheckIcon, ClockIcon } from './icons'
 
 // A visit saved today: red if high risk ("Tell the ANM"), amber if not confirmed.
 export default function VisitedCard({ item }: { item: VisitedItem }) {
   const { t, lang } = useT()
+  const [name, also] = nameIn(lang, item.name_native, item.name_latin)
   const tone = item.high_risk ? 'border-red-600 bg-red-50' : !item.confirmed ? 'border-amber-500 bg-amber-50' : 'border-emerald-300 bg-emerald-50'
   const iconTone = item.high_risk ? 'bg-red-600' : !item.confirmed ? 'bg-amber-500' : 'bg-emerald-600'
   return (
@@ -22,8 +23,8 @@ export default function VisitedCard({ item }: { item: VisitedItem }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold leading-tight text-slate-900">
-            {item.name_native}
-            {item.name_native !== item.name_latin && <span className="ml-2 text-sm font-normal text-slate-500">{item.name_latin}</span>}
+            {name}
+            {also && <span className="ml-2 text-sm font-normal text-slate-600">{also}</span>}
           </p>
           <p className="text-sm text-slate-700">
             {relationText(lang, item.relation_type, item.relation_name, item.relation_name_native)} · {item.village}

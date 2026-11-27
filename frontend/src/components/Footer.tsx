@@ -4,7 +4,7 @@ import { useT } from '../i18n'
 export default function Footer() {
   const { t, lang } = useT()
   return (
-    <footer className="px-4 py-3 text-center text-xs text-slate-500">
+    <footer className="px-4 py-3 text-center text-xs text-slate-600">
       {t('sample_data')}
       {lang !== 'en' && <span> · Sample data — prototype</span>}
     </footer>

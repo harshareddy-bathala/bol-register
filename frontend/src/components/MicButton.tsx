@@ -58,7 +58,7 @@ export default function MicButton({ listening, busy, disabled, level, interim, l
           <MicIcon className={`h-12 w-12 ${busy ? 'animate-pulse' : ''}`} />
         </button>
         <span className="text-base font-semibold text-slate-800">{label}</span>
-        {listening && <span className="text-xs text-slate-500">{t('release_to_stop')}</span>}
+        {listening && <span className="text-xs text-slate-600">{t('release_to_stop')}</span>}
       </div>
     </div>
   )

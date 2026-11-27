@@ -30,6 +30,7 @@ try:
         browser = p.chromium.launch(channel="chrome", headless=True, args=args)
         ctx = browser.new_context(viewport={"width": 360, "height": 780}, permissions=["microphone"])
         page = ctx.new_page()
+        page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
         errors, calls = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
@@ -86,7 +87,7 @@ try:
             page.screenshot(path=f"{OUT}/m5-2-badkey.png")
             page.get_by_test_id("confirm-yes").click()
             expect(card).to_be_hidden(timeout=15000)
-            expect(page.get_by_test_id("visited-card").filter(has_text="रेखा")).to_be_visible(timeout=10000)
+            expect(page.get_by_test_id("visited-card").filter(has_text="Rekha")).to_be_visible(timeout=10000)
             log.append("saved on the fallback path; Rekha in visited today")
 
         log.extend("  " + c for c in calls)

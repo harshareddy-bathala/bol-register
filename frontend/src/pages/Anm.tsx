@@ -117,15 +117,15 @@ export default function Anm() {
               </a>
             </form>
           </div>
-          {visits ? <VisitsTable rows={visits} /> : !error && <p className="text-slate-500">Loading…</p>}
-          <p className="mt-2 text-xs text-slate-500">
+          {visits ? <VisitsTable rows={visits} /> : !error && <p className="text-slate-600">Loading…</p>}
+          <p className="mt-2 text-xs text-slate-600">
             Click a name for the printable register page. High risk = BP ≥ 140 systolic or ≥ 90 diastolic, or any danger sign
             (prototype rule, to be reviewed by a clinician against MoHFW guidance).
           </p>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4 text-xs text-slate-500">
+      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4 text-xs text-slate-600">
         <span>Sample data — prototype. Fake people only; not an official register.</span>
         <button type="button" onClick={() => void reset()} data-testid="demo-reset"
           className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-slate-700 hover:bg-slate-100">

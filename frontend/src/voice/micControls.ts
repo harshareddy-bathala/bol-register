@@ -1,0 +1,111 @@
+// The mic controls of the voice flow (CLAUDE.md section 9):
+//  - press + hold, release: hold-to-talk
+//  - a press shorter than TAP_MS is a tap: listen until she stops talking
+//  - the "🎤 Correct" button: listen once for a correction
+// Speech for an open card is an answer; otherwise it is a new visit.
+import { ANSWER_PHASES, type FlowState, type Phase, type Source } from './flowState'
+import { speechSupported } from './speech'
+import type { Heard, useCapture } from './useCapture'
+import type { LevelStats, useLevelMeter } from './useLevelMeter'
+import type { useSpeak } from './useSpeak'
+
+const TAP_MS = 400 // shorter than this = a tap: listen until she stops talking
+
+type Ref<T> = { current: T }
+
+export interface MicKit {
+  s: Ref<FlowState>
+  run: Ref<number>
+  go: (phase: Phase, patch?: Partial<FlowState>) => void
+  say: (text: string) => Promise<boolean>
+  rec: ReturnType<typeof useCapture>
+  meter: ReturnType<typeof useLevelMeter>
+  tts: ReturnType<typeof useSpeak>
+  stats: Ref<LevelStats>
+  lastAudio: Ref<Blob | null>
+  pressedAt: Ref<number>
+  t: (key: string, vars?: Record<string, string | number>) => string
+  voiceLang: () => string
+  answer: (text: string) => Promise<void>
+  newVisit: (text: string, source: Source, lang: string) => Promise<void>
+}
+
+export function micControls(k: MicKit) {
+  const { s, run, go, say, rec, meter, tts, stats, lastAudio, pressedAt, t, voiceLang, answer, newVisit } = k
+
+  const press = () => {
+    const st = s.current
+    if (st.phase === 'processing' || st.phase === 'listening') return
+    run.current++
+    tts.stop()
+    rec.cancel()
+    const resume = ANSWER_PHASES.includes(st.phase) ? st.phase : null
+    pressedAt.current = Date.now()
+    go('listening', { resume, source: resume ? st.source : 'voice', lang: resume ? st.lang : voiceLang() })
+    void meter.start()
+    void rec.hold(s.current.lang).then(async (heard) => {
+      const text = heard.text
+      noteHeard(heard)
+      const back = s.current.resume
+      if (!text.trim()) {
+        const noisy = stats.current.peak > 0.35
+        go(back ?? 'retry', { resume: null })
+        await say(noisy ? t('noisy') : t('empty'))
+        return
+      }
+      if (back) {
+        go(back, { resume: null, source: 'voice' })
+        await answer(text)
+      } else await newVisit(text, 'voice', s.current.lang)
+    })
+  }
+
+  const release = () => {
+    if (s.current.phase !== 'listening') return
+    if (Date.now() - pressedAt.current < TAP_MS) {
+      // A tap, not a hold: keep the mic open until she stops talking.
+      stats.current = meter.stop()
+      void tapListen()
+      return
+    }
+    stats.current = meter.stop()
+    rec.release()
+  }
+
+  /** Remember which STT produced the text (saved with the visit) and the audio. */
+  const noteHeard = (heard: Heard) => {
+    if (s.current.resume) return // an answer on the card, not the visit itself
+    lastAudio.current = heard.audio
+    s.current = { ...s.current, stt: heard.provider }
+  }
+
+  const tapListen = async () => {
+    const id = run.current
+    const back = s.current.resume
+    const heard = await rec.tapOnce(s.current.lang, 10000)
+    if (id !== run.current) return
+    const text = heard.text
+    noteHeard(heard)
+    go(back ?? 'idle', { resume: null })
+    if (!text.trim()) {
+      if (!back) go('retry')
+      await say(t('empty'))
+      return
+    }
+    if (back) await answer(text)
+    else await newVisit(text, 'voice', s.current.lang)
+  }
+
+  /** "🎤 Correct" button: listen once for a correction (any source). */
+  const listenAnswer = async () => {
+    if (!s.current.draft || !speechSupported()) return // hold-to-talk on it still works with Sarvam
+    run.current++
+    tts.stop()
+    const id = run.current
+    go(s.current.phase === 'confirming' ? 'awaiting_answer' : s.current.phase)
+    const text = await rec.once(s.current.lang)
+    if (id === run.current && text.trim()) await answer(text)
+  }
+
+  return { press, release, listenAnswer }
+}

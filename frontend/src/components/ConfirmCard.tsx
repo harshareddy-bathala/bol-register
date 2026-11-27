@@ -4,7 +4,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import type { Phase, PersonStep } from '../voice/flowState'
-import { fieldLines, relationText } from './format'
+import { fieldLines, nameIn, relationText } from './format'
 import TypeInstead from './TypeInstead'
 import { AlertIcon, CalendarIcon, CheckIcon, DropIcon, HeartIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from './icons'
 
@@ -78,15 +78,18 @@ export default function ConfirmCard({ draft, phase, personStep, lang, message, s
             {person?.name_native ? (
               <>
                 <p className="text-xl font-bold text-slate-900">
-                  {person.name_native}{' '}
-                  {person.name_latin !== person.name_native && <span className="text-sm font-normal text-slate-500">{person.name_latin}</span>}
+                  {nameIn(lang, person.name_native, person.name_latin)[0]}{' '}
+                  <span className="text-sm font-normal text-slate-600">{nameIn(lang, person.name_native, person.name_latin)[1]}</span>
                   {person.new && <span className="ml-2 rounded-full bg-amber-500 px-2 py-0.5 align-middle text-xs font-bold text-white">{t('new_badge')}</span>}
                 </p>
                 <p className="text-sm text-slate-600">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</p>
               </>
             ) : (
               <p className="text-xl font-bold text-slate-900">
-                {draft.beneficiary_candidates[0]?.name_native ?? (askingName ? t('field.person') : '?')} <span className="text-amber-700">?</span>
+                {draft.beneficiary_candidates[0]
+                  ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin)[0]
+                  : askingName ? t('field.person') : '?'}{' '}
+                <span className="text-amber-700">?</span>
               </p>
             )}
           </div>
@@ -122,7 +125,7 @@ export default function ConfirmCard({ draft, phase, personStep, lang, message, s
                 >
                   <PersonIcon className="h-6 w-6 text-amber-700" />
                   <span>
-                    <span className="block font-bold">{c.name_native} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native)}</span>
+                    <span className="block font-bold">{nameIn(lang, c.name_native, c.name_latin)[0]} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native)}</span>
                     <span className="block text-sm text-slate-600">{c.village}</span>
                   </span>
                 </button>
@@ -147,9 +150,9 @@ export default function ConfirmCard({ draft, phase, personStep, lang, message, s
                 >
                   <Icon className={`mt-0.5 h-6 w-6 shrink-0 ${danger ? 'text-red-600' : 'text-teal-700'}`} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-slate-500">{t(`field.${field}`)}</span>
+                    <span className="block text-xs text-slate-600">{t(`field.${field}`)}</span>
                     <span className={`block text-lg font-semibold ${danger ? 'text-red-700' : 'text-slate-900'}`}>{text}</span>
-                    <span className="block truncate text-xs text-slate-400">
+                    <span className="block truncate text-xs text-slate-600">
                       {t('heard')}: “{draft.fields[field as keyof typeof draft.fields]?.source_text}”
                     </span>
                   </span>
@@ -168,7 +171,7 @@ export default function ConfirmCard({ draft, phase, personStep, lang, message, s
 
         {!saved && <TypeInstead disabled={busy} onSubmit={onType} />}
         {!saved && (
-          <button type="button" onClick={onCancel} className="mt-1 min-h-12 w-full text-sm text-slate-500 underline">
+          <button type="button" onClick={onCancel} className="mt-1 min-h-12 w-full text-sm text-slate-600 underline">
             {t('cancel')}
           </button>
         )}
