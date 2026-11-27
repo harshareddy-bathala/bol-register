@@ -6,9 +6,9 @@ import { tr } from '../../i18n'
 import { BookIcon, CheckIcon } from '../icons'
 import Orb from '../motion/Orb'
 
-interface Props { lang: string; risk: boolean; riskText: string; registers?: string[] }
+interface Props { lang: string; risk: boolean; riskText: string; registers?: string[]; learned?: string | null; name?: string }
 
-export default function SavedOverlay({ lang, risk, riskText, registers = [] }: Props) {
+export default function SavedOverlay({ lang, risk, riskText, registers = [], learned, name }: Props) {
   return (
     <Rise className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-surface px-8 py-6 text-center" role="status">
       <Orb state="saved" size={registers.length ? 96 : 120} tone={risk ? 'risk' : undefined} />
@@ -29,6 +29,11 @@ export default function SavedOverlay({ lang, risk, riskText, registers = [] }: P
             ))}
           </ul>
         </div>
+      )}
+      {learned && name && (
+        <p className="max-w-xs rounded-xl border border-line px-3 py-2 text-small text-ink-2" data-testid="learned">
+          {tr(lang, 'learned_line', { heard: learned, name })}
+        </p>
       )}
     </Rise>
   )

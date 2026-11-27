@@ -88,3 +88,14 @@ class DemoMeta(SQLModel, table=True):
     __tablename__ = "demo_meta"
     id: Optional[int] = Field(default=None, primary_key=True)
     anchor: date
+
+
+class NameAlias(SQLModel, table=True):
+    """Her personal dictionary: a way she (or the recogniser) says a known person's
+    name that did not match at first. Learned when she says who she meant."""
+    __tablename__ = "name_alias"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    beneficiary_id: int = Field(foreign_key="beneficiary.id", index=True)
+    heard: str  # exactly as it was heard, e.g. "లచ్చమ్మ"
+    heard_key: str = Field(index=True)  # phonetic key of `heard`
+    created_at: datetime = Field(default_factory=utcnow)

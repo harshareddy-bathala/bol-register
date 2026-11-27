@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlmodel import Session, select
 
 from . import config, timeutil
-from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, Visit
+from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Visit
 
 # Remember the last (engine, day) we checked, so most requests skip the DB.
 _checked: tuple[int, date] | None = None
@@ -56,6 +56,7 @@ def shift(session: Session, days: int) -> None:
         DueItem: ("due_date",),
         Beneficiary: ("registered_on", "created_at"),
         CorrectionLog: ("created_at",),
+        NameAlias: ("created_at",),
         AshaProfile: ("created_at",),
     }
     for model, names in columns.items():

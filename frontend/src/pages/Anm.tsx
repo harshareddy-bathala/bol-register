@@ -164,7 +164,7 @@ export default function Anm() {
                 data-testid="csv-export"
                 className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper"
               >
-                <DownloadIcon className="h-4 w-4" /> Export CSV
+                <DownloadIcon className="h-4 w-4" /> Export for Excel (CSV)
               </a>
             </div>
 

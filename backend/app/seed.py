@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlmodel import Session, delete, select
 
 from .demo import set_anchor
-from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, Visit
+from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Visit
 from .parser.names import phonetic_key
 from .risk import risk_reasons
 from .timeutil import today as ist_today, utcnow
@@ -157,7 +157,7 @@ def seed_if_empty(session: Session) -> bool:
 def reset(session: Session) -> None:
     """Wipe every table and reseed (POST /api/demo/reset). IDs start again at 1 on
     both SQLite and Postgres, so a reset demo is identical (e.g. /person/1)."""
-    models = (CorrectionLog, DueItem, Visit, Beneficiary, AshaProfile, DemoMeta)
+    models = (CorrectionLog, NameAlias, DueItem, Visit, Beneficiary, AshaProfile, DemoMeta)
     if session.get_bind().dialect.name == "postgresql":
         tables = ", ".join(f'"{m.__tablename__}"' for m in models)
         session.exec(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

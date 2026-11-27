@@ -1,6 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim } from './types'
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -70,6 +70,7 @@ export interface SaveVisitBody {
   visit_type: string | null
   fields: Fields
   confirmed: boolean
+  heard_name?: string
 }
 
 export const api = {
@@ -89,6 +90,7 @@ export const api = {
   anmVisits: (f: AnmFilters) => request<AnmVisit[]>(`/api/anm/visits${anmQuery(f)}`),
   highRisk: () => request<HighRiskRow[]>('/api/anm/high-risk'),
   anmSummary: () => request<AnmSummary>('/api/anm/summary'),
+  dictionary: () => request<LearnedName[]>('/api/dictionary'),
   incentive: (month?: string) => request<Claim>(month ? `/api/incentive?month=${month}` : '/api/incentive'),
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
   humanStatus: () => request<{ required: boolean; verified: boolean }>('/api/human/status'),

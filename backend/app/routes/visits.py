@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
 
 from ..db import get_session
+from ..dictionary import learn
 from ..incentive import registers_for
 from ..models import Beneficiary, CorrectionLog, DueItem, Visit
 from ..parser.extract import validate
@@ -37,6 +38,9 @@ class VisitIn(BaseModel):
     visit_type: Optional[str] = None
     fields: dict[str, Any] = PField(default_factory=dict)  # /api/parse field shape
     confirmed: bool = True
+    # A name that was heard but matched nobody, before she said who she meant:
+    # learned into her personal dictionary (app/dictionary.py).
+    heard_name: Optional[str] = PField(default=None, max_length=60)
 
 
 def _value(fields: dict, name: str) -> Any:
@@ -121,10 +125,12 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
 
     _mark_person(session, person, reasons)
     due_created = _update_due(session, person, visit, today) if body.confirmed else None
+    learned = learn(session, person, body.heard_name) if body.confirmed else None
     session.commit()
     session.refresh(visit)
     return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created,
-            "registers_updated": registers_for(visit) if visit.confirmed else []}
+            "registers_updated": registers_for(visit) if visit.confirmed else [],
+            "learned": learned.heard if learned else None}
 
 
 class VisitPatch(BaseModel):

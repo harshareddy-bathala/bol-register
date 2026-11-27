@@ -196,5 +196,7 @@
     "due_list": "Due list",
     "incentive": "Incentive claim",
     "person": "Her page"
-  }
+  },
+  "learned_line": "Learned: “{heard}” means {name}",
+  "dict_title": "Names I learned"
 }

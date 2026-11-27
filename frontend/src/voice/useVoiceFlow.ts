@@ -102,7 +102,7 @@ export function useVoiceFlow(opts: {
     heardConfidence.current = null
     const unsure = confidence !== null && confidence < LOW_CONFIDENCE
     go('processing', {
-      transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0,
+      transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0, heardName: null,
       saved: null, personStep: null, standalone: false, ask: null,
     })
     let res: ParseResult
@@ -238,6 +238,7 @@ export function useVoiceFlow(opts: {
       beneficiary_id: st.personId, language: st.lang, transcript: st.transcript,
       stt_provider: st.source === 'voice' ? st.stt : st.source, extractor: st.draft.extractor,
       visit_type: st.draft.visit_type, fields: st.draft.fields, confirmed,
+      heard_name: st.heardName ?? undefined,
     }
     try {
       const saved = await api.saveVisit(body)

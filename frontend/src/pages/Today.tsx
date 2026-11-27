@@ -241,6 +241,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           speaking={flow.speaking}
           said={flow.said}
           registers={st.saved?.registers_updated}
+          learned={st.saved?.learned}
           level={flow.level}
           interim={flow.interim}
           onPress={flow.pressMic}

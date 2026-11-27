@@ -37,6 +37,7 @@ interface Props {
   onChoose: (c: Candidate) => void
   onType: (text: string) => void
   registers?: string[]
+  learned?: string | null
 }
 
 export default function ConfirmCard(p: Props) {
@@ -178,7 +179,7 @@ export default function ConfirmCard(p: Props) {
         </div>
 
         {/* Always-visible footer: Yes, and Correct = hold (or tap) to speak */}
-        {saved && <SavedOverlay lang={lang} risk={risk} riskText={draft.risk_text || t('tell_anm')} registers={p.registers} />}
+        {saved && <SavedOverlay lang={lang} risk={risk} riskText={draft.risk_text || t('tell_anm')} registers={p.registers} learned={p.learned} name={person ? nameIn(lang, person.name_native ?? '', person.name_latin ?? '')[0] : undefined} />}
         {saved ? null : (
           <div className="border-t border-line bg-surface p-3">
             <div className={`grid gap-2.5 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>

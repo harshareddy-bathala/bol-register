@@ -27,13 +27,16 @@ export function personSteps(k: FlowKit) {
 
   /** "సుజాత కొత్త వాళ్ళా?" */
   const askIsNew = async (d: ParseResult) => {
-    k.go('choosing_person', { draft: d, personId: null, expect: 'person', personStep: 'is_new' })
+    // Remember how the name was heard: if she then names someone she already
+    // has, the server learns it (her personal dictionary).
+    const heard = d.fields.person?.source_text || d.fields.person?.value?.name_native || null
+    k.go('choosing_person', { draft: d, personId: null, expect: 'person', personStep: 'is_new', heardName: heard })
     await ask(d.prompt)
   }
 
   /** "Yes, she is new" -> read back the new person. */
   const confirmNew = async () => {
-    k.go('choosing_person', { personStep: 'confirm_new', expect: 'new_person' })
+    k.go('choosing_person', { personStep: 'confirm_new', expect: 'new_person', heardName: null }) // she is new: nothing to learn
     await ask(draft().person_readback)
   }
 

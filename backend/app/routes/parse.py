@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Beneficiary
+from ..models import Beneficiary, NameAlias
 from ..parser.names import Person, phonetic_key
 from ..parser.parse import Context
 from ..providers.extractor import extract_visit
@@ -33,12 +33,16 @@ class ParseIn(BaseModel):
 
 
 def people_from_db(session: Session) -> list[Person]:
+    aliases: dict[int, list[str]] = {}
+    for a in session.exec(select(NameAlias)).all():
+        aliases.setdefault(a.beneficiary_id, []).append(a.heard_key)
     return [
         Person(
             # Key recomputed from the name so matching rules can improve without a migration.
             id=b.id, name_native=b.name_native, name_latin=b.name_latin, phonetic_key=phonetic_key(b.name_latin),
             relation_type=b.relation_type, relation_name=b.relation_name,
             relation_name_native=b.relation_name_native, village=b.village, category=b.category,
+            aliases=tuple(aliases.get(b.id, ())),
         )
         for b in session.exec(select(Beneficiary)).all()
     ]

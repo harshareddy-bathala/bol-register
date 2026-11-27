@@ -155,6 +155,16 @@ export interface SaveVisitResult {
   due_created: string | null
   /** Registers this one spoken visit filled (anc, medicines, high_risk, due_list, incentive, person…). */
   registers_updated?: string[]
+  /** A name she taught the app with this visit (her personal dictionary), if any. */
+  learned?: string | null
+}
+
+export interface LearnedName {
+  heard: string
+  beneficiary_id: number
+  name_native: string
+  name_latin: string
+  created_at: string
 }
 
 export interface VisitRecord {

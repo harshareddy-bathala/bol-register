@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
+from .. import dictionary
 from ..db import get_session
 from ..models import AshaProfile, Beneficiary, DueItem, Visit
 from ..parser.names import display_latin, phonetic_key
@@ -90,3 +91,9 @@ def get_beneficiary(beneficiary_id: int, session: Session = Depends(get_session)
         .order_by(DueItem.due_date)
     ).all()
     return {"beneficiary": person, "visits": list(visits), "due_items": list(due)}
+
+
+@router.get("/dictionary")
+def get_dictionary(session: Session = Depends(get_session)) -> list[dict]:
+    """Names she taught the app: how a name was heard -> who she meant."""
+    return dictionary.entries(session)

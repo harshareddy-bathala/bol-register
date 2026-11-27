@@ -196,5 +196,7 @@
     "due_list": "వెళ్లాల్సిన ఇళ్ల జాబితా",
     "incentive": "Incentive క్లెయిమ్",
     "person": "ఆమె పేజీ"
-  }
+  },
+  "learned_line": "నేర్చుకున్నాను: “{heard}” అంటే {name}",
+  "dict_title": "నేర్చుకున్న పేర్లు"
 }

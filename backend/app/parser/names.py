@@ -71,6 +71,12 @@ class Person:
     relation_name_native: str | None = None
     village: str = ""
     category: str = ""
+    aliases: tuple[str, ...] = ()  # learned phonetic keys (her personal dictionary)
+
+
+def person_score(word: str, p: Person) -> int:
+    """Best match of a spoken word against her name or any learned alias."""
+    return max([score(word, p.phonetic_key)] + [score(word, a) for a in p.aliases])
 
 
 @dataclass
@@ -179,7 +185,7 @@ def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> N
     for idx, tok in enumerate(tokens):
         if idx in skip or not is_name_like(tok):
             continue
-        scored = sorted(((p, score(tok.norm, p.phonetic_key)) for p in people), key=lambda x: -x[1])
+        scored = sorted(((p, person_score(tok.norm, p)) for p in people), key=lambda x: -x[1])
         if not scored or scored[0][1] < MATCH_THRESHOLD:
             continue
         best = scored[0][1]

@@ -8,17 +8,21 @@ import { useMorphNavigate } from '../lib/navigate'
 import { useTheme } from '../lib/theme'
 import { ArrowIcon, CloseIcon, MoonIcon, SunIcon } from './icons'
 import ClaimCard from './ClaimCard'
+import { nameIn } from './format'
 import StatusChip from './StatusChip'
 import Button from './ui/Button'
 import Sheet from './ui/Sheet'
 
 export default function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const { data: p } = useFetch(api.profile)
   const { data: claim, reload: reloadClaim } = useFetch(() => api.incentive())
+  const { data: words, reload: reloadWords } = useFetch(api.dictionary)
   useEffect(() => {
-    if (open) reloadClaim() // fresh after visits saved since the sheet was mounted
-  }, [open, reloadClaim])
+    if (!open) return
+    reloadClaim() // fresh after visits saved since the sheet was mounted
+    reloadWords()
+  }, [open, reloadClaim, reloadWords])
   const go = useMorphNavigate()
   const { theme, toggle } = useTheme()
   const row = 'flex min-h-14 items-center justify-between gap-3 border-t border-line py-3'
@@ -49,6 +53,18 @@ export default function ProfileSheet({ open, onClose }: { open: boolean; onClose
             ))}
           </span>
         </div>
+        {!!words?.length && (
+          <div className="border-t border-line py-3" data-testid="dictionary">
+            <span className="text-small text-mute">{t('dict_title')}</span>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {words.map((w) => (
+                <li key={`${w.heard}-${w.beneficiary_id}`} className="rounded-full border border-line-strong px-3 py-1 text-small text-ink">
+                  {w.heard} → {nameIn(lang, w.name_native, w.name_latin)[0]}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className={row}>
           <span className="text-small text-mute">{t('mode')}</span>
           <StatusChip />
