@@ -41,6 +41,15 @@ def static_dir() -> Path:
     return Path(raw) if raw else BACKEND_DIR.parent / "frontend" / "dist"
 
 
+def human_check_enabled() -> bool:
+    """The ALTCHA human check guards API writes unless HUMAN_CHECK=off."""
+    return _env("HUMAN_CHECK").lower() not in ("off", "0", "false", "no")
+
+
+def human_check_secret() -> str:
+    return _env("HUMAN_CHECK_SECRET")
+
+
 def sarvam_key() -> str:
     return _env("SARVAM_API_KEY")
 

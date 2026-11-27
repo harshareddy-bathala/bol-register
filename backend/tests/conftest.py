@@ -27,8 +27,10 @@ def _engine():
 @pytest.fixture()
 def client(monkeypatch):
     # No keys set.
-    for key in ("SARVAM_API_KEY", "SARVAM_LLM_MODEL"):
+    for key in ("SARVAM_API_KEY", "SARVAM_LLM_MODEL", "HUMAN_CHECK_SECRET"):
         monkeypatch.delenv(key, raising=False)
+    # The human check has its own tests (test_human.py); the rest test the API itself.
+    monkeypatch.setenv("HUMAN_CHECK", "off")
     db.set_engine(_engine())
     from app.main import create_app
 

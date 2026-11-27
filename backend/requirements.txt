@@ -9,3 +9,4 @@ indic-transliteration==2.3.83
 sarvamai==0.1.49
 psycopg[binary]==3.3.9
 tzdata==2026.6
+altcha==2.5.0

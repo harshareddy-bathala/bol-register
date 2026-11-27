@@ -5,14 +5,16 @@ Privacy: we never log request bodies, transcripts or health data.
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
+from . import human
 from .config import static_dir
 from .db import get_engine, init_db
 from .routes import anm, ask, beneficiaries, health, parse, profile, today, visits, voice
+from .routes import human as human_routes
 from .seed import seed_if_empty
 
 
@@ -28,11 +30,32 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Bol-Register", version="0.1.0", lifespan=lifespan)
     for r in (
         health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router,
-        ask.router, anm.router, voice.router,
+        ask.router, anm.router, voice.router, human_routes.router,
     ):
         app.include_router(r)
+    _guard_writes(app)
     _mount_frontend(app)
     return app
+
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _guard_writes(app: FastAPI) -> None:
+    """Every API write needs the human-check cookie (see app/human.py). Reads stay open."""
+
+    @app.middleware("http")
+    async def require_human(request: Request, call_next):
+        path = request.url.path
+        if (
+            request.method not in SAFE_METHODS
+            and path.startswith("/api/")
+            and not path.startswith("/api/human/")
+            and human.enabled()
+            and not human.cookie_valid(request.cookies.get(human.COOKIE))
+        ):
+            return JSONResponse({"error": "human_check_required"}, status_code=403)
+        return await call_next(request)
 
 
 def _mount_frontend(app: FastAPI) -> None:

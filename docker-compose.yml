@@ -12,6 +12,10 @@ services:
       SARVAM_LLM_MODEL: ${SARVAM_LLM_MODEL:-}
       # Optional Postgres (e.g. a managed database); empty = SQLite on the bol-data volume.
       DATABASE_URL: ${DATABASE_URL:-}
+      # Human check (self-hosted ALTCHA, no keys) in front of the app. "off" disables it.
+      HUMAN_CHECK: ${HUMAN_CHECK:-on}
+      # Optional signing secret; empty = a random one kept on the bol-data volume.
+      HUMAN_CHECK_SECRET: ${HUMAN_CHECK_SECRET:-}
     volumes:
       - bol-data:/data
     healthcheck:
