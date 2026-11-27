@@ -12,7 +12,7 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | M3 | Corrections and every section 10 error case | 5 | **Done** (27 Nov) |
 | M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | **Done** (27 Nov) |
 | M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | **Done** (27 Nov) |
-| M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | Next |
+| M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | **Done except live deploy** (27 Nov) |
 
 ## Done (M0, 27 Nov 2026)
 
@@ -216,20 +216,44 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - TTS: ~2 s (cached repeats instant)
   - LLM (`sarvam-105b-conversations`): ~0.8–1.1 s
 
-## Next (M6)
+## Done (M6, 27 Nov 2026): languages, onboarding, accessibility, acceptance
 
-- i18n strings for ta/kn/ml UI, onboarding (languages in order, name, village, practice run), accessibility pass.
-- Split `useVoiceFlow.ts` (now ~375 lines): move mic press/release/tap into its own hook.
-- Live deployment (Vercel + Neon Postgres via `DATABASE_URL`), README polish, final fresh-clone acceptance test.
+- **UI in six languages:** `frontend/src/i18n/{te,ta,kn,ml,hi,en}.json`, all with the same keys (checked by script).
+  - Medicine and danger-sign words match the server read-back templates.
+  - Names show in her script when stored in it, otherwise in Latin (`nameIn`), so a Tamil ASHA never sees Telugu script. Relation names likewise.
+  - Typed text in another of her scripts (e.g. Devanagari) runs that visit in that language (`scriptLang`).
+- **Onboarding** (`/welcome`, first run per browser, `localStorage['bol-register.onboarded']`):
+  - pick up to 3 languages in order (tiles in their own scripts; the screen switches to the first pick)
+  - name and village, saved with `PUT /api/profile`
+  - practice run with her language's golden sentence (`/?practice=1`)
+  - "Skip — use the sample ASHA"
+  - `PUT /api/profile` now validates languages: supported codes, distinct, 1–3.
+- **Accessibility:** axe-core 4.14 WCAG 2 A/AA scan is clean on all 8 screens:
+  - onboarding ×2, confirm card, Today, Ask, Person, ANM, register page
+  - only colour-contrast failures were found and fixed (slate-400/500 → slate-600, status chip on teal-900)
+  - the mic already works with Space/Enter, held and released
+- **Bug fixed:** tapping ✔ during the read-back (normal on a phone) could leave the card stuck open. The read-back's pending continuation moved "saved" back to "awaiting_answer". Confirm, retry and submit now bump `run` like every other action.
+- **Split:** `voice/micControls.ts` (press / release / tap / correct-listen) out of `useVoiceFlow.ts` (now ~305 lines).
+- **Debug aid:** `localStorage['bol-register.debug'] = '1'` turns on the flow-transition log in a production build (browser console only).
+- **Tests:**
+  - **259 pytest passing**
+  - e2e: `m6.py` (onboarding, Tamil UI, axe scan) and `acceptance.py` (the 8 final acceptance steps)
+  - existing scripts skip onboarding via an init script
+- **Final acceptance test, fresh clone, no keys:** `git clone` into an empty folder (no `.env`), `docker compose build --no-cache && up` (88 s). `e2e/acceptance.py`: **8/8 PASS**, no page errors, `/api/tts` → 503 `key_not_set`.
+- README: status, onboarding, architecture, folder guide, the acceptance command, limitations.
+
+## Next
+
+- **Live deployment** (needs your go-ahead and accounts): the plan in Decisions is Vercel + Neon Postgres via an optional `DATABASE_URL`. That needs a small Postgres path in `db.py` (SQLite stays the Docker default), plus a Vercel config. Alternative with no code change: a container host (Render / Railway / Fly.io) running the same Docker image with a disk for SQLite.
+- Push the commits to GitHub (the repo must be public for judging).
+- Optional: native-speaker review of the ta/kn/ml text; a real-phone test of hold-to-talk on Android Chrome over HTTPS.
 
 ## Known issues
 
-- `frontend/src/voice/useVoiceFlow.ts` is ~375 lines (guideline ~300). Split the mic controls (press/release/tap) into their own hook in M6.
 - Keyed e2e: the first run right after a rebuild can be slow (cold Bulbul cache), so `e2e/m4.py` waits up to 30 s for the card to close after a high-risk save.
 - Not verified with a real microphone or phone in keyed mode either; the fake-mic run exercised the real MediaRecorder → Sarvam path.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - **Not verified with a real microphone yet:** hold-to-talk, auto-listen after read-back, the restart-while-held path, the level meter on Android Chrome. Headless Chrome has no speech recognition or TTS voices, so the e2e run exercised the samples/typed path and the "no voice → large text + tone" path. To check on a phone: Chrome on Android over HTTPS (tunnel), then hold and speak the golden sentence.
-- UI strings exist for te/hi/en; Tamil/Kannada/Malayalam visits work end to end but the card labels fall back to English until M6.
 - ta/kn/ml lexicons were written without a native-speaker review. Fused tens+unit number words are covered for dates (21–31) and common BP/weight values (x5); other fused forms (e.g. ಐವತ್ತಮೂರು = 53) are not yet listed. Spaced forms ("ಐವತ್ತು ಮೂರು") always work.
 - Read-backs show names in Latin when the stored name is in another script (e.g. a Telugu name read back in Tamil).
 
