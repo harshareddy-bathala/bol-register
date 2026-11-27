@@ -72,13 +72,15 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
 
   // Her own try drives the phone while it is open.
   const shown: Stage = !paused ? stage : say.phase === 'listening' ? 'listen' : say.phase === 'thinking' ? 'think' : say.phase === 'result' ? 'card' : 'idle'
-  const view = say.phase === 'result' && say.result ? resultView(say.result, (say.result.language as DemoLang) || lang) : undefined
+  // Her own try is shown and spoken in the language it was read in (English text -> English card).
+  const viewLang: DemoLang = say.phase === 'result' && say.result ? ((say.result.language as DemoLang) || lang) : lang
+  const view = say.phase === 'result' && say.result ? resultView(say.result, viewLang) : undefined
   const readback = view ? view.readback : demoFor(lang).readback
   const ownCaption = say.phase === 'result'
     ? `Read by the built-in parser · ${(say.took.ms / 1000).toFixed(say.took.ms < 1000 ? 2 : 1)} s`
-    : `${say.phase === 'thinking' ? 'Understanding' : say.phase === 'listening' ? 'Listening' : 'Your own visit'} · ${LANG_ENGLISH[lang]}`
+    : `${say.phase === 'thinking' ? 'Understanding' : say.phase === 'listening' ? 'Listening' : 'Your own visit'}${say.phase === 'listening' ? ` · ${LANG_ENGLISH[lang]}` : ''}`
   const caption = paused ? ownCaption : `${CAPTION[stage]} · ${LANG_ENGLISH[lang]}`
-  const noVoice = voice.noVoice === lang
+  const noVoice = voice.noVoice === viewLang
 
   // Her result comes into view in the middle of the screen, clear of the sticky nav.
   const phone = useRef<HTMLDivElement>(null)
@@ -97,7 +99,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
       </p>
       <button
         type="button"
-        onClick={() => (voice.playing ? voice.stop() : voice.speak(readback, lang))}
+        onClick={() => (voice.playing ? voice.stop() : voice.speak(readback, viewLang))}
         aria-label={`Hear the read-back in ${LANG_ENGLISH[lang]}`}
         className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 font-medium text-ink hover:border-ink"
         data-testid="hear-it"
@@ -120,7 +122,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
       <div ref={phone} className="z-10 w-full scroll-mt-[84px]">
         <PhoneFrame label={`A visit recorded by voice in ${LANG_ENGLISH[lang]}: the app hears it, reads it back, and saves it on yes`}>
           <MiniApp
-            lang={lang}
+            lang={viewLang}
             stage={shown}
             words={words}
             live
@@ -143,7 +145,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
         </p>
       )}
 
-      <SayPanel say={say} lang={lang} noVoice={noVoice} />
+      <SayPanel say={say} lang={viewLang} noVoice={noVoice} />
 
       <DemoLangChips lang={lang} onChoose={onChoose} className="z-10 mt-3 max-w-[480px] justify-center max-sm:hidden lg:flex-nowrap" />
     </div>
