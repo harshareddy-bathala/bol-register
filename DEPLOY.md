@@ -40,6 +40,10 @@ curl https://bol-register-<you>.fly.dev/api/health
 - To reset the demo data, use **Reset demo data** in the ANM dashboard footer.
 - Fly keeps daily volume snapshots (5 days by default).
 
+**Troubleshooting** (from the first deploy, 27 Nov):
+- `fly deploy` hung for 15 minutes: flyctl's background agent was not running (`fly doctor` showed it). Fix it with `fly agent restart`.
+- `fly deploy --local-only` timed out pushing layers to `registry.fly.io` from a slow connection. `fly deploy --ha=false --remote-only` builds on Fly's Depot builder instead: only the ~175 kB source context is uploaded, and the build took about 3 minutes.
+
 ## B. Fly.io with Postgres in Mumbai (Supabase)
 
 1. Create a Supabase project and choose **South Asia (Mumbai)**. The region cannot be changed later.

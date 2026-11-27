@@ -252,11 +252,18 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - Tests: `TEST_DATABASE_URL=… pytest` runs the API tests on Postgres. **261 passing on both SQLite and Postgres 17.** `acceptance.py` (8/8), `m3.py` and `m4.py` also pass against a Postgres-backed server.
 - **Container:** `backend/entrypoint.sh` makes the SQLite folder writable on root-owned hosted volumes, then drops to the non-root `app` user (`setpriv`). The image listens on `$PORT` (default 8000).
   - Tested: a root-owned volume (DB created as uid 1000), `PORT=10000`, compose healthy, acceptance 8/8.
-- **Deploy config:** `fly.toml` (Singapore, 1 GB volume, one Machine, `/api/health` check, auto stop/start) and `render.yaml` (alternative), plus `DEPLOY.md` with step-by-step instructions. **Not deployed yet:** it needs your hosting account.
+- **Deploy config:** `fly.toml` (Singapore, 1 GB volume, one Machine, `/api/health` check, auto stop/start) and `render.yaml` (alternative), plus `DEPLOY.md` with step-by-step instructions.
+- **Live (27 Nov): https://bol-register.fly.dev**
+  - Fly.io `sin`, one Machine, 1 GB volume `bol_data` with SQLite, no Sarvam key (judges' default mode).
+  - Built with `fly deploy --ha=false --remote-only`. The remote build first hung because the flyctl agent was down; a local-build push then timed out on this connection. Both are noted in DEPLOY.md.
+  - Verified live: health check passing, HTTP→HTTPS redirect, `/` and `/anm` 200, `e2e/acceptance.py` **8/8 PASS** in Chrome against the live URL.
+  - The data survived a machine restart (23 visits before and after). The demo was then reset to the fresh seed.
 
 ## Next
 
-- Deploy (`DEPLOY.md`, option A or B) and test hold-to-talk on a real Android phone over the HTTPS link.
+- Test hold-to-talk on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
+- On demo day: `min_machines_running = 1` in fly.toml + `fly deploy --ha=false --remote-only`, so nobody waits for a wake-up.
+- Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
 - Optional: native-speaker review of the ta/kn/ml text.
 
 ## Known issues

@@ -1,6 +1,6 @@
 # Fly.io deployment of the same Docker image (see DEPLOY.md).
 # Fly has no India region (checked 27 Nov 2026); Singapore ("sin") is the closest.
-app = "bol-register"  # app names are global: change this to your own, e.g. "bol-register-<you>"
+app = "bol-register"  # live at https://bol-register.fly.dev; for your own copy use a new name (names are global)
 primary_region = "sin"
 
 [build]

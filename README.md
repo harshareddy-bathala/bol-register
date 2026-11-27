@@ -6,6 +6,8 @@ Bol-Register is a voice-first register for ASHA workers, India's village health 
 
 Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
 
+**Live demo:** https://bol-register.fly.dev (ASHA app) · https://bol-register.fly.dev/anm (ANM dashboard). No keys, fake sample data; open it in Chrome on an Android phone to try hold-to-talk.
+
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 
 ## Quick start (no keys needed)
@@ -138,7 +140,7 @@ cd frontend && npm install && npm run dev
 
 ## Testing on a phone
 
-Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, deploy it (see below) or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
+Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link https://bol-register.fly.dev, deploy your own (see below), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
 
 ## Deploying (live link)
 
