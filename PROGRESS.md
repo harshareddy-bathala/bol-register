@@ -181,6 +181,7 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 
 ## Known issues
 
+- `frontend/src/voice/useVoiceFlow.ts` is 353 lines (guideline ~300). Split the mic controls (press/release/tap) into their own hook in M6.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - **Not verified with a real microphone yet:** hold-to-talk, auto-listen after read-back, the restart-while-held path, the level meter on Android Chrome. Headless Chrome has no speech recognition or TTS voices, so the e2e run exercised the samples/typed path and the "no voice → large text + tone" path. To check on a phone: Chrome on Android over HTTPS (tunnel), then hold and speak the golden sentence.
 - UI strings exist for te/hi/en; Tamil/Kannada/Malayalam visits work end to end but the card labels fall back to English until M6.
