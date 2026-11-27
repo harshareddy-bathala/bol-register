@@ -6,7 +6,7 @@ Bol-Register is a voice-first register for ASHA workers, India's village health 
 
 Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
 
-**Live demo:** https://bol-register.fly.dev (landing page → ASHA app at `/app`, ANM dashboard at `/anm`). No keys, fake sample data; open it in Chrome on an Android phone to try hold-to-talk.
+**Live demo:** https://bol-register.fly.dev (landing page → ASHA app at `/app`, ANM dashboard at `/anm`). Fake sample data. The live link runs **with a Sarvam key** (Saaras speech-to-text, Bulbul voice, Sarvam LLM), so hold-to-talk works in any browser on a phone; the header chip shows `Voice: Sarvam · Parser: Sarvam LLM`. A fresh `docker compose up` runs with **no keys** (browser voice + built-in parser), and the live app falls back to that by itself if Sarvam fails.
 
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 

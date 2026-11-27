@@ -429,6 +429,7 @@ A review against the Round 1 Idea/Prompt/Impact texts found four promises missin
 - Tests: **310 pytest passing**. e2e on a local no-key server with the human check on: acceptance 8/8, flow, m3, m4, m6, and new `claim.py`, `offline.py`, `dictionary.py`, all with no page errors.
 - Fresh clone (no `.env`) → `docker compose build --no-cache` (58 s) + up: acceptance 8/8, claim, offline, dictionary pass. axe WCAG 2 A/AA clean on the new screens (claim answer, saved registers sheet, Me sheet, ANM) in light and dark.
 - **Live:** deployed to https://bol-register.fly.dev; acceptance 8/8, claim and offline pass against it; the demo was then reset to the fresh seed.
+- **Live now has the Sarvam key** (per chat, `fly secrets import`, never committed). `/api/health`: stt sarvam, tts sarvam, extractor llm. Checked live: Bulbul TTS of the golden sentence (4.2 s) → Saaras STT (3.4 s) gave "లక్ష్మికి 8 months, BP 130/90, iron tablets ఇచ్చాను. next checkup 20వ తేదీ." → parse month 8, BP 130/90, next 20 Dec, two Lakshmis. `e2e/m5.py keyed` (Chrome fake mic, real hold-to-talk) passed against the live URL; one LLM call fell back to the rules (llm_failed) and the card was still right. Public traffic now spends Sarvam credits; writes need the human check, but there is no per-visitor cap. After judging: `fly secrets unset SARVAM_API_KEY`.
 
 ## Next
 
@@ -438,7 +439,6 @@ A review against the Round 1 Idea/Prompt/Impact texts found four promises missin
   - the word-by-word read-back caption
   - the orb's smoothness
 - **Done 27 Nov:** the live machine is always on (`auto_stop_machines = "off"`, `min_machines_running = 1` in fly.toml; Fly reports `autostop: false`). After judging, set them back to `"stop"` / `0` to save cost.
-- Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
 - Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
 ## Known issues
