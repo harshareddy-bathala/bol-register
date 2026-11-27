@@ -33,10 +33,10 @@ export default function NavBar({ onApp, onAnm }: { onApp: () => void; onAnm: () 
         </ul>
         <div className="flex items-center gap-1.5">
           <Button variant="ghost" onClick={onAnm} className="max-sm:hidden" data-testid="nav-anm">
-            ANM dashboard
+            See the ANM dashboard
           </Button>
           <Button onClick={onApp} data-testid="nav-app">
-            Open the app
+            <span>Try a visit<span className="max-sm:hidden"> — 2 min</span></span>
           </Button>
           <button
             type="button"
@@ -68,8 +68,9 @@ export default function NavBar({ onApp, onAnm }: { onApp: () => void; onAnm: () 
           ))}
         </ul>
         <div className="flex flex-col gap-2 border-t border-line p-5">
-          <Button size="lg" onClick={() => { close(); onApp() }}>Open the app</Button>
-          <Button size="lg" variant="secondary" onClick={() => { close(); onAnm() }}>ANM dashboard</Button>
+          <Button size="lg" onClick={() => { close(); onApp() }}>Try a visit — 2 min</Button>
+          <Button size="lg" variant="secondary" onClick={() => { close(); onAnm() }}>See the ANM dashboard</Button>
+          <p className="text-center text-caption text-mute">No sign-up · a one-second check first</p>
         </div>
       </Sheet>
     </>

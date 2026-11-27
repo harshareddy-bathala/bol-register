@@ -5,7 +5,8 @@
 // Under reduced motion it holds the confirm sheet still.
 import { useEffect, useState } from 'react'
 import MorphText from '../motion/MorphText'
-import { DEMO_LANGS, LANG_ENGLISH, LANG_LABEL, demoFor, glossFor, type DemoLang } from './demoScript'
+import DemoLangChips from './DemoLangChips'
+import { DEMO_LANGS, LANG_ENGLISH, demoFor, glossFor, type DemoLang } from './demoScript'
 import MiniApp, { type Stage } from './MiniApp'
 import PhoneFrame from './PhoneFrame'
 
@@ -21,12 +22,14 @@ const CAPTION: Record<Stage, string> = {
 interface Props {
   lang: DemoLang
   setLang: (f: (l: DemoLang) => DemoLang) => void
-  onPick?: (l: DemoLang) => void // a visitor chose a language (not the automatic cycle)
+  picked: boolean // a visitor chose a language: stop cycling
+  restart: number // bumps when she picks, so the lap starts over
+  onChoose: (l: DemoLang) => void
+  note?: string // a small line under the phone
 }
 
-export default function HeroDemo({ lang, setLang, onPick }: Props) {
+export default function HeroDemo({ lang, setLang, picked, restart, onChoose, note }: Props) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const [picked, setPicked] = useState(false)
   const [stage, setStage] = useState<Stage>(reduce ? 'card' : 'idle')
   const [words, setWords] = useState(0)
   const [lap, setLap] = useState(0)
@@ -51,14 +54,7 @@ export default function HeroDemo({ lang, setLang, onPick }: Props) {
       setLap((x) => x + 1)
     })
     return () => timers.forEach(clearTimeout)
-  }, [lap, lang, picked, n, reduce, setLang])
-
-  const choose = (l: DemoLang) => {
-    setPicked(true)
-    setLang(() => l)
-    onPick?.(l)
-    setLap((x) => x + 1)
-  }
+  }, [lap, restart, lang, picked, n, reduce, setLang])
 
   return (
     <div className="relative flex flex-col items-center">
@@ -81,22 +77,8 @@ export default function HeroDemo({ lang, setLang, onPick }: Props) {
         {glossFor(lang, stage)}
       </p>
 
-      <div className="z-10 mt-3 flex max-w-[460px] flex-wrap justify-center gap-1" role="group" aria-label="Play the demo in another language">
-        {DEMO_LANGS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            lang={l}
-            aria-pressed={l === lang}
-            onClick={() => choose(l)}
-            className={`press min-h-10 rounded-full px-3 text-[13.5px] font-medium ${
-              l === lang ? 'bg-ink text-paper' : 'border border-line bg-surface text-ink-2 hover:border-ink'
-            }`}
-          >
-            {LANG_LABEL[l]}
-          </button>
-        ))}
-      </div>
+      <DemoLangChips lang={lang} onChoose={onChoose} className="z-10 mt-3 max-w-[460px] justify-center max-sm:hidden" />
+      {note && <p className="z-10 mt-4 max-w-[360px] text-center text-caption text-mute">{note}</p>}
     </div>
   )
 }

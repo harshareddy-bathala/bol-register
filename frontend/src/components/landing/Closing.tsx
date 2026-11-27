@@ -8,7 +8,7 @@ const PATH = ['Open the app', 'Tap a sample', 'Say yes']
 export default function Closing({ onApp, onAnm }: { onApp: () => void; onAnm: () => void }) {
   return (
     <section data-pausable className="border-t border-line bg-surface">
-      <div className="mx-auto flex max-w-[1240px] flex-col items-center px-[max(5vw,16px)] py-28 text-center md:py-36">
+      <div className="mx-auto flex max-w-[1240px] flex-col items-center px-[max(5vw,16px)] py-[var(--section-y)] text-center">
         <div className="sd-grow"><Orb state="rest" size={136} /></div>
         <h2 className="font-display mt-10 max-w-3xl text-section">Try it in two minutes.</h2>
         <ol className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-small text-ink-2">
@@ -19,10 +19,11 @@ export default function Closing({ onApp, onAnm }: { onApp: () => void; onAnm: ()
             </li>
           ))}
         </ol>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Button size="lg" onClick={onApp} iconEnd={<ArrowIcon className="h-5 w-5" />}>Open the app</Button>
-          <Button size="lg" variant="secondary" onClick={onAnm}>ANM dashboard</Button>
+        <div className="mt-10 flex w-full flex-wrap justify-center gap-3 max-sm:flex-col">
+          <Button size="lg" onClick={onApp} iconEnd={<ArrowIcon className="h-5 w-5" />}>Try a visit — 2 min</Button>
+          <Button size="lg" variant="secondary" onClick={onAnm}>See the ANM dashboard</Button>
         </div>
+        <p className="mt-3 text-caption text-mute">No sign-up · a one-second check first</p>
         <p className="mt-5 text-caption text-mute">No API keys. Chrome or Edge for voice; samples work in any browser.</p>
       </div>
     </section>

@@ -53,6 +53,10 @@ export default function ConfirmCard(p: Props) {
   const canYes = newStep || draft.issues.length === 0
   const orbState = listening ? 'listening' : saved ? 'saved' : busy ? 'thinking' : p.speaking ? 'speaking' : 'rest'
   const hideMessage = newStep && !showText && (message === draft.prompt || message === draft.person_readback)
+  // High risk is said once on screen: the red banner (only once the card is past
+  // "who is it?"), so the risk sentence is left out of the caption (it is still spoken).
+  const showRisk = risk && !choosing && !newStep && !askingName
+  const shown = stripRisk(message, draft.risk_text)
   // After a candidate pick the person row slides under her finger: a quick second
   // tap must not re-ask the name.
   const pickedAt = useRef(0)
@@ -76,7 +80,7 @@ export default function ConfirmCard(p: Props) {
         data-high-risk={risk}
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        {risk && (
+        {showRisk && (
           <div className="flex items-center gap-3 bg-risk-fill px-5 py-3.5 text-on-risk" role="alert">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface/15">
               <AlertIcon className="h-5 w-5" />
@@ -91,8 +95,8 @@ export default function ConfirmCard(p: Props) {
             <Orb state={orbState} size={48} level={p.level} tone={risk ? 'risk' : undefined} icon={null} />
             <p className="flex flex-1" aria-live="polite" data-testid="card-message">
               <Caption
-                text={listening ? p.interim || t('listening') : hideMessage ? '' : message}
-                upTo={p.said && message.startsWith(p.said.text.slice(0, 24)) ? p.said.upTo : 0}
+                text={listening ? p.interim || t('listening') : hideMessage ? '' : shown}
+                upTo={p.said && message.startsWith(p.said.text.slice(0, 24)) ? Math.min(p.said.upTo, shown.length) : 0}
                 active={!!p.speaking && !listening}
                 large={showText}
               />
@@ -234,4 +238,10 @@ export default function ConfirmCard(p: Props) {
       </Rise>
     </div>
   )
+}
+
+/** The read-back without the spoken risk sentence at its end (the banner shows it). */
+function stripRisk(message: string, riskText: string): string {
+  if (!riskText || !message.endsWith(riskText)) return message
+  return message.slice(0, -riskText.length).trimEnd() || message
 }

@@ -78,7 +78,7 @@ export default function Scenes() {
 
 function SceneCard({ s, n }: { s: Scenario; n: number }) {
   return (
-    <article className="flex w-[min(82vw,340px)] shrink-0 snap-center flex-col rounded-[32px] border border-line bg-surface p-6">
+    <article className="flex w-[min(82vw,380px)] shrink-0 snap-center flex-col rounded-[32px] border border-line bg-surface p-6">
       <div className="flex items-center justify-between">
         <span className="nums text-caption text-mute">0{n}</span>
         {s.tone === 'risk' && <span className="h-2 w-2 rounded-full bg-risk" role="img" aria-label="High risk" />}
@@ -86,14 +86,14 @@ function SceneCard({ s, n }: { s: Scenario; n: number }) {
       <h3 className="font-display mt-3 text-[34px] leading-none">{s.tab}</h3>
       <p className="mt-3 min-h-[48px] text-small text-ink-2">{s.line}</p>
       <div className="mt-5 flex flex-1 flex-col gap-3 rounded-[24px] bg-paper p-4" lang="te">
-        <p className={`self-end rounded-[16px] rounded-br-md px-3 py-2 text-[12.5px] leading-snug ${s.said ? 'bg-ink text-paper' : 'border border-dashed border-line-strong text-mute'}`}>
+        <p className={`self-end rounded-[16px] rounded-br-md px-3 py-2 text-[14px] leading-snug ${s.said ? 'bg-ink text-paper' : 'border border-dashed border-line-strong text-mute'}`}>
           {s.said || s.saidNote}
         </p>
         <div className="flex items-start gap-2">
           <Orb state={s.orb} tone={s.tone} size={30} icon={null} />
           <div className="pt-1">
-            <p className={`text-[13.5px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}>{s.reply}</p>
-            <p className="mt-0.5 text-[11.5px] text-mute" lang="en">{s.gloss}</p>
+            <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}>{s.reply}</p>
+            <p className="mt-0.5 text-[12.5px] text-mute" lang="en">{s.gloss}</p>
           </div>
         </div>
         <div className="mt-auto">

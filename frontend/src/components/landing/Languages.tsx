@@ -38,7 +38,7 @@ export default function Languages() {
 
   const names = DEMO_LANGS.map((l) => LANG_LABEL[l])
   return (
-    <section data-pausable id="languages" className="scroll-mt-20 overflow-hidden py-24 md:py-32">
+    <section data-pausable id="languages" className="scroll-mt-20 overflow-hidden py-[var(--section-y)]">
       <div className="mx-auto max-w-2xl px-[max(5vw,16px)] text-center">
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">Languages</p>
         <h2 className="font-display mt-3 text-section">Her language. Her English words.</h2>

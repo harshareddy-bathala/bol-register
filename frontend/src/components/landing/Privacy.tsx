@@ -1,4 +1,5 @@
-// Privacy and safety (CLAUDE.md 14) as four short cards.
+// Privacy and safety (CLAUDE.md 14) as four short cards. No top padding: it
+// follows Languages directly, whose bottom padding is the gap.
 import Reveal from '../../lib/Reveal'
 import { CheckIcon, HeartIcon, ShieldIcon, WifiOffIcon } from '../icons'
 
@@ -11,7 +12,7 @@ const CARDS = [
 
 export default function Privacy() {
   return (
-    <section data-pausable id="privacy" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] py-24 md:py-32">
+    <section data-pausable id="privacy" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
       <div className="max-w-2xl">
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">Privacy and safety</p>
         <h2 className="font-display mt-3 text-section">Careful by default.</h2>

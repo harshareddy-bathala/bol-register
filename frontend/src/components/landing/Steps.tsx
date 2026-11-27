@@ -12,7 +12,7 @@ const STEPS: { stage: Stage; title: string; line: string }[] = [
 
 export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
   return (
-    <section data-pausable id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-16">
+    <section data-pausable id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">How it works</p>
         <h2 className="font-display mt-3 text-section">Three steps. No forms.</h2>

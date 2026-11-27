@@ -40,6 +40,8 @@
   --hairline-mid: #8c8c8c;
   --hairline-lo: #cfcfcf;
   --hairline-stroke: 1;
+  /* Vertical rhythm of the landing page: one spacing for every section. */
+  --section-y: clamp(80px, 10vw, 128px);
 }
 
 /* Dark theme: chosen with the toggle in the footer (light is the default). */

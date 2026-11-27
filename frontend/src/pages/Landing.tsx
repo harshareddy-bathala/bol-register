@@ -9,7 +9,9 @@ import HumanCheck from '../components/HumanCheck'
 import { ArrowIcon } from '../components/icons'
 import Closing from '../components/landing/Closing'
 import ForAnm from '../components/landing/ForAnm'
+import DemoLangChips from '../components/landing/DemoLangChips'
 import HeroDemo from '../components/landing/HeroDemo'
+import TrustRow from '../components/landing/TrustRow'
 import LangCycle from '../components/landing/LangCycle'
 import Languages from '../components/landing/Languages'
 import NavBar from '../components/landing/NavBar'
@@ -32,6 +34,14 @@ export default function Landing() {
   // The hero starts in the visitor's language; "How it works" follows it (and her pick).
   const [heroLang, setHeroLang] = useState<DemoLang>(visitorDemoLang)
   const [stepsLang, setStepsLang] = useState<DemoLang>(heroLang)
+  const [picked, setPicked] = useState(false)
+  const [restart, setRestart] = useState(0)
+  const choose = (l: DemoLang) => {
+    setPicked(true)
+    setHeroLang(l)
+    setStepsLang(l)
+    setRestart((n) => n + 1)
+  }
   usePauseOffscreen()
 
   // From this English page the check is in English; when the app sent her here
@@ -63,26 +73,37 @@ export default function Landing() {
 
       <main>
         {/* Hero */}
-        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
+        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
           <Rise targets="children" className="min-w-0">
             <p className="text-small text-ink-2">
               <LangCycle name={LANG_LABEL[heroLang]} />
             </p>
             <h1 className="font-display mt-4 text-hero tracking-[-0.02em]">Speak the visit. The register writes itself.</h1>
             <p className="mt-6 max-w-xl text-lead text-ink-2">
-              A voice register for India’s ASHA health workers. She speaks the home visit in her own language. It is saved only when she says yes.
+              A voice register for India’s ASHA health workers.
+              <span className="max-sm:hidden"> She speaks the home visit in her own language. It is saved only when she says yes.</span>
             </p>
-            <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>button]:w-full">
+            <div className="mt-8 flex flex-wrap gap-3 max-sm:mt-6 max-sm:[&>button]:w-full">
               <Button size="lg" onClick={() => enter('/app')} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="hero-app">
-                Open the app
+                Try a visit — 2 min
               </Button>
               <Button size="lg" variant="secondary" onClick={() => enter('/anm')} data-testid="hero-anm">
-                ANM dashboard
+                See the ANM dashboard
               </Button>
             </div>
-            <p className="mt-4 text-caption text-mute">Works with no API keys. Best in Chrome or Edge; sample visits work everywhere.</p>
+            <p className="mt-3 text-caption text-mute">No sign-up · a one-second check first</p>
+            <TrustRow />
+            {/* Phones: her script before she scrolls (under the phone from 640 px) */}
+            <DemoLangChips lang={heroLang} onChoose={choose} className="mt-5 sm:hidden" />
           </Rise>
-          <HeroDemo lang={heroLang} setLang={setHeroLang} onPick={setStepsLang} />
+          <HeroDemo
+            lang={heroLang}
+            setLang={setHeroLang}
+            picked={picked}
+            restart={restart}
+            onChoose={choose}
+            note="Works with no API keys. Best in Chrome or Edge; sample visits work everywhere."
+          />
         </section>
 
         <Statement />
