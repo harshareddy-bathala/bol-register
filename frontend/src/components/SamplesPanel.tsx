@@ -3,7 +3,7 @@
 import { LANG_NAMES, useT } from '../i18n'
 import { SAMPLES, type Sample } from '../samples'
 import { CloseIcon } from './icons'
-import Sheet from './Sheet'
+import Sheet from './ui/Sheet'
 
 export function SamplesList({ onPick, disabled }: { onPick: (s: Sample) => void; disabled: boolean }) {
   return (

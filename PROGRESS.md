@@ -289,6 +289,18 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Live (27 Nov):** deployed to https://bol-register.fly.dev; `/api/health` shows `human_check: true`, writes without the cookie get 403. `e2e/acceptance.py` passed **8/8** against the live URL; the demo was then reset to the fresh seed (20 visits).
 - **Bundle:** the app's first load is ~121 KB gzipped JS + 24 KB CSS. Landing (7 KB), ANM (4 KB), ALTCHA (37 KB) and Hairline (49 KB) are lazy chunks.
 
+## UI/UX overhaul (started 27 Nov 2026, per chat)
+
+Seven phases, with a pause for review after each: 1 foundations · 2 landing · 3 voice-guided onboarding · 4 app shell + Today + People list · 5 voice moments (confirm sheet, listening, Ask, Person) · 6 ANM redesign (+ `GET /api/anm/summary`) · 7 ship. Decided in chat: full ANM redesign, voice-guided onboarding, a bottom tab bar with a new People list.
+
+- **Phase 1 (done, 27 Nov):**
+  - `components/ui/`: Button (+ `buttonClass` for links), Card, Chip, SectionTitle, Skeleton/SkeletonCards, EmptyState; Sheet moved here.
+  - Type scale in `@theme` (`text-micro … text-hero`).
+  - `.skeleton` pulse (opacity only).
+  - `lib/Reveal.tsx`: cube-motion reveal made safe. Everything shows on print and at the bottom of the page, so a section can never stay blank; the landing page uses it.
+  - `e2e/shots.py`: screenshots of every screen (390/1440 px, light/dark, read-only) for design review.
+  - Acceptance 8/8 on a local server.
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

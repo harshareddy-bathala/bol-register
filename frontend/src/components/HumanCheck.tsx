@@ -9,7 +9,7 @@ import { tr } from '../i18n'
 import MorphText from './motion/MorphText'
 import Orb from './motion/Orb'
 import { ShieldIcon } from './icons'
-import Sheet from './Sheet'
+import Sheet from './ui/Sheet'
 
 type Step = 'idle' | 'checking' | 'verified' | 'failed' | 'offline'
 

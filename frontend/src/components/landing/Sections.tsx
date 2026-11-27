@@ -1,6 +1,6 @@
 // Landing sections below the hero: how it works, the ANM side, languages,
 // what happens when things go wrong, privacy, and the closing call to action.
-import { Reveal } from 'cube-motion/react'
+import Reveal from '../../lib/Reveal'
 import type { ReactNode } from 'react'
 import { LANG_NAMES } from '../../i18n'
 import { PRACTICE } from '../../samples'
