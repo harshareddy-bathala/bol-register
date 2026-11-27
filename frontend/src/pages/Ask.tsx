@@ -20,6 +20,7 @@ import MicButton from '../components/MicButton'
 import Chip from '../components/ui/Chip'
 import { useMedia } from '../lib/useMedia'
 import { speechSupported } from '../voice/speech'
+import { FlowWarnings } from '../components/FlowBanner'
 import { useLevelMeter } from '../voice/useLevelMeter'
 import { useRecognizer } from '../voice/useRecognizer'
 
@@ -28,6 +29,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   const [entries, setEntries] = useState<AskEntry[]>(loadAsks)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [announce, setAnnounce] = useState('') // the newest answer, for screen readers
   const tts = useSpeak()
   const end = useRef<HTMLDivElement>(null)
   const languages = profile?.languages ?? [lang]
@@ -47,6 +49,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   const [listening, setListening] = useState(false)
   const pressedAt = useRef(0)
   const desktop = useMedia('(min-width: 1024px)')
+  const speechOk = speechSupported()
   const press = () => {
     if (busy || listening) return
     tts.stop()
@@ -69,7 +72,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
       listening={listening}
       busy={busy}
       speaking={tts.speaking}
-      disabled={!speechSupported()}
+      disabled={!speechOk}
       level={meter.level}
       interim={rec.interim}
       label={listening ? t('listening') : t('hold_to_speak')}
@@ -86,6 +89,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
     try {
       const result = await api.ask(question, lang, languages)
       setEntries(saveAsk({ at: Date.now(), question, lang, result }))
+      setAnnounce(result.answer_text)
       void tts.speak(result.answer_text, lang)
     } catch {
       setError(true)
@@ -99,6 +103,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
       <Header />
       <main className="mx-auto max-w-md px-4 pt-6 lg:max-w-2xl">
         <h1 className="font-display mb-5 text-[36px] leading-tight text-ink">{t('ask_title')}</h1>
+        {!speechOk && <div className="mb-5"><FlowWarnings lang={lang} speechOk={false} micBlocked={false} where="ask" /></div>}
 
         {entries.length === 0 && (
           <div className="flex items-center gap-3 rounded-[24px] border border-line bg-surface p-4">
@@ -128,6 +133,8 @@ export default function Ask({ profile }: { profile: Profile | null }) {
           ))}
         </ol>
         <div ref={end} />
+        {/* Polite live region: a screen reader hears each new answer (old ones stay quiet). */}
+        <p className="sr-only" aria-live="polite" data-testid="ask-live">{announce}</p>
 
         {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait">{t('network_error')}</p>}
 
@@ -140,7 +147,8 @@ export default function Ask({ profile }: { profile: Profile | null }) {
             </Chip>
           ))}
         </div>
-        <p className="mt-3 text-[13.5px] text-mute">{t('ask_hint')}</p>
+        {/* "Hold the orb" only when the orb works; otherwise the warning above says what to do. */}
+        {speechOk && <p className="mt-3 text-[13.5px] text-mute">{t('ask_hint')}</p>}
         <TypeInstead disabled={busy} onSubmit={(text) => void ask(text)} />
       </main>
       <Footer />

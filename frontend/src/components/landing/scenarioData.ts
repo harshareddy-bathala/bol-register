@@ -1,6 +1,6 @@
 // "When it goes wrong" scenes for the landing page. Every line is the app's
-// real Telugu wording (i18n/te.json and the read-back templates), with an
-// English gloss for judges. Scripted, because /api/parse sits behind the check.
+// real wording (i18n and the read-back templates, checked against the parser),
+// in Telugu with Hindi and Tamil variants, and an English gloss for judges.
 import type { OrbState } from '../motion/Orb'
 
 export type Result = 'nothing' | 'nothing_lang' | 'namesakes' | 'new_person' | 'waiting' | 'risk' | 'corrected'
@@ -18,6 +18,45 @@ export interface Scenario {
   orb: OrbState
   tone?: 'risk'
   result: Result
+}
+
+export type SceneLang = 'te' | 'hi' | 'ta'
+/** Hindi and Tamil versions of what she says and what the app replies (Telugu is the base). */
+export const SCENE_ALT: Record<string, Record<Exclude<SceneLang, 'te'>, { said: string; reply: string }>> = {
+  silence: {
+    hi: { said: '', reply: 'कुछ सुनाई नहीं दिया, फिर से बोलिए' },
+    ta: { said: '', reply: 'எதுவும் கேட்கவில்லை, மீண்டும் சொல்லுங்கள்' },
+  },
+  noise: {
+    hi: { said: 'आ... हैलो... सुनाई दे रहा है... क्या', reply: 'ठीक से सुनाई नहीं दिया, फिर से बोलिए' },
+    ta: { said: 'ஆ... ஹலோ... கேட்குதா... என்ன', reply: 'சரியாகக் கேட்கவில்லை, மீண்டும் சொல்லுங்கள்' },
+  },
+  namesakes: {
+    hi: { said: 'लक्ष्मी को आठ महीने, बीपी एक सौ तीस बाय नब्बे', reply: 'रमेश की पत्नी लक्ष्मी?' },
+    ta: { said: 'லட்சுமிக்கு எட்டு மாதம், பிபி நூற்று முப்பது பை தொண்ணூறு', reply: 'ரமேஷ் மனைவி லக்ஷ்மி ஆ?' },
+  },
+  new: {
+    hi: { said: 'सुजाता को छह महीने, बीपी एक सौ बीस बाय अस्सी', reply: 'क्या सुजाता नई हैं?' },
+    ta: { said: 'சுஜாதா ஆறு மாதம், பிபி நூற்று இருபது பை எண்பது', reply: 'சுஜாதா புதியவரா?' },
+  },
+  fix: {
+    hi: { said: 'नहीं, बीपी एक सौ चालीस', reply: 'BP 140/90. ठीक है?' },
+    ta: { said: 'இல்லை, பிபி நூற்று நாற்பது', reply: 'BP 140/90. சரியா?' },
+  },
+  offline: {
+    hi: { said: 'लक्ष्मी को आठ महीने, बीपी एक सौ तीस बाय नब्बे…', reply: 'नेटवर्क नहीं है। फ़ोन में सेव किया है, नेटवर्क आने पर भेजा जाएगा।' },
+    ta: { said: 'லட்சுமிக்கு எட்டு மாதம், பிபி நூற்று முப்பது பை தொண்ணூறு…', reply: 'நெட்வொர்க் இல்லை. போனில் சேமித்தேன், நெட்வொர்க் வந்ததும் அனுப்பப்படும்.' },
+  },
+  risk: {
+    hi: { said: 'सुरेश की पत्नी लक्ष्मी को पांच महीने, बीपी एक सौ चालीस बाय नब्बे, पैरों में सूजन', reply: 'यह हाई रिस्क है। आज ही ANM को बताइए।' },
+    ta: { said: 'சுரேஷ் மனைவி லட்சுமிக்கு ஐந்து மாதம், பிபி நூற்று நாற்பது பை தொண்ணூறு, கால் வீக்கம்', reply: 'இது ஹை ரிஸ்க். இன்றே ANM-இடம் சொல்லுங்கள்.' },
+  },
+}
+
+/** The scene's lines in her language (Hindi, Tamil), else Telugu. */
+export function sceneLines(s: Scenario, lang: string): { lang: SceneLang; said: string; reply: string } {
+  const alt = lang === 'hi' || lang === 'ta' ? SCENE_ALT[s.id]?.[lang] : undefined
+  return alt ? { lang: lang as SceneLang, ...alt } : { lang: 'te', said: s.said, reply: s.reply }
 }
 
 export const SCENARIOS: Scenario[] = [

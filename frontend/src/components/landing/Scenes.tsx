@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useMedia } from '../../lib/useMedia'
 import { ArrowIcon } from '../icons'
 import Orb from '../motion/Orb'
-import { SCENARIOS, type Scenario } from './scenarioData'
+import { SCENARIOS, sceneLines, type Scenario } from './scenarioData'
 import SceneOutcome from './SceneOutcome'
 
-export default function Scenes() {
+export default function Scenes({ lang = 'te' }: { lang?: string }) {
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
   const pin = useMedia('(min-width: 1024px)') && !reduce
   const section = useRef<HTMLElement>(null)
@@ -69,14 +69,15 @@ export default function Scenes() {
           {...(pin ? {} : { tabIndex: 0, role: 'region', 'aria-label': 'Failure cases, scroll sideways' })}
           className={`flex gap-5 px-[max(5vw,16px)] will-change-transform ${pin ? 'w-max' : 'mt-10 snap-x snap-mandatory overflow-x-auto pb-4'}`}
         >
-          {SCENARIOS.map((s, i) => <SceneCard key={s.id} s={s} n={i + 1} />)}
+          {SCENARIOS.map((s, i) => <SceneCard key={s.id} s={s} n={i + 1} lang={lang} />)}
         </div>
       </div>
     </section>
   )
 }
 
-function SceneCard({ s, n }: { s: Scenario; n: number }) {
+function SceneCard({ s, n, lang }: { s: Scenario; n: number; lang: string }) {
+  const l = sceneLines(s, lang)
   return (
     <article className="flex w-[min(82vw,380px)] shrink-0 snap-center flex-col rounded-[32px] border border-line bg-surface p-6">
       <div className="flex items-center justify-between">
@@ -85,19 +86,19 @@ function SceneCard({ s, n }: { s: Scenario; n: number }) {
       </div>
       <h3 className="font-display mt-3 text-[34px] leading-none">{s.tab}</h3>
       <p className="mt-3 min-h-[48px] text-small text-ink-2">{s.line}</p>
-      <div className="mt-5 flex flex-1 flex-col gap-3 rounded-[24px] bg-paper p-4" lang="te">
-        <p className={`self-end rounded-[16px] rounded-br-md px-3 py-2 text-[14px] leading-snug ${s.said ? 'bg-ink text-paper' : 'border border-dashed border-line-strong text-mute'}`}>
-          {s.said || s.saidNote}
+      <div className="mt-5 flex flex-1 flex-col gap-3 rounded-[24px] bg-paper p-4" lang={l.lang}>
+        <p className={`self-end rounded-[16px] rounded-br-md px-3 py-2 text-[14px] leading-snug ${l.said ? 'bg-ink text-paper' : 'border border-dashed border-line-strong text-mute'}`}>
+          {l.said || s.saidNote}
         </p>
         <div className="flex items-start gap-2">
           <Orb state={s.orb} tone={s.tone} size={30} icon={null} />
           <div className="pt-1">
-            <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}>{s.reply}</p>
+            <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}>{l.reply}</p>
             <p className="mt-0.5 text-[12.5px] text-mute" lang="en">{s.gloss}</p>
           </div>
         </div>
         <div className="mt-auto">
-          <SceneOutcome r={s.result} />
+          <SceneOutcome r={s.result} lang={l.lang} />
         </div>
       </div>
     </article>

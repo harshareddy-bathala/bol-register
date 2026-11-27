@@ -2,7 +2,7 @@
 // field with an icon and the exact words heard, red when high risk, and two big
 // answers. Tapping a row re-asks only that field.
 import { Rise } from 'cube-motion/react'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import type { Phase, PersonStep } from '../voice/flowState'
@@ -14,6 +14,7 @@ import { AlertIcon, CheckIcon, ChevronIcon, MicIcon, PersonIcon } from './icons'
 import MorphText from './motion/MorphText'
 import Orb from './motion/Orb'
 import TypeInstead from './TypeInstead'
+import { useDialogFocus } from '../lib/useDialogFocus'
 
 interface Props {
   draft: ParseResult
@@ -69,8 +70,37 @@ export default function ConfirmCard(p: Props) {
     p.onTapRow('person')
   }
 
+  // Keyboard and screen readers: focus lands on what the app is saying (the
+  // question), Tab stays in the card, Escape cancels, and focus returns on close.
+  const box = useRef<HTMLDivElement>(null)
+  const said = useRef<HTMLParagraphElement>(null)
+  const yes = useRef<HTMLButtonElement>(null)
+  useDialogFocus(box, true, said)
+  const cancel = p.onCancel
+  useEffect(() => {
+    if (saved) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && cancel()
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [saved, cancel])
+  // After she picks one of the namesakes, the next step is "yes": focus it.
+  const wasChoosing = useRef(choosing)
+  useEffect(() => {
+    if (wasChoosing.current && !choosing) {
+      requestAnimationFrame(() => (yes.current && !yes.current.disabled ? yes.current : said.current)?.focus({ preventScroll: true }))
+    }
+    wasChoosing.current = choosing
+  }, [choosing])
+
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('field.person')}>
+    <div
+      ref={box}
+      className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('confirm_label')}
+      aria-describedby="card-message"
+    >
       <div className="scrim" aria-hidden />
       <Rise
         className={`relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border bg-surface sm:rounded-[28px] ${
@@ -93,7 +123,7 @@ export default function ConfirmCard(p: Props) {
           {/* The orb and what the app just said (large when there is no voice for this language) */}
           <div className="flex items-start gap-3">
             <Orb state={orbState} size={48} level={p.level} tone={risk ? 'risk' : undefined} icon={null} />
-            <p className="flex flex-1" aria-live="polite" data-testid="card-message">
+            <p ref={said} id="card-message" tabIndex={-1} className="flex flex-1 outline-none" aria-live="polite" data-testid="card-message">
               <Caption
                 text={listening ? p.interim || t('listening') : hideMessage ? '' : shown}
                 upTo={p.said && message.startsWith(p.said.text.slice(0, 24)) ? Math.min(p.said.upTo, shown.length) : 0}
@@ -200,6 +230,7 @@ export default function ConfirmCard(p: Props) {
             <div className={`grid gap-2.5 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>
               {!choosing && (
                 <button
+                  ref={yes}
                   type="button"
                   onClick={p.onYes}
                   disabled={busy || listening || !canYes}

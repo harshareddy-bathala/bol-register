@@ -4,17 +4,28 @@
 import { Rise } from 'cube-motion/react'
 import { LANG_NAMES, tr } from '../i18n'
 import type { FlowState } from '../voice/flowState'
+import { isAppleMobile } from '../voice/speech'
 import { AlertIcon, CloseIcon } from './icons'
 import Orb from './motion/Orb'
 
-export function FlowWarnings({ lang, speechOk, micBlocked }: { lang: string; speechOk: boolean; micBlocked: boolean }) {
+/** Why voice is off, in her language. iPhone/iPad have no Chrome speech engine, so
+ * "use Chrome" would not help there: samples and typing work, voice needs Android. */
+export function noSpeechText(lang: string, where: 'today' | 'ask' = 'today'): string {
+  const ios = isAppleMobile()
+  if (where === 'ask') return tr(lang, ios ? 'no_speech_ask_ios' : 'no_speech_ask')
+  return tr(lang, ios ? 'no_speech_ios' : 'no_speech_browser')
+}
+
+export function FlowWarnings({ lang, speechOk, micBlocked, where = 'today' }: {
+  lang: string; speechOk: boolean; micBlocked: boolean; where?: 'today' | 'ask'
+}) {
   if (speechOk && !micBlocked) return null
   return (
     <div className="flex flex-col gap-2">
       {!speechOk && (
         <p className="flex gap-2.5 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-[15px] text-wait" data-testid="no-speech">
           <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-          {tr('en', 'no_speech_browser')}
+          {noSpeechText(lang, where)}
         </p>
       )}
       {micBlocked && (

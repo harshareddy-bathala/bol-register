@@ -23,6 +23,14 @@ export function recognizerCtor(): RecognizerCtor | null {
 
 export const speechSupported = () => recognizerCtor() !== null
 
+/** iPhone or iPad (iPadOS reports itself as a Mac, but a Mac has no touch screen). */
+export function isAppleMobile(): boolean {
+  const nav = typeof navigator === 'undefined' ? null : navigator
+  if (!nav) return false
+  if (/iPhone|iPad|iPod/i.test(nav.userAgent)) return true
+  return /Mac/i.test(nav.platform || '') && (nav.maxTouchPoints ?? 0) > 1
+}
+
 // Profile language code -> BCP-47 tag used by speech recognition and synthesis.
 export const BCP47: Record<string, string> = {
   te: 'te-IN', hi: 'hi-IN', en: 'en-IN', ta: 'ta-IN', kn: 'kn-IN', ml: 'ml-IN',

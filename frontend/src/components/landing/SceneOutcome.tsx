@@ -1,15 +1,22 @@
 // The outcome of a failure scene: nothing saved, the namesake cards, a new
 // person, an amber waiting card, a corrected BP or the red high-risk card.
-// Telugu UI strings come from the app's own i18n.
+// UI strings come from the app's own i18n, in the scene's language.
 import type { ReactNode } from 'react'
 import { tr } from '../../i18n'
 import { plain } from '../format'
 import { AlertIcon, CheckIcon, CloseIcon, HeartIcon, PersonIcon, WifiOffIcon } from '../icons'
-import type { Result } from './scenarioData'
+import type { Result, SceneLang } from './scenarioData'
 
-const t = (k: string, v?: Record<string, string | number>) => tr('te', k, v)
+// Names in each script (fake people from the seed).
+const N: Record<SceneLang, { lakshmi: string; ramesh: string; suresh: string; sujatha: string; other: string }> = {
+  te: { lakshmi: 'లక్ష్మి', ramesh: 'రమేష్', suresh: 'సురేష్', sujatha: 'సుజాత', other: 'हिंदी' },
+  hi: { lakshmi: 'लक्ष्मी', ramesh: 'रमेश', suresh: 'सुरेश', sujatha: 'सुजाता', other: 'English' },
+  ta: { lakshmi: 'லக்ஷ்மி', ramesh: 'ரமேஷ்', suresh: 'சுரேஷ்', sujatha: 'சுஜாதா', other: 'English' },
+}
 
-export default function Outcome({ r }: { r: Result }) {
+export default function Outcome({ r, lang = 'te' }: { r: Result; lang?: SceneLang }) {
+  const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
+  const n = N[lang]
   const box = (tone: string, children: ReactNode) => <div className={`rounded-[16px] border p-3 text-[12.5px] ${tone}`}>{children}</div>
   switch (r) {
     case 'nothing':
@@ -18,22 +25,22 @@ export default function Outcome({ r }: { r: Result }) {
         <div className="flex flex-col gap-2">
           {box('border-dashed border-line-strong text-mute', <span className="flex items-center gap-2"><CloseIcon className="h-4 w-4" /> Nothing saved</span>)}
           {r === 'nothing_lang' && (
-            <span className="self-start rounded-full border border-line-strong px-3 py-1.5 text-[12px] font-medium">{t('switch_lang', { lang: 'हिंदी' })}</span>
+            <span className="self-start rounded-full border border-line-strong px-3 py-1.5 text-[12px] font-medium">{t('switch_lang', { lang: n.other })}</span>
           )}
         </div>
       )
     case 'namesakes':
       return (
         <div className="flex flex-col gap-1.5">
-          <Person name="లక్ష్మి" sub="రమేష్ భార్య · Rapthadu" />
-          <Person name="లక్ష్మి" sub="సురేష్ భార్య · Gonipeta" />
+          <Person name={n.lakshmi} sub={`${t('relation.wife_of', { name: n.ramesh })} · Rapthadu`} />
+          <Person name={n.lakshmi} sub={`${t('relation.wife_of', { name: n.suresh })} · Gonipeta`} />
         </div>
       )
     case 'new_person':
       return box(
         'border-line bg-surface',
         <span className="flex items-center gap-2">
-          <PersonIcon className="h-4 w-4" /> <b>సుజాత</b>
+          <PersonIcon className="h-4 w-4" /> <b>{n.sujatha}</b>
           <span className="ml-auto rounded-full bg-ink px-2 py-0.5 text-[10.5px] text-paper">{t('new_badge')}</span>
         </span>,
       )
@@ -41,7 +48,7 @@ export default function Outcome({ r }: { r: Result }) {
       return box(
         'border-wait-line bg-wait-bg text-wait',
         <span className="flex items-center gap-2">
-          <WifiOffIcon className="h-4 w-4" /> <b>లక్ష్మి</b> · {t('pending_waiting')}
+          <WifiOffIcon className="h-4 w-4" /> <b>{n.lakshmi}</b> · {t('pending_waiting')}
         </span>,
       )
     case 'corrected':
@@ -55,7 +62,7 @@ export default function Outcome({ r }: { r: Result }) {
       return box(
         'border-risk-line bg-risk-bg text-risk',
         <span className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-2 font-semibold"><AlertIcon className="h-4 w-4" /> లక్ష్మి · BP 140/90</span>
+          <span className="flex items-center gap-2 font-semibold"><AlertIcon className="h-4 w-4" /> {n.lakshmi} · BP 140/90</span>
           <span className="flex gap-1.5">
             <span className="rounded-full bg-risk-fill px-2 py-0.5 text-[10.5px] text-on-risk">{t('risk.bp_high')}</span>
             <span className="rounded-full border border-risk-line px-2 py-0.5 text-[10.5px]">{t('risk.swelling')}</span>

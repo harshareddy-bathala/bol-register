@@ -1,7 +1,9 @@
 // Bottom sheet on a phone, centred dialog from 640 px. Rises in with
 // cube-motion and leaves before it unmounts. Escape and the scrim close it.
+// Focus moves into it on open, Tab stays inside, and returns to the opener on close.
 import { Rise } from 'cube-motion/react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useDialogFocus } from '../../lib/useDialogFocus'
 
 interface Props {
   open: boolean
@@ -14,6 +16,8 @@ interface Props {
 }
 
 export default function Sheet({ open, onClose, label, children, testId, tone, wide }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box, open)
   useEffect(() => {
     if (!open || !onClose) return
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -25,11 +29,13 @@ export default function Sheet({ open, onClose, label, children, testId, tone, wi
     <Rise show={open} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div className="scrim" onClick={onClose} aria-hidden />
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        tabIndex={-1}
         data-testid={testId}
-        className={`relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[28px] border bg-surface shadow-[0_-1px_0_var(--line)] sm:rounded-[28px] ${
+        className={`relative flex outline-none max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[28px] border bg-surface shadow-[0_-1px_0_var(--line)] sm:rounded-[28px] ${
           wide ? 'sm:max-w-xl' : 'sm:max-w-md'
         } ${tone === 'risk' ? 'border-risk-line' : 'border-line'}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}

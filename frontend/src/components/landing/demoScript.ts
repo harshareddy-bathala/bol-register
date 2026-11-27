@@ -41,6 +41,15 @@ export const RISK_LINE: Record<DemoLang, string> = {
   en: 'This is high risk. Tell the ANM today.',
 }
 
+/** The H1 in her own script, under the English one. */
+export const TAGLINE: Record<Exclude<DemoLang, 'en'>, string> = {
+  te: 'సందర్శన చెప్పండి. రిజిస్టర్ తానే రాసుకుంటుంది.',
+  hi: 'विज़िट बोलिए। रजिस्टर अपने आप भर जाता है।',
+  ta: 'வருகையைச் சொல்லுங்கள். பதிவேடு தானே எழுதிக்கொள்ளும்.',
+  kn: 'ಭೇಟಿಯನ್ನು ಹೇಳಿ. ರಿಜಿಸ್ಟರ್ ತಾನೇ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ.',
+  ml: 'സന്ദർശനം പറയൂ. രജിസ്റ്റർ സ്വയം എഴുതിക്കൊള്ളും.',
+}
+
 /** English gloss of the demo (what she says, what the app reads back). Every
  *  language says the same golden visit, so one consistent wording serves all. */
 const GLOSS = {

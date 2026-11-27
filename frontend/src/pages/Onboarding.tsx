@@ -3,6 +3,7 @@
 // (spoken or typed) → one practice visit. The orb speaks each step's line in her
 // language; a replay button repeats it. Skippable to the seeded sample profile.
 import { useEffect, useState } from 'react'
+import { api } from '../api/client'
 import Footer from '../components/Footer'
 import { ArrowIcon, BackIcon } from '../components/icons'
 import AboutStep from '../components/onboarding/AboutStep'
@@ -86,10 +87,18 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
     setStep(1)
   }
 
-  // "Use the sample ASHA": the seeded profile (te, hi, en) from the server.
-  const skip = () => {
+  // "Use the sample ASHA": her name, village and data from the server, but in the
+  // language this visitor is reading (a Hindi browser skips into a Hindi app, not Telugu).
+  const [skipping, setSkipping] = useState(false)
+  const skip = async () => {
+    if (skipping) return
+    setSkipping(true)
     voice.stop()
-    clearLocalProfile()
+    const sample = await api.serverProfile().catch(() => null)
+    const server = sample?.languages?.length ? sample.languages : ['te', 'hi', 'en']
+    const languages = [lang, ...server.filter((l) => l !== lang)].slice(0, 3)
+    if (sample && languages.join() === server.join()) clearLocalProfile() // exactly the sample ASHA
+    else saveLocalProfile({ name: sample?.name ?? '', village: sample?.village ?? '', languages })
     store(ONBOARDED_KEY, '1')
     onSaved()
     navigate('/app')
@@ -194,7 +203,7 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
         )}
 
         {step < LAST && (
-          <button type="button" onClick={skip} className="mt-6 min-h-12 w-full text-small text-mute underline-offset-4 hover:underline" data-testid="ob-skip">
+          <button type="button" onClick={() => void skip()} disabled={skipping} className="mt-6 min-h-12 w-full text-small text-mute underline-offset-4 hover:underline" data-testid="ob-skip">
             {t('ob_skip')}
           </button>
         )}

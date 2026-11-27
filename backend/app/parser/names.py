@@ -130,20 +130,31 @@ def strip_suffixes(word: str) -> list[str]:
     return out
 
 
-_DISPLAY_SUFFIXES = (
-    "గారికి", "గారిని", "గారు", "గారి", "కి", "కు",  # Telugu
-    "வின்", "க்கு", "ின்", "உடைய",  # Tamil
-    "ಅವರಿಗೆ", "ಅವರ", "ಗೆ",  # Kannada
-    "വിന്റെ", "ിന്റെ", "ന്റെ", "യുടെ", "ുടെ", "യ്ക്ക്", "ക്ക്",  # Malayalam
+# Case endings to take off a spoken name before showing or saving it, as
+# (ending, what replaces it), longest first. After a vowel the ending carries a
+# glide (சுஜாதாவுக்கு, லட்சுமியை); after a consonant it takes the consonant's
+# vowel sign, so the name gets its virama back (ரமேஷுக்கு -> ரமேஷ்).
+_DISPLAY_SUFFIXES: tuple[tuple[str, str], ...] = (
+    # Telugu
+    ("గారికి", ""), ("గారిని", ""), ("గారు", ""), ("గారి", ""), ("కి", ""), ("కు", ""),
+    # Tamil
+    ("வுக்கு", ""), ("யுக்கு", ""), ("உக்கு", ""), ("வுடைய", ""), ("யுடைய", ""), ("உடைய", ""),
+    ("வின்", ""), ("யின்", ""), ("வோட", ""), ("யோட", ""), ("வை", ""), ("யை", ""),
+    ("ுக்கு", "்"), ("ுடைய", "்"), ("ின்", "்"), ("ோட", "்"), ("க்கு", ""),
+    # Kannada
+    ("ಅವರಿಗೆ", ""), ("ಅವರ", ""), ("ಳಿಗೆ", ""), ("ನಿಗೆ", "್"), ("ಗೆ", ""),
+    # Malayalam
+    ("വിന്റെ", ""), ("യുടെ", ""), ("യ്ക്ക്", ""), ("ിന്റെ", "്"), ("ിന്", "്"), ("ുടെ", "്"),
+    ("ന്റെ", ""), ("ക്ക്", ""),
 )
 
 
 def clean_spoken_name(tok: Token) -> str:
-    """Spoken name without a dative/honorific suffix, for showing and saving."""
+    """Spoken name without a dative/genitive/honorific ending, for showing and saving."""
     text = tok.text
-    for suf in _DISPLAY_SUFFIXES:
+    for suf, repl in _DISPLAY_SUFFIXES:
         if text.endswith(suf) and len(text) - len(suf) >= 2:
-            return text[: -len(suf)]
+            return text[: -len(suf)] + repl
     return text
 
 

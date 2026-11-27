@@ -1,39 +1,28 @@
 // Six languages: a slow marquee of the scripts, then one card where a visitor
 // picks a language, sees the sample visit, and can hear it in the browser's voice.
-import { useEffect, useState } from 'react'
-import { bcp47 } from '../../voice/speech'
-import { pickVoice } from '../../voice/useSpeak'
 import { SpeakerIcon } from '../icons'
 import Orb from '../motion/Orb'
 import { DEMO_LANGS, LANG_ENGLISH, LANG_LABEL, demoFor, type DemoLang } from './demoScript'
+import { useDemoVoice } from './useDemoVoice'
 
-export default function Languages() {
-  const [lang, setLang] = useState<DemoLang>('te')
-  const [playing, setPlaying] = useState(false)
-  const [noVoice, setNoVoice] = useState(false)
+interface Props {
+  lang: DemoLang // the visitor's language (her pick, else her browser's)
+  onChoose: (l: DemoLang) => void
+}
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+export default function Languages({ lang, onChoose }: Props) {
+  const voice = useDemoVoice()
+  const noVoice = voice.noVoice === lang
 
   const choose = (l: DemoLang) => {
-    window.speechSynthesis?.cancel()
-    setPlaying(false)
-    setNoVoice(false)
-    setLang(l)
+    voice.stop()
+    voice.clear()
+    onChoose(l)
   }
 
   const play = () => {
-    const synth = window.speechSynthesis
-    synth?.cancel()
-    if (playing) return setPlaying(false)
-    const voice = synth ? pickVoice(lang) : null
-    if (!synth || !voice) return setNoVoice(true)
-    const u = new SpeechSynthesisUtterance(demoFor(lang).said)
-    u.voice = voice
-    u.lang = voice.lang || bcp47(lang)
-    u.rate = 0.95
-    u.onend = u.onerror = () => setPlaying(false)
-    setPlaying(true)
-    synth.speak(u)
+    if (voice.playing) return voice.stop()
+    voice.speak(demoFor(lang).said, lang)
   }
 
   const names = DEMO_LANGS.map((l) => LANG_LABEL[l])
@@ -69,14 +58,14 @@ export default function Languages() {
           </div>
           <p lang={lang} className="mt-8 min-h-[96px] text-[clamp(20px,2.6vw,26px)] leading-snug text-ink">“{demoFor(lang).said}”</p>
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
-            <p className="text-small text-mute">{noVoice ? `No ${LANG_ENGLISH[lang]} voice in this browser.` : `A visit, spoken in ${LANG_ENGLISH[lang]}`}</p>
+            <p className="text-small text-mute">{noVoice ? `No ${LANG_ENGLISH[lang]} voice in this browser — here’s the text above.` : `A visit, spoken in ${LANG_ENGLISH[lang]}`}</p>
             <button
               type="button"
               onClick={play}
               aria-label={`Listen in ${LANG_ENGLISH[lang]}`}
               className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-ink pl-2 pr-5 text-small font-semibold text-paper"
             >
-              {playing ? <Orb state="speaking" size={34} icon={null} /> : <span className="grid h-8 w-8 place-items-center"><SpeakerIcon className="h-5 w-5" /></span>}
+              {voice.playing ? <Orb state="speaking" size={34} icon={null} /> : <span className="grid h-8 w-8 place-items-center"><SpeakerIcon className="h-5 w-5" /></span>}
               Listen
             </button>
           </div>

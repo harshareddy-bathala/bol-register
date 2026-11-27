@@ -220,7 +220,8 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 - (Added 27 Nov per chat) `GET /api/anm/summary` → `{date, totals, per_day (14 days: visits, high_risk), risk_reasons, due {overdue, today, tomorrow}, villages, ashas}` for the dashboard overview.
 - `POST /api/demo/reset` → wipe and reseed (button in the ANM dashboard footer)
 - (Added 27 Nov per chat, Round 1 promises) `GET /api/incentive?month=YYYY-MM` (+ `/api/incentive/export.csv`) → her monthly claim from confirmed visits, sample rates in `app/templates/incentive.json`; asked by voice (intent `ask_incentive`). `POST /api/visits` also returns `registers_updated` and `learned`; it accepts `heard_name`. `GET /api/dictionary` → names she taught the app.
-- (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` returns 403 `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.
+- (Added 28 Nov per chat, landing "say it yourself") `POST /api/demo/parse` → same shape as `/api/parse`, but no human check, rules parser only (never Sarvam/LLM), writes nothing, transcript ≤ 300 chars, 20/min per IP (429 `{error:"rate_limited"}`).
+- (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` and `/api/demo/parse` returns 403 `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.
 
 ## 13. Seed data (fake only, never real people)
 

@@ -21,6 +21,16 @@ const Person = lazy(() => import('./pages/Person'))
 const Anm = lazy(() => import('./pages/Anm'))
 const AnmRegisterPrint = lazy(() => import('./pages/AnmRegisterPrint'))
 
+/** While a page's chunk loads: the same breathing orb as the first paint (styles in index.html). */
+function Splash() {
+  return (
+    <div className="splash" role="status" aria-label="Bol-Register">
+      <div className="splash-orb" aria-hidden><i /><i /></div>
+      <span className="splash-name" aria-hidden>Bol-Register</span>
+    </div>
+  )
+}
+
 /** First run goes to onboarding; checked when the route renders, so "skip" takes effect at once. */
 function Home({ profile }: { profile: Profile | null }) {
   return isOnboarded() ? <Today profile={profile} /> : <Navigate to="/app/welcome" replace />
@@ -59,7 +69,7 @@ export default function App() {
     <LangProvider lang={lang}>
       <BrowserRouter>
         <HumanRedirect />
-        <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+        <Suspense fallback={<Splash />}>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={gate(<Home profile={profile} />)} />
@@ -73,6 +83,9 @@ export default function App() {
             <Route path="/ask" element={<Navigate to="/app/ask" replace />} />
             <Route path="/welcome" element={<Navigate to="/app/welcome" replace />} />
             <Route path="/person/:id" element={<OldPerson />} />
+            {/* A mistyped link stays in the part of the app it was for. */}
+            <Route path="/app/*" element={<Navigate to="/app" replace />} />
+            <Route path="/anm/*" element={<Navigate to="/anm" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

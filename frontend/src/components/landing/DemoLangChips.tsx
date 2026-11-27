@@ -11,7 +11,8 @@ interface Props {
 
 export default function DemoLangChips({ lang, onChoose, className = '' }: Props) {
   return (
-    <div className={`flex flex-wrap gap-1 ${className}`} role="group" aria-label="Play the demo in another language">
+    <div className={`flex flex-wrap items-center gap-1 ${className}`} role="group" aria-label="Play the demo in another language">
+      <span className="mr-1.5 text-caption text-mute lg:mr-1" aria-hidden>Watch it in</span>
       {DEMO_LANGS.map((l) => (
         <button
           key={l}
@@ -19,7 +20,7 @@ export default function DemoLangChips({ lang, onChoose, className = '' }: Props)
           lang={l}
           aria-pressed={l === lang}
           onClick={() => onChoose(l)}
-          className={`press min-h-10 rounded-full px-3 text-[13.5px] font-medium ${
+          className={`press min-h-10 rounded-full px-3 text-[13.5px] font-medium lg:px-2 lg:text-[13px] ${
             l === lang ? 'bg-ink text-paper' : 'border border-line bg-surface text-ink-2 hover:border-ink'
           }`}
         >

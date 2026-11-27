@@ -3,7 +3,7 @@
 // are heard. Space/Enter work like a press for keyboard users.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { tr } from '../../i18n'
-import { speechSupported } from '../../voice/speech'
+import { isAppleMobile, speechSupported } from '../../voice/speech'
 import { useLevelMeter } from '../../voice/useLevelMeter'
 import { useRecognizer } from '../../voice/useRecognizer'
 import Orb from '../motion/Orb'
@@ -56,7 +56,7 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
     if (!isDown) release()
   }
 
-  const problem = !supported ? 'no_speech_browser' : rec.error === 'not-allowed' || rec.error === 'audio-capture' ? 'mic_blocked' : null
+  const problem = !supported ? (isAppleMobile() ? 'no_speech_ios' : 'no_speech_browser') : rec.error === 'not-allowed' || rec.error === 'audio-capture' ? 'mic_blocked' : null
 
   return (
     <div className="flex flex-col items-center">

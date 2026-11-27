@@ -14,7 +14,7 @@ from sqlmodel import Session
 from . import demo, human
 from .config import static_dir
 from .db import get_engine, init_db
-from .routes import anm, ask, beneficiaries, health, incentive, parse, profile, today, visits, voice
+from .routes import anm, ask, beneficiaries, demo_parse, health, incentive, parse, profile, today, visits, voice
 from .routes import human as human_routes
 from .seed import seed_if_empty
 
@@ -32,7 +32,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Bol-Register", version="0.1.0", lifespan=lifespan)
     for r in (
         health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router,
-        ask.router, anm.router, voice.router, human_routes.router, incentive.router,
+        ask.router, anm.router, voice.router, human_routes.router, incentive.router, demo_parse.router,
     ):
         app.include_router(r)
     _guard_writes(app)
@@ -42,6 +42,10 @@ def create_app() -> FastAPI:
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# Writes that are open without the human check: the check itself, and the landing
+# page's rules-only demo parse (writes nothing, rate limited; routes/demo_parse.py).
+OPEN_PREFIX = "/api/human/"
+OPEN_PATHS = {"/api/demo/parse"}
 
 
 def _guard_writes(app: FastAPI) -> None:
@@ -53,7 +57,8 @@ def _guard_writes(app: FastAPI) -> None:
         if (
             request.method not in SAFE_METHODS
             and path.startswith("/api/")
-            and not path.startswith("/api/human/")
+            and not path.startswith(OPEN_PREFIX)
+            and path not in OPEN_PATHS
             and human.enabled()
             and not human.cookie_valid(request.cookies.get(human.COOKIE))
         ):

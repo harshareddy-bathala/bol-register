@@ -12,7 +12,7 @@ import ForAnm from '../components/landing/ForAnm'
 import DemoLangChips from '../components/landing/DemoLangChips'
 import HeroDemo from '../components/landing/HeroDemo'
 import TrustRow from '../components/landing/TrustRow'
-import LangCycle from '../components/landing/LangCycle'
+import Tagline from '../components/landing/Tagline'
 import Languages from '../components/landing/Languages'
 import NavBar from '../components/landing/NavBar'
 import Privacy from '../components/landing/Privacy'
@@ -21,7 +21,7 @@ import SiteFooter from '../components/landing/SiteFooter'
 import Statement from '../components/landing/Statement'
 import Steps from '../components/landing/Steps'
 import Button from '../components/ui/Button'
-import { LANG_LABEL, visitorDemoLang, type DemoLang } from '../components/landing/demoScript'
+import { visitorDemoLang, type DemoLang } from '../components/landing/demoScript'
 import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { usePauseOffscreen } from '../lib/usePauseOffscreen'
@@ -31,15 +31,16 @@ export default function Landing() {
   const go = useMorphNavigate()
   const [checkFor, setCheckFor] = useState<string | null>(null)
   const [checkLang, setCheckLang] = useState('en')
-  // The hero starts in the visitor's language; "How it works" follows it (and her pick).
+  // The hero starts in the visitor's language. The rest of the page (steps, scenes,
+  // languages) follows that language and her picks, but not the hero's automatic cycle.
   const [heroLang, setHeroLang] = useState<DemoLang>(visitorDemoLang)
-  const [stepsLang, setStepsLang] = useState<DemoLang>(heroLang)
+  const [pageLang, setPageLang] = useState<DemoLang>(heroLang)
   const [picked, setPicked] = useState(false)
   const [restart, setRestart] = useState(0)
   const choose = (l: DemoLang) => {
     setPicked(true)
     setHeroLang(l)
-    setStepsLang(l)
+    setPageLang(l)
     setRestart((n) => n + 1)
   }
   usePauseOffscreen()
@@ -73,12 +74,10 @@ export default function Landing() {
 
       <main>
         {/* Hero */}
-        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
+        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
           <Rise targets="children" className="min-w-0">
-            <p className="text-small text-ink-2">
-              <LangCycle name={LANG_LABEL[heroLang]} />
-            </p>
-            <h1 className="font-display mt-4 text-hero tracking-[-0.02em]">Speak the visit. The register writes itself.</h1>
+            <h1 className="font-display text-hero tracking-[-0.02em]">Speak the visit. The register writes itself.</h1>
+            <Tagline lang={heroLang} />
             <p className="mt-6 max-w-xl text-lead text-ink-2">
               A voice register for India’s ASHA health workers.
               <span className="max-sm:hidden"> She speaks the home visit in her own language. It is saved only when she says yes.</span>
@@ -102,15 +101,14 @@ export default function Landing() {
             picked={picked}
             restart={restart}
             onChoose={choose}
-            note="Works with no API keys. Best in Chrome or Edge; sample visits work everywhere."
           />
         </section>
 
         <Statement />
-        <Steps lang={stepsLang} />
-        <Scenes />
+        <Steps lang={pageLang} />
+        <Scenes lang={pageLang} />
         <ForAnm onOpen={() => enter('/anm')} />
-        <Languages />
+        <Languages lang={pageLang} onChoose={choose} />
         <Privacy />
         <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
       </main>

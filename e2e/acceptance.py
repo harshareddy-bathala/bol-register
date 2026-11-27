@@ -41,7 +41,8 @@ def next_20th(today):
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width": 360, "height": 780})
+        # A Telugu phone: "skip" keeps the sample ASHA in the language the visitor reads.
+        page = browser.new_page(viewport={"width": 360, "height": 780}, locale="te-IN")
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()  # the app's "today" is IST

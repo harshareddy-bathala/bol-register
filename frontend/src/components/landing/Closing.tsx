@@ -3,7 +3,7 @@ import { ArrowIcon } from '../icons'
 import Orb from '../motion/Orb'
 import Button from '../ui/Button'
 
-const PATH = ['Open the app', 'Tap a sample', 'Say yes']
+const PATH = ['Tap “Try a visit”', 'Tap a sample', 'Say yes']
 
 export default function Closing({ onApp, onAnm }: { onApp: () => void; onAnm: () => void }) {
   return (

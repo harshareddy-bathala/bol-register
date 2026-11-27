@@ -6,7 +6,7 @@ import { useLocation } from 'react-router'
 import { useT } from '../i18n'
 import MorphLink from '../lib/MorphLink'
 import { BackIcon, PersonIcon } from './icons'
-import ProfileSheet from './ProfileSheet'
+import MeSheet from './MeSheet'
 import StatusChip from './StatusChip'
 
 interface Props {
@@ -71,7 +71,7 @@ export default function Header({ subtitle, back, right }: Props) {
         </div>
       </div>
     </header>
-    <ProfileSheet open={me} onClose={() => setMe(false)} />
+    <MeSheet open={me} onClose={() => setMe(false)} />
     </>
   )
 }

@@ -152,3 +152,36 @@ def test_kannada_sentence_for_hindi_only_asha():
     r = p("ಪದ್ಮಳಿಗೆ ಆರು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಹತ್ತು ಬೈ ಎಪ್ಪತ್ತು", "hi", ["hi"])
     assert r.fields["person"]["value"]["beneficiary_id"] == ID["padma"]
     assert val(r, "bp") == {"sys": 110, "dia": 70} and val(r, "pregnancy_month") == 6
+
+
+# ---- Spoken names lose their case ending (display and new-person read-back) --------
+
+@pytest.mark.parametrize("word,name", [
+    ("சுஜாதாவுக்கு", "சுஜாதா"), ("கீதாவுக்கு", "கீதா"), ("லட்சுமிக்கு", "லட்சுமி"), ("பத்மாவுக்கு", "பத்மா"),
+    ("ரேகாவுக்கு", "ரேகா"), ("தேவியுக்கு", "தேவி"), ("ரமேஷுக்கு", "ரமேஷ்"), ("சுஜாதாவின்", "சுஜாதா"),
+    ("ராஜுவின்", "ராஜு"), ("ரமேஷின்", "ரமேஷ்"), ("லட்சுமியை", "லட்சுமி"), ("சுஜாதாவை", "சுஜாதா"),
+    ("సుజాతకి", "సుజాత"), ("లక్ష్మికి", "లక్ష్మి"), ("సుజాత గారికి", "సుజాత"),
+    ("ಪದ್ಮಳಿಗೆ", "ಪದ್ಮ"), ("ಲಕ್ಷ್ಮಿಗೆ", "ಲಕ್ಷ್ಮಿ"), ("ರಮೇಶನಿಗೆ", "ರಮೇಶ್"),
+    ("സുജാതയ്ക്ക്", "സുജാത"), ("ലക്ഷ്മിക്ക്", "ലക്ഷ്മി"), ("രമേഷിന്", "രമേഷ്"),
+    ("Sujata", "Sujata"),
+])
+def test_clean_spoken_name(word, name):
+    from app.parser.names import clean_spoken_name
+    toks = tokenize(prepare(word), word)
+    assert clean_spoken_name(toks[0]) == name.split()[0]
+
+
+@pytest.mark.parametrize("text,name", [
+    ("சுஜாதாவுக்கு ஆறு மாதம்", "சுஜாதா"), ("கீதாவுக்கு ஏழு மாதம்", "கீதா"), ("ரேவதிக்கு ஐந்து மாதம்", "ரேவதி"),
+])
+def test_tamil_new_person_prompt_has_clean_name(text, name):
+    r = p(text, "ta", ["ta"])
+    assert codes(r)[0] == "unknown_person"
+    assert r.prompt == f"{name} புதியவரா?"
+    assert r.fields["person"]["value"]["name_native"] == name
+    assert r.person_readback.startswith(name + ".")
+
+
+@pytest.mark.parametrize("text,who", [("பத்மாவுக்கு ஆறு மாதம்", "padma"), ("ரேகாவுக்கு ஐந்து மாதம்", "rekha")])
+def test_tamil_dative_still_matches_known_people(text, who):
+    assert p(text, "ta", ["ta"]).fields["person"]["value"]["beneficiary_id"] == ID[who]

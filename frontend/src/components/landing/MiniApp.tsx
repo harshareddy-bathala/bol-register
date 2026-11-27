@@ -3,11 +3,12 @@
 // words write in, the confirm sheet rises with the read-back, "yes" saves, and
 // Lakshmi's card turns red at the top of the list. All UI text is the app's own
 // i18n, so switching language switches the whole screen.
-import { memo, useEffect, useState, type ReactNode } from 'react'
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { tr } from '../../i18n'
 import { plain } from '../format'
-import { AlertIcon, CalendarIcon, CheckIcon, ChevronIcon, HeartIcon, KindIcon, MicIcon, PersonIcon, PillIcon, PregnantIcon } from '../icons'
+import { AlertIcon, CheckIcon, ChevronIcon, KindIcon, MicIcon } from '../icons'
 import Orb, { type OrbState } from '../motion/Orb'
+import { demoView, type CardView } from './cardView'
 import { demoFor, NAMES, type DemoLang } from './demoScript'
 
 export type Stage = 'idle' | 'listen' | 'think' | 'card' | 'answer' | 'saved'
@@ -19,6 +20,12 @@ interface Props {
   crop?: boolean
   /** Animate the mic level (the hero only; still elsewhere, to spare slow phones). */
   live?: boolean
+  /** The sheet's content: a real result ("say it yourself"); default the golden visit. */
+  view?: CardView
+  /** What the visitor is saying, instead of the scripted words. */
+  heardText?: string
+  /** Changes with each real result, so its rows reveal one after another again. */
+  revealKey?: number
 }
 
 /** A believable mic level, owned here so only the orb re-renders as it moves. */
@@ -34,10 +41,11 @@ function DemoOrb({ state, size, tone, icon, live }: { state: OrbState; size: num
 
 export default memo(MiniApp)
 
-function MiniApp({ lang, stage, words, crop, live }: Props) {
+function MiniApp({ lang, stage, words, crop, live, view: given, heardText, revealKey }: Props) {
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
   const demo = demoFor(lang)
-  const heard = demo.words.slice(0, words ?? demo.words.length).join(' ')
+  const heard = heardText ?? demo.words.slice(0, words ?? demo.words.length).join(' ')
+  const view = given ?? demoView(lang)
   const sheet = stage === 'card' || stage === 'answer'
   const saved = stage === 'saved'
   const orb: OrbState = stage === 'listen' || stage === 'answer' ? 'listening' : stage === 'think' ? 'thinking' : stage === 'card' ? 'speaking' : 'rest'
@@ -88,26 +96,24 @@ function MiniApp({ lang, stage, words, crop, live }: Props) {
 
       {/* Confirm sheet */}
       <div
-        className={`absolute inset-x-0 bottom-0 top-[16%] z-10 flex flex-col overflow-hidden rounded-t-[24px] border border-risk-line bg-surface transition-transform duration-700 ease-[cubic-bezier(0.2,0,0,1)] ${
+        className={`absolute inset-x-0 bottom-0 top-[16%] z-10 flex flex-col overflow-hidden rounded-t-[24px] border bg-surface ${view.risk ? 'border-risk-line' : 'border-line'} transition-transform duration-700 ease-[cubic-bezier(0.2,0,0,1)] ${
           sheet ? 'translate-y-0' : 'translate-y-[105%]'
         }`}
         aria-hidden={!sheet}
       >
-        <div className="flex items-center gap-1.5 bg-risk-fill px-3.5 py-2 text-[11px] font-semibold text-on-risk">
-          <AlertIcon className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{demo.risk}</span>
-        </div>
+        {view.risk && (
+          <div className="flex items-center gap-1.5 bg-risk-fill px-3.5 py-2 text-[11px] font-semibold text-on-risk">
+            <AlertIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{view.risk}</span>
+          </div>
+        )}
         <div className="flex gap-2.5 px-3.5 pt-3">
-          <DemoOrb state={stage === 'card' ? 'speaking' : 'listening'} size={30} tone="risk" icon={null} live={live} />
-          <p className="line-clamp-4 text-[11.5px] leading-snug text-ink">{demo.readback}</p>
+          <DemoOrb state={stage === 'card' ? 'speaking' : 'listening'} size={30} tone={view.risk ? 'risk' : undefined} icon={null} live={live} />
+          <p className="line-clamp-4 text-[11.5px] leading-snug text-ink" data-testid={given ? 'mini-readback' : undefined}>{view.readback}</p>
         </div>
-        <ul className="mt-2 divide-y divide-line px-3.5">
-          <Row icon={<PersonIcon className="h-3 w-3" />} label={t('field.person')} value={`${NAMES.lakshmi[lang]} · ${t('relation.wife_of', { name: NAMES.ramesh[lang] })}`} />
-          <Row icon={<PregnantIcon className="h-3 w-3" />} label={t('field.pregnancy_month')} value={t('months_n', { n: 8 })} />
-          <Row icon={<HeartIcon className="h-3 w-3" />} label={t('field.bp')} value="130/90" risk />
-          <Row icon={<PillIcon className="h-3 w-3" />} label={t('field.medicines')} value={`${t('meds.IFA')} — ${t('given')}`} />
-          <Row icon={<CalendarIcon className="h-3 w-3" />} label={t('field.next_visit_date')} value={demo.nextDate} />
-        </ul>
+        <Rows key={given ? `r${revealKey ?? 0}` : 'demo'} stagger={!!given}>
+          {view.rows.map((r) => <Row key={r.key} icon={r.icon} label={r.label} value={r.value} risk={r.risk} />)}
+        </Rows>
         <div className="mt-auto flex gap-2 p-3">
           <span
             className={`flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-ink text-[12.5px] font-semibold text-paper transition-transform duration-300 ${
@@ -144,6 +150,21 @@ function MiniCard({ lang, name, husband, risk }: { lang: DemoLang; name: string;
       <ChevronIcon className="h-3.5 w-3.5 shrink-0 text-mute" />
     </li>
   )
+}
+
+/** The sheet's rows. For a real result they arrive one by one (~80 ms apart):
+ *  "it understood" each field. Transform and opacity only; none under reduced motion. */
+function Rows({ stagger, children }: { stagger: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    if (!stagger || !ref.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    ;[...ref.current.children].forEach((el, i) =>
+      el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 280, delay: 250 + i * 80, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards',
+      }),
+    )
+  }, [stagger])
+  return <ul ref={ref} className="mt-2 divide-y divide-line px-3.5">{children}</ul>
 }
 
 function Row({ icon, label, value, risk }: { icon: ReactNode; label: string; value: string; risk?: boolean }) {

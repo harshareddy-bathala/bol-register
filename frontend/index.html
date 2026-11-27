@@ -18,9 +18,21 @@
     </script>
     <meta name="description" content="Bol-Register: ASHA workers speak a home visit in their own language and it becomes a register entry, read back before saving." />
     <title>Bol-Register — speak the visit</title>
+    <!-- First paint on a slow network: a breathing orb and the name, before any JS or font
+         arrives. React replaces it on mount. Only transform/opacity animate. -->
+    <style>
+      .splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#fafafa;color:#0a0a0a}
+      :root[data-theme=dark] .splash{background:#0b0b0b;color:#f2f2f2}
+      .splash-orb{position:relative;width:72px;height:72px}
+      .splash-orb i{position:absolute;inset:0;border-radius:50%;background:currentColor}
+      .splash-orb i+i{inset:-14px;opacity:.12;animation:splash-breathe 2.8s ease-in-out infinite}
+      .splash-name{font:400 28px/1 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+      @keyframes splash-breathe{0%,100%{transform:scale(.86);opacity:.08}50%{transform:scale(1);opacity:.18}}
+      @media (prefers-reduced-motion:reduce){.splash-orb i+i{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="splash" role="status" aria-label="Bol-Register"><div class="splash-orb" aria-hidden="true"><i></i><i></i></div><span class="splash-name" aria-hidden="true">Bol-Register</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

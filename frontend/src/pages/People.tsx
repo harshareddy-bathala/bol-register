@@ -106,6 +106,8 @@ export default function People() {
               <button type="button" onClick={reload} className="press mt-3 min-h-11 rounded-full bg-ink px-5 font-medium text-paper">{t('retry')}</button>
             </div>
           )}
+          {/* Always in the page, so a screen reader hears "no one found" as the search narrows to nothing. */}
+          <p className="sr-only" aria-live="polite" data-testid="people-live">{data && groups.length === 0 ? t('people_empty') : ''}</p>
           {data && groups.length === 0 && <EmptyState title={t('people_empty')} />}
           {groups.map(([village, list]) => (
             <section key={village} className="mb-7" aria-label={village}>

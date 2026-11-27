@@ -2,7 +2,7 @@
 // The name morphs in from the card she tapped (View Transitions).
 import { Rise } from 'cube-motion/react'
 import { useParams } from 'react-router'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import type { VisitRecord } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import AppNav from '../components/AppNav'
@@ -13,6 +13,8 @@ import BpTrend from '../components/person/BpTrend'
 import PregnancyBar from '../components/person/PregnancyBar'
 import { AlertIcon, CalendarIcon } from '../components/icons'
 import Tag from '../components/Tag'
+import EmptyState from '../components/ui/EmptyState'
+import MorphLink from '../lib/MorphLink'
 import { useT } from '../i18n'
 
 function visitLines(v: VisitRecord, lang: string) {
@@ -33,14 +35,33 @@ function visitLines(v: VisitRecord, lang: string) {
 export default function Person() {
   const { id } = useParams()
   const { t, lang } = useT()
-  const { data, error } = useFetch(() => api.person(Number(id)))
+  // "/app/person/abc" never reaches the server; a 404 (or 422) is "not found", not a network error.
+  const { data, error } = useFetch(() =>
+    /^\d+$/.test(id ?? '') ? api.person(Number(id)) : Promise.reject(new ApiError(404, 'not_found')),
+  )
+  const notFound = error instanceof ApiError && (error.status === 404 || error.status === 422)
   const b = data?.beneficiary
 
   return (
     <div className="min-h-dvh bg-paper pb-40 lg:pb-10" lang={lang}>
       <Header back={{ to: '/app', label: t('back') }} />
       <main className="mx-auto max-w-md px-4 pt-6 lg:grid lg:max-w-6xl lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-12 lg:px-8">
-        {error && <p className="mt-4 text-risk">{t('error_api')}</p>}
+        {notFound && (
+          <div className="lg:col-span-2" data-testid="person-not-found">
+            <h1 className="sr-only">{t('person_not_found')}</h1>
+            <EmptyState
+              figure="basket"
+              title={t('person_not_found')}
+              text={t('person_not_found_hint')}
+              action={
+                <MorphLink to="/app/people" className="press inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-medium text-paper">
+                  {t('see_people')}
+                </MorphLink>
+              }
+            />
+          </div>
+        )}
+        {error && !notFound && <p className="mt-4 text-risk">{t('error_api')}</p>}
         {b && data && (
           <>
             <section className="lg:sticky lg:top-24 lg:self-start">
