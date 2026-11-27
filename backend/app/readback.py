@@ -10,6 +10,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+from .parser.translit import to_script
+
 TEMPLATE_DIR = Path(__file__).parent / "templates" / "readback"
 
 
@@ -36,10 +38,15 @@ def lang_of(language: str | None) -> str:
 
 
 def in_script(native: str | None, latin: str | None, lang: str) -> str:
-    """Pick the spelling a TTS voice for `lang` can read."""
+    """Pick the spelling a TTS voice for `lang` can read: the stored name if it is
+    in her script, else the name moved into her script, else the Latin spelling."""
     lo_hi = _SCRIPT.get(lang)
     if native and lo_hi and any(lo_hi[0] <= c <= lo_hi[1] for c in native):
         return native
+    if native and lo_hi:
+        moved = to_script(native, lang)
+        if moved:
+            return moved
     return latin or native or ""
 
 

@@ -76,3 +76,39 @@ def to_latin_raw(text: str) -> str:
     if code == "hi" and out.endswith("a") and re.search(r"[क-हक़-य़]$", text):
         out = out[:-1]  # Hindi drops the final schwa: रमेश = Ramesh
     return out
+
+
+# Script-to-script, for read-backs: a name stored in Telugu is said in Devanagari
+# to a Hindi-speaking ASHA (and so on). Tamil is never a source: its script has no
+# aspirated or voiced letters, so the guess would be worse than the Latin spelling.
+_TARGET = {"te": sanscript.TELUGU, "hi": sanscript.DEVANAGARI, "kn": sanscript.KANNADA,
+           "ml": sanscript.MALAYALAM, "ta": sanscript.TAMIL}
+_VIRAMA = {"te": "్", "hi": "्", "kn": "್", "ml": "്", "ta": "்"}
+
+
+def _ends_bare_consonant(text: str, code: str) -> bool:
+    """True if the last letter is a consonant with its inherent vowel (no sign, no virama)."""
+    if not text:
+        return False
+    lo, hi, _ = SCRIPTS[code]
+    c = ord(text[-1])
+    # Consonants sit in the same relative block in every Brahmic script: +0x15 .. +0x39.
+    return lo + 0x15 <= c <= lo + 0x39
+
+
+def to_script(text: str, lang: str) -> str | None:
+    """Spell an Indic name in `lang`'s script, or None if we should not try."""
+    src = script_of(text)
+    if src is None or src == "ta" or lang not in _TARGET:
+        return None
+    if src == lang:
+        return text
+    word = text.translate(_CHILLU) if src == "ml" else text
+    out = transliterate(word, SCRIPTS[src][2], _TARGET[lang])
+    if lang == "hi":
+        out = out.removesuffix("्")  # రమేష్ -> रमेष, not रमेष्
+        if src != "hi" and _ends_bare_consonant(text, src):
+            out += "ा"  # రేణుక (Renuka) -> रेणुका: Hindi would drop the final a
+    elif src == "hi" and _ends_bare_consonant(text, "hi"):
+        out += _VIRAMA[lang]  # राजेश (Rajesh) -> రాజేశ్, not రాజేశ (Rajesha)
+    return out

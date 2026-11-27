@@ -550,3 +550,25 @@ def test_person_answer_with_nothing_usable():
 def test_person_answer_hindi_unknown():
     r = p("गीता", "hi", expect="person", fields={})
     assert r.intent == "person" and codes(r) == ["unknown_person"]
+
+
+# ---- Names said in her script (read-backs) ----------------------------------
+
+@pytest.mark.parametrize("native,lang,expected", [
+    ("లక్ష్మి", "te", "లక్ష్మి"),      # already in her script
+    ("రమేష్", "hi", "रमेष"),          # no trailing halant
+    ("రేణుక", "hi", "रेणुका"),         # final a kept for Hindi
+    ("रेखा", "te", "రేఖా"),
+    ("राजेश", "te", "రాజేశ్"),         # Hindi drops the final a; Telugu needs the virama
+    ("लक्ष्मी", "kn", "ಲಕ್ಷ್ಮೀ"),
+    ("லக்ஷ்மி", "te", "Lakshmi"),      # Tamil is never a source: use the Latin spelling
+    ("లక్ష్మి", "en", "Lakshmi"),
+])
+def test_name_in_her_script(native, lang, expected):
+    from app.readback import in_script
+    assert in_script(native, "Lakshmi", lang) == expected
+
+
+def test_hindi_readback_says_name_in_devanagari(client):
+    r = client.post("/api/parse", json={"transcript": GOLDEN_TE, "language": "hi", "languages": ["hi", "te"]}).json()
+    assert "Lakshmi" not in (r["prompt"] or "") + r["readback"]
