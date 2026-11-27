@@ -10,6 +10,25 @@ Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, H
 
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 
+## For judges: what was promised in Round 1, and where it is
+
+| Round 1 promise | Where to see it |
+|---|---|
+| One big button; speak the visit in Telugu + English | Hold the orb on Today, or **Try a sample** → golden Telugu sentence |
+| Read back in her language; saved only on "అవును" | The confirm sheet; nothing is saved without yes |
+| Correct one field by voice ("కాదు, BP నూట నలభై") | Say or type it on the card: only BP changes |
+| High risk (BP ≥ 140/90 or a danger sign) → "tell the ANM today" | Red card + spoken warning; the mother tops the ANM high-risk list |
+| "రేపు ఎవరి ఇంటికి వెళ్లాలి?" | The question chip on Today, or the Ask tab |
+| **Say it once, fill many registers** | After saving: "Said once — filled in 6 registers". ANM → Visits → register tabs (ANC, medicines, PNC & newborn, immunisation) |
+| **Monthly incentive claim fills itself** | Ask "ఈ నెల నా incentive ఎంత?" (chip on Today), the Me tab, ANM → ASHAs (claim + CSV). Confirmed visits only; **sample rates** |
+| Names matched by sound; **personal dictionary** | Laxmi = Lakshmi = లక్ష్మి. A name it didn't know, once she says who she meant, is understood next time (Me → "Names I learned") |
+| Noise / low confidence → "మళ్ళీ చెప్పండి", save nothing | The garbled sample; low browser STT confidence does the same |
+| **Works offline**, syncs later | Installable app (manifest + service worker): opens with no signal, shows the last due list, and queued visits are sent when signal returns |
+| ANM dashboard: table, high-risk list, printable register, Excel export | `/anm` |
+| Starts with no keys | `docker compose up --build`; Sarvam is optional and falls back automatically |
+
+The live demo's sample data follows the calendar (`DEMO_ROLLING`), so there are always houses due today and tomorrow, whatever day you open it.
+
 ## Quick start (no keys needed)
 
 ```bash
@@ -64,11 +83,13 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
     - counts and a 14-day visits chart (high risk in red), and why mothers are high risk
     - the high-risk list, including the visit you just saved
     - a due board (overdue / today / tomorrow)
-    - the visits table (sort by any column, search, date presets, high risk only, **Export CSV**)
-    - villages and ASHAs
+    - the visits table (sort by any column, search, date presets, high risk only, **Export for Excel (CSV)**), with **register tabs**: the same visits as the ANC register, medicines, PNC & newborn and immunisation registers
+    - villages and ASHAs, with each ASHA's **incentive claim** this month (and its CSV)
 
     Click any name for a **quick look** (risk, BP trend, visits) and the printable register page. **Reset demo data** (sidebar, or the top bar on a phone) restores the sample data.
-11. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later.
+11. Ask **"ఈ నెల నా incentive ఎంత?"** (the ₹ chip on Today, or say it): her claim for this month, built from confirmed visits only, with unconfirmed visits shown as pending. Rates are **sample rates** in `backend/app/templates/incentive.json`; real ASHA incentive rates are set by NHM and each state.
+12. Teach it a name: type *"సుమలతకి ఆరు నెలలు, బీపీ నూట పది బై డెబ్బై"*, tap **✖ కాదు, వేరే పేరు**, say *"పద్మ"*, and save. The saved sheet says what it learned; say the same sentence again and it goes straight to Padma. **Me → Names I learned** lists it.
+13. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later. The app is installable (Chrome → "Add to home screen"), and once opened it loads with no network at all, showing the last due list.
 
 No microphone? Use the samples, or **Type instead (testing)**, which also works for answers on the card. Typed text in another of her scripts (e.g. Devanagari) runs that visit in that language.
 
@@ -99,12 +120,14 @@ How the keyed mode works:
    ├─ MediaRecorder → /api/stt          (with a key: Sarvam Saaras v4, code-mix)
    ├─ /api/tts → audio, else speechSynthesis, else large text + tone
    ├─ voice state machine: idle → listening → processing → confirming → awaiting_answer → saved
-   └─ offline queue (localStorage), retried when the network is back
+   ├─ offline queue (localStorage), retried when the network is back
+   └─ service worker: app shell cached, opens offline (the API is never cached)
           │  JSON over /api/*
  FastAPI (one container, port 8000)
    ├─ /api/parse ─ VisitExtractor: rule-based parser (numbers, dates, names, intents; JSON lexicons)
    │                └─ with a key: Sarvam LLM fills gaps, kept only if grounded in the transcript
-   ├─ /api/visits, /api/beneficiaries, /api/today, /api/ask, /api/profile
+   ├─ /api/visits (returns the registers filled), /api/beneficiaries, /api/today, /api/ask, /api/profile
+   ├─ /api/incentive (+ CSV): her monthly claim from confirmed visits · /api/dictionary: names she taught it
    ├─ /api/anm/visits · /api/anm/high-risk · /api/anm/export.csv · /api/demo/reset
    ├─ /api/human/challenge · /api/human/verify · /api/human/status; writes need the cookie
    ├─ read-back templates per language · risk rules
@@ -153,6 +176,8 @@ More end-to-end checks:
 `uv run --with playwright --with altcha python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
 `uv run --with playwright --with altcha python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save) and
 `uv run --with playwright --with altcha python e2e/m4.py /tmp/shots` (questions, correction to 140/90 → red on `/anm`, filters, CSV, print page as PDF, demo reset).
+`uv run --with playwright --with altcha python e2e/claim.py /tmp/shots` (saved sheet lists the registers filled, the incentive claim by voice, Me sheet, ANM claim and register tabs),
+`… e2e/dictionary.py …` (a name taught once is understood next time), `… e2e/offline.py …` (manifest, service worker, offline reload shows the due list, a sample said offline waits and reopens).
 `uv run --with playwright --with altcha python e2e/m6.py /tmp/shots http://localhost:8000 axe.min.js` (onboarding, Tamil UI, and an axe-core WCAG 2 A/AA scan of every screen; get `axe.min.js` with `npm pack axe-core`).
 Keyed mode: `uv run --with playwright --with altcha python e2e/m5.py keyed /tmp/shots http://localhost:8000 speech.wav`. Chrome's fake microphone plays `speech.wav` (any spoken visit, 16–48 kHz WAV), so hold-to-talk → Sarvam STT → LLM → Bulbul runs with no person present. `… m5.py badkey …` against a server started with `SARVAM_API_KEY=invalid` checks every fallback.
 
@@ -198,6 +223,8 @@ Premium, minimal and monochrome: ink on paper with hairline rules. Light by defa
 
 - The ANM dashboard is in English only and shows every ASHA's visits (there is one seeded ASHA; no login or per-ASHA filter in the prototype).
 - A person stays flagged high risk until reviewed; there is no "reviewed" action yet.
+- Incentive amounts use **sample rates** (`backend/app/templates/incentive.json`). Real ASHA incentives are set by NHM and each state and must replace that file before any real use.
+- Demo dates roll forward each day (`DEMO_ROLLING=on`, so the sample due list never goes stale). A real deployment must set it to `off`.
 - Keyed mode needs the network for every visit; on a weak signal the built-in mode is faster.
 - The offline queue lives in the phone's localStorage (not IndexedDB). It holds what she said until the server has it, then deletes it.
 - Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.

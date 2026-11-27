@@ -26,6 +26,8 @@ Consequences for you:
 - NEVER commit secrets. Keys only come from environment variables. Provide `.env.example` with empty values.
 - In `docker-compose.yml`, pass optional keys as `environment:` entries with empty defaults, e.g. `SARVAM_API_KEY: ${SARVAM_API_KEY:-}`. Do NOT use a required `env_file`, because a missing `.env` would break startup.
 - The no-key mode is the default experience and must be genuinely good, not a stub.
+- (Added 27 Nov per chat) `DEMO_ROLLING` (default `on`) moves sample dates forward each IST day so today/tomorrow always have houses due; `DEMO_DAILY_RESET` (default `off`) reseeds daily instead. A real deployment sets both off. The live Fly demo uses rolling only, so judges' visits are kept.
+- (Added 27 Nov per chat) The app is an installable PWA (`public/manifest.json`, `public/sw.js`): the shell opens offline; the API is never cached. No PIN lock (decided 27 Nov: not needed).
 - (Added 27 Nov per chat) The human check in front of the app is self-hosted ALTCHA proof-of-work, so it needs no keys either. `HUMAN_CHECK` (default `on`, `off` disables) and optional `HUMAN_CHECK_SECRET` go in compose with empty-safe defaults.
 
 ## 3. Two modes: no keys (default) and with keys
@@ -102,6 +104,7 @@ PROGRESS.md
 - `visit`: id, beneficiary_id, visit_date, visit_type (`anc`, `pnc`, `newborn`, `immunisation`, `general`), language, transcript, stt_provider, extractor, pregnancy_month, bp_sys, bp_dia, weight_kg, medicines (json list of `{name, quantity, given}`), danger_signs (json list), next_visit_date, notes, high_risk, risk_reasons (json), confirmed (bool), confirmed_at, created_at.
 - `due_item`: id, beneficiary_id, due_date, kind, source (`spoken` | `seed`), done.
 - `correction_log`: id, visit_id, field, old_value, new_value, created_at.
+- (Added 27 Nov per chat) `name_alias`: id, beneficiary_id, heard, heard_key, created_at (her personal dictionary: a name heard wrongly, then corrected, matches next time). `demo_meta`: id, anchor (the IST day the sample data is anchored to; see `app/demo.py`).
 
 Every extracted field carries `value`, `source_text` (the exact words it came from) and `confidence` in the API response. A field with no source words stays null. Never invent values.
 
@@ -216,6 +219,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 - `GET /api/anm/visits`, `GET /api/anm/high-risk`, `GET /api/anm/export.csv`
 - (Added 27 Nov per chat) `GET /api/anm/summary` → `{date, totals, per_day (14 days: visits, high_risk), risk_reasons, due {overdue, today, tomorrow}, villages, ashas}` for the dashboard overview.
 - `POST /api/demo/reset` → wipe and reseed (button in the ANM dashboard footer)
+- (Added 27 Nov per chat, Round 1 promises) `GET /api/incentive?month=YYYY-MM` (+ `/api/incentive/export.csv`) → her monthly claim from confirmed visits, sample rates in `app/templates/incentive.json`; asked by voice (intent `ask_incentive`). `POST /api/visits` also returns `registers_updated` and `learned`; it accepts `heard_name`. `GET /api/dictionary` → names she taught the app.
 - (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` returns 403 `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.
 
 ## 13. Seed data (fake only, never real people)

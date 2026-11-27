@@ -414,6 +414,20 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - **Live:** deployed, acceptance **8/8** against https://bol-register.fly.dev, then the demo was reset to the fresh seed.
   - README updated: onboarding, theme, People, Ask by voice, the new ANM dashboard, the folder guide, design notes.
 
+## Done (27 Nov 2026, late): Round 1 promises and the stale-demo fix
+
+A review against the Round 1 Idea/Prompt/Impact texts found four promises missing and one live-demo risk. Fixed:
+- **Rolling demo dates** (`app/demo.py`, `DEMO_ROLLING` default on): on the first API request of a new IST day every sample date moves forward, so today/tomorrow always have houses due (before this, the live demo seeded on 27 Nov would show everyone overdue a few days later). Old databases without the anchor row use the profile's creation day. `DEMO_DAILY_RESET` exists but is off everywhere (decided: the live demo keeps judges' visits).
+- **Monthly incentive claim** (`app/incentive.py`, `templates/incentive.json` = sample rates, clearly labelled): `GET /api/incentive` (+ CSV), confirmed visits only, pending ones listed. Voice intent `ask_incentive` in six languages ("ఈ నెల నా incentive ఎంత?"). Shown in Ask answers, the Me sheet, a ₹ chip on Today, and on the ANM ASHAs table.
+- **Said once → filled N registers**: `POST /api/visits` returns `registers_updated`; the saved sheet lists them. ANM visits have register tabs (ANC, medicines, PNC & newborn, immunisation). Export button says "Export for Excel (CSV)".
+- **Personal dictionary** (`app/dictionary.py`, `name_alias`): an unknown spoken name that she then resolves to a known person is learned; matching scores aliases. "Learned: …" on the saved sheet, "Names I learned" in the Me sheet, `GET /api/dictionary`.
+- **Installable, opens offline**: manifest + icons + `public/sw.js` (shell and hashed assets cached; API never cached). Today/profile/people keep a phone copy shown when there is no signal.
+- **Low STT confidence**: below 0.5 with ≤ 1 field understood → "సరిగ్గా వినపడలేదు, మళ్ళీ చెప్పండి", nothing built or saved. Not verifiable headless (no speech recognition there).
+- **Names in her script**: read-backs move a stored Indic name into her script (రేణుక → रेणुका), instead of Latin.
+- ANM villages/ASHAs tables scroll inside their card on a phone (390 px had page-wide sideways scroll).
+- PIN lock: started, then dropped per chat ("PIN isn't needed").
+- Tests: **310 pytest passing**. e2e on a local no-key server with the human check on: acceptance 8/8, flow, m3, m4, m6, and new `claim.py`, `offline.py`, `dictionary.py`, all with no page errors.
+
 ## Next
 
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
@@ -426,6 +440,10 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
 - Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
 ## Known issues
+
+- Incentive rates are sample values; per-ASHA attribution of visits does not exist yet (one ASHA per demo).
+- The claim early in a month is small (rolling dates spread the sample visits over the last 70 days).
+- Offline: lazy screens (Ask, People, Person) open offline only after they were visited once online (their chunks are cached on first use).
 
 - Keyed e2e: the first run right after a rebuild can be slow (cold Bulbul cache), so `e2e/m4.py` waits up to 30 s for the card to close after a high-risk save.
 - Not verified with a real microphone or phone in keyed mode either; the fake-mic run exercised the real MediaRecorder → Sarvam path.
