@@ -182,6 +182,8 @@ export interface BeneficiaryRecord {
   village: string
   age: number | null
   category: string
+  pregnancy_month_at_registration: number | null
+  registered_on: string
   high_risk: boolean
   risk_reasons: string[]
 }
@@ -190,4 +192,60 @@ export interface PersonDetail {
   beneficiary: BeneficiaryRecord
   visits: VisitRecord[]
   due_items: { id: number; due_date: string; kind: string; source: string }[]
+}
+
+// ---- Ask (POST /api/ask) ----
+
+export interface AskResult {
+  intent: 'ask_today' | 'ask_tomorrow' | 'unclear'
+  day: 'today' | 'tomorrow' | null
+  date: string | null
+  answer_text: string
+  items: DueItem[]
+}
+
+// ---- ANM dashboard (English; keep in sync with backend/app/routes/anm.py) ----
+
+export interface AnmVisit {
+  visit_id: number
+  visit_date: string
+  beneficiary_id: number
+  name_native: string
+  name_latin: string
+  relation: string
+  village: string
+  visit_type: string
+  pregnancy_month: number | null
+  bp_sys: number | null
+  bp_dia: number | null
+  weight_kg: number | null
+  medicines: Medicine[]
+  danger_signs: string[]
+  next_visit_date: string | null
+  high_risk: boolean
+  risk_reasons: string[]
+  confirmed: boolean
+  language: string
+  extractor: string
+  notes: string
+}
+
+export interface HighRiskRow {
+  beneficiary_id: number
+  name_native: string
+  name_latin: string
+  relation: string
+  village: string
+  category: string
+  risk_reasons: string[]
+  last_visit_date: string | null
+  last_bp: string | null
+  last_visit_high_risk: boolean
+  next_due: string | null
+}
+
+export interface AnmFilters {
+  high_risk?: boolean
+  from?: string
+  to?: string
 }

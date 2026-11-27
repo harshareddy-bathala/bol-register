@@ -1,7 +1,7 @@
 // Voice flow states and pure helpers (CLAUDE.md section 9).
 // idle → listening → processing → confirming → awaiting_answer → saved,
 // plus asking_field, choosing_person, retry, error.
-import type { Candidate, Issue, ParseResult, SaveVisitResult } from '../api/types'
+import type { AskResult, Candidate, Issue, ParseResult, SaveVisitResult } from '../api/types'
 
 export type Phase =
   | 'idle' | 'listening' | 'processing' | 'confirming' | 'awaiting_answer' | 'saved'
@@ -30,12 +30,13 @@ export interface FlowState {
   voiceLang: string | null // language she chose to speak in (null = her main language)
   personStep: PersonStep | null
   standalone: boolean // "కొత్త పేరు, సుజాత, ..." on its own: add the person, no visit
+  ask: AskResult | null // answer to "రేపు ఎవరి ఇంటికి వెళ్లాలి?" (shown as cards)
 }
 
 export const initialFlow = (lang: string): FlowState => ({
   phase: 'idle', lang, source: 'voice', transcript: '', draft: null, personId: null, expect: null,
   message: '', showText: false, noFields: 0, unclear: 0, saved: null, suggestLang: null, resume: null,
-  voiceLang: null, personStep: null, standalone: false,
+  voiceLang: null, personStep: null, standalone: false, ask: null,
 })
 
 /** Phases in which new speech is an answer to the open card, not a new visit. */

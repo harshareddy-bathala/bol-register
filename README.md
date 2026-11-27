@@ -41,7 +41,9 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 5. Say a correction such as *"కాదు, BP నూట నలభై"*: only BP changes. Then say "అవును" or tap ✔. It saves and appears on Today; tap it for her timeline.
 6. Try the **garbled** sample: "సరిగ్గా వినపడలేదు, మళ్ళీ చెప్పండి" and nothing is saved. Also try the Hindi, Tamil, English and romanized samples.
 7. Try the **new name** sample (సుజాత is not in the register): the app asks *"సుజాత కొత్త వాళ్ళా?"* (someone new?). Say "అవును", add *"రాజు భార్య"* if you like, say "అవును" again, and she is added and the visit continues. Saying *"కొత్త పేరు, గీత, రాజు భార్య"* adds a person without a visit. A visit with no name gets *"ఎవరి ఇంటికి వెళ్ళారు? పేరు చెప్పండి."*, which asks for the name only and keeps the rest.
-8. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later.
+8. Tap **❓ రేపు ఎవరి ఇంటికి వెళ్లాలి?** (or hold the mic and ask it): the app says *"రేపు 4 ఇళ్ళు: …"* and shows those houses as cards, high risk first. The answer comes only from the register. The **ప్రశ్నలు** (questions) screen keeps a chat-style list of what she asked.
+9. Open http://localhost:8000/anm (the ANM nurse's dashboard). It shows the high-risk list on top, including the visit you just saved, then the visits table with filters (high risk only, date range) and **Export CSV**. Click a name for a printable register page. **Reset demo data** in the footer restores the sample data.
+10. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later.
 
 No microphone? Use the samples, or **Type instead (testing)**, which also works for answers on the card.
 
@@ -94,7 +96,8 @@ docker-compose.yml         one service, port 8000, named volume, optional keys
 
 End-to-end (samples path, real Chrome) against a fresh `docker compose up`:
 `uv run --with playwright python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
-`uv run --with playwright python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save).
+`uv run --with playwright python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save) and
+`uv run --with playwright python e2e/m4.py /tmp/shots` (questions, correction to 140/90 → red on `/anm`, filters, CSV, print page as PDF, demo reset).
 
 ```bash
 # Backend tests (Python 3.12)
@@ -115,7 +118,9 @@ Browsers only allow the microphone on `https://` or `localhost`. To test on a ph
 
 ## Known limitations
 
-- The ANM dashboard and spoken questions ("రేపు ఎవరి ఇంటికి వెళ్లాలి?") are still being built (M4).
+- The ANM dashboard is in English only and shows every ASHA's visits (there is one seeded ASHA; no login or per-ASHA filter in the prototype).
+- A person stays flagged high risk until reviewed; there is no "reviewed" action yet.
+- Keyed Sarvam providers (better speech, voice and extraction) arrive in M5; the app runs fully without them.
 - The offline queue lives in the phone's localStorage (not IndexedDB). It holds what she said until the server has it, then deletes it.
 - Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.
 - Tamil/Kannada/Malayalam visits are understood and read back, but card labels are in English until the UI translations land.

@@ -1,9 +1,11 @@
 // Today screen: due list (high risk red on top, overdue amber), visits saved
 // today, the hold-to-talk button, samples and "type instead".
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import AskAnswer from '../components/AskAnswer'
 import ConfirmCard from '../components/ConfirmCard'
 import DueCard from '../components/DueCard'
 import { FlowNotice, FlowWarnings } from '../components/FlowBanner'
@@ -49,6 +51,24 @@ export default function Today({ profile }: { profile: Profile | null }) {
           {data && <span className="text-sm font-medium text-slate-600">{t('due_count', { n: data.items.length })}</span>}
         </div>
         {data && <p className="-mt-2 mb-3 text-sm text-slate-500">{formatDate(data.date, lang, true)}</p>}
+
+        {/* Quick questions (the same as asking with the mic) */}
+        <div className="mb-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => flow.submit(t('ask_tomorrow_q'), 'sample', lang)}
+            data-testid="ask-tomorrow"
+            className="min-h-12 rounded-full border-2 border-teal-600 bg-white px-4 text-sm font-semibold text-teal-800"
+          >
+            ❓ {t('ask_tomorrow_q')}
+          </button>
+          <Link to="/ask" className="inline-flex min-h-12 items-center rounded-full px-3 text-sm text-teal-800 underline">
+            {t('ask_title')}
+          </Link>
+        </div>
+
+        {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} />}
 
         {loading && !data && <p className="py-8 text-center text-slate-500">{t('loading')}</p>}
         {error && (

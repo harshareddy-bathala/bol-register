@@ -61,5 +61,16 @@
  ],
  "date": "{d} {m}",
  "sep": ", ",
- "person_added": "New person added."
+ "person_added": "New person added.",
+ "ask": {
+  "today": "Today, {count}: {names}.",
+  "tomorrow": "Tomorrow, {count}: {names}.",
+  "none_today": "No houses are due today.",
+  "none_tomorrow": "No houses are due tomorrow.",
+  "count_one": "one house",
+  "count_many": "{n} houses",
+  "more": "and {n} more",
+  "risk": "high risk",
+  "help": "Ask: whose houses tomorrow?"
+ }
 }

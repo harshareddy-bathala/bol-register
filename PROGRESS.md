@@ -10,8 +10,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | M1 | Parser + `/api/parse` + readback + risk, 50+ tests | 7 | **Done** (27 Nov) |
 | M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | **Done** (27 Nov) |
 | M3 | Corrections and every section 10 error case | 5 | **Done** (27 Nov) |
-| M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | Next |
-| M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | |
+| M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | **Done** (27 Nov) |
+| M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | Next |
 | M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | |
 
 ## Done (M0, 27 Nov 2026)
@@ -141,12 +141,43 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | Keyed provider fails → fallback | M5 |
 | No TTS voice → large text + tone | done (M2) |
 
-## Next (M4)
+## Done (M4, 27 Nov 2026): questions, risk end to end, ANM dashboard
 
-- `POST /api/ask` + today/tomorrow questions (spoken list, high risk first). Right now they answer "not ready yet".
-- ANM dashboard `/anm`: visits table with filters, high-risk list, printable register page, CSV export, demo reset button.
-- Risk flags end to end on `/anm`.
-- Later: i18n strings for ta/kn/ml UI (falls back to English today).
+- Backend:
+  - `POST /api/ask` (`app/ask.py` + `routes/ask.py`). The answer comes only from the due list.
+    - today = everything open up to today (incl. overdue); tomorrow = items due exactly tomorrow
+    - high risk first, at most 5 names spoken, then "ఇంకా N మంది"
+    - namesakes get their relation ("లక్ష్మి (సురేష్ భార్య)")
+    - templates under `ask` in all six read-back files; anything else → a "how to ask" hint
+  - `routes/anm.py`:
+    - `GET /api/anm/visits?high_risk=&from=&to=`
+    - `GET /api/anm/high-risk`: reasons, last visit + BP, next due, most recently flagged first
+    - `GET /api/anm/export.csv`: same filters, UTF-8 BOM for Excel, formula-injection safe, no transcripts
+    - `POST /api/demo/reset`
+  - A confirmed visit with a spoken next date now also closes earlier open due items. She was just seen, so a seeded visit tomorrow is stale.
+- Frontend:
+  - Today:
+    - "❓ రేపు ఎవరి ఇంటికి వెళ్లాలి?" quick button; spoken questions go through the same flow
+    - answer panel with the due cards (`AskAnswer`)
+    - link to the Ask screen
+  - `/ask`: chat-style history (sessionStorage), quick questions, spoken answers, type instead.
+  - `/anm` (English, desktop/tablet):
+    - high-risk list on top; visits table (red high risk, amber unconfirmed); counts
+    - filters: high risk only, from/to; CSV link uses the same filters
+    - refreshes on tab focus; footer "Reset demo data" with a confirm step
+  - `/anm/register/:id`: A4-landscape printable register page, "Sample data — prototype, not an official form", ANM sign column, print button hidden in print.
+- Tests: **236 pytest passing** (+15 in `tests/test_ask_anm.py`, +2 due-item tests).
+- `e2e/m4.py` passed against a fresh `docker compose up --build` (acceptance tests 4, 6 and 8):
+  - ask tomorrow/today, Ask page
+  - golden → Ramesh's Lakshmi → "కాదు, BP నూట నలభై" → 140/90 red → yes → on top of `/anm` high-risk list and table
+  - filters, CSV download, register page + PDF in print media, demo reset
+  - `flow.py` and `m3.py` still pass; no page errors in any.
+
+## Next (M5)
+
+- Sarvam STT (`saaras:v4`, code-mix), Bulbul TTS and the `sarvam-105b` extractor behind the existing interfaces, with automatic fallback and the status chip. Read docs.sarvam.ai first.
+- Keyed mode: on `no_fields`, re-run STT on the same audio in her second language.
+- Later (M6): ta/kn/ml UI strings, onboarding, a11y pass, live deploy.
 
 ## Known issues
 
@@ -181,4 +212,7 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Visit type**: newborn words → newborn, pregnancy words or month → anc, otherwise from the person's category (pregnant→anc, mother→pnc, child→newborn), else general.
 - **Status chip text** stays English (it is a technical indicator for judges).
 - **New people (M3):** relation and category are never guessed. If she did not say a relation it stays empty (the ANM can add it). Category is `pregnant` only when a month was said, otherwise `other` (new value, alongside pregnant/mother/child).
+- **Ask answers (M4):** "tomorrow" means items due exactly tomorrow (not overdue ones, which "today" already covers). At most 5 names are spoken so the reply stays under ~10 s; the cards show all.
+- **ANM dashboard (M4)** is English and has no login. CSV leaves out the verbatim transcript (privacy; the register does not need it).
+- **Effects must not return values** (M4): in current Chrome `scrollIntoView()` returns a Promise, and an arrow-bodied `useEffect` handed it to React as a "cleanup" → "l is not a function". Use block bodies.
 - **Offline queue (M3):** localStorage instead of IndexedDB. It is simpler, survives a reload, and is enough for a few pending visits. Items are deleted as soon as the server has them. A queued *spoken* visit reopens its card by itself only when the flow is idle and the item is at least 8 s old, so it never interrupts her and a failing server is not hammered.

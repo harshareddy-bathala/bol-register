@@ -57,11 +57,13 @@ class TodayOut(BaseModel):
     visited: list[VisitedOut] = []
 
 
-def due_list(session: Session, day: date) -> list[DueOut]:
+def due_list(session: Session, day: date, exact: bool = False) -> list[DueOut]:
+    """Open due items up to `day` (Today, incl. overdue), or only those due on `day` (exact)."""
+    when = DueItem.due_date == day if exact else DueItem.due_date <= day
     rows = session.exec(
         select(DueItem, Beneficiary)
         .join(Beneficiary, Beneficiary.id == DueItem.beneficiary_id)
-        .where(DueItem.done == False, DueItem.due_date <= day)  # noqa: E712
+        .where(DueItem.done == False, when)  # noqa: E712
     ).all()
     items = [
         DueOut(

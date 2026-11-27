@@ -73,5 +73,16 @@
  ],
  "date": "{d} {m}",
  "sep": ", ",
- "person_added": "नया नाम दर्ज हो गया।"
+ "person_added": "नया नाम दर्ज हो गया।",
+ "ask": {
+  "today": "आज {count}: {names}।",
+  "tomorrow": "कल {count}: {names}।",
+  "none_today": "आज किसी के घर नहीं जाना है।",
+  "none_tomorrow": "कल किसी के घर नहीं जाना है।",
+  "count_one": "एक घर",
+  "count_many": "{n} घर",
+  "more": "और {n}",
+  "risk": "हाई रिस्क",
+  "help": "पूछिए: कल किसके घर जाना है?"
+ }
 }

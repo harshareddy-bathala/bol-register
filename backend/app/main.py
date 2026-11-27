@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from .config import static_dir
 from .db import get_engine, init_db
-from .routes import beneficiaries, health, parse, profile, today, visits
+from .routes import anm, ask, beneficiaries, health, parse, profile, today, visits
 from .seed import seed_if_empty
 
 
@@ -26,7 +26,10 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Bol-Register", version="0.1.0", lifespan=lifespan)
-    for r in (health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router):
+    for r in (
+        health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router,
+        ask.router, anm.router,
+    ):
         app.include_router(r)
     _mount_frontend(app)
     return app

@@ -8,6 +8,7 @@ import {
   ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection,
   type FlowState, type Phase, type Source,
 } from './flowState'
+import { saveAsk } from './askHistory'
 import type { PendingItem } from './pending'
 import { personSteps } from './personSteps'
 import { devLog, speechSupported } from './speech'
@@ -95,7 +96,7 @@ export function useVoiceFlow(opts: {
     const id = ++run.current
     go('processing', {
       transcript: text, source, lang, draft: null, personId: null, expect: null, showText: false, unclear: 0,
-      saved: null, personStep: null, standalone: false,
+      saved: null, personStep: null, standalone: false, ask: null,
     })
     let res: ParseResult
     try {
@@ -128,13 +129,28 @@ export function useVoiceFlow(opts: {
       if (await say(res.person_readback)) await autoListen()
       return
     }
+    if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow') return askQuestion(text, lang)
     if (res.intent !== 'visit') {
       go('retry')
-      await say(res.intent.startsWith('confirm') ? t('nothing_open') : t('not_yet'))
+      await say(t('nothing_open'))
       return
     }
     go('processing', { noFields: 0, suggestLang: null })
     await advance(res)
+  }
+
+  /** "రేపు ఎవరి ఇంటికి వెళ్లాలి?" -> spoken list from the database, shown as cards. */
+  const askQuestion = async (text: string, lang: string) => {
+    const id = run.current
+    try {
+      const result = await api.ask(text, lang, langs())
+      if (id !== run.current) return
+      saveAsk({ at: Date.now(), question: text, lang, result })
+      go('idle', { ask: result, noFields: 0, suggestLang: null })
+      await say(result.answer_text)
+    } catch {
+      if (id === run.current) go('error', { message: t('network_error') })
+    }
   }
 
   const answer = async (text: string) => {

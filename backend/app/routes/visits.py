@@ -8,7 +8,7 @@ spoken next-visit date.
 """
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -61,9 +61,14 @@ def _check(fields: dict, today: date) -> list[dict]:
 
 
 def _update_due(session: Session, person: Beneficiary, visit: Visit, today: date) -> date | None:
-    """A confirmed visit closes today's (and overdue) due items and books the spoken next date."""
+    """A confirmed visit closes today's (and overdue) due items and books the spoken next date.
+
+    If she booked a next date, any open item before it is replaced by it too:
+    the person was just seen, so an older plan (e.g. a seeded visit tomorrow) is stale.
+    """
+    until = max(today, visit.next_visit_date - timedelta(days=1)) if visit.next_visit_date else today
     for due in session.exec(select(DueItem).where(
-        DueItem.beneficiary_id == person.id, DueItem.done == False, DueItem.due_date <= today  # noqa: E712
+        DueItem.beneficiary_id == person.id, DueItem.done == False, DueItem.due_date <= until  # noqa: E712
     )).all():
         due.done = True
         session.add(due)

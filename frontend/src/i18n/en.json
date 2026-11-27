@@ -43,7 +43,6 @@
   "noisy": "I couldn't hear clearly, please say it again",
   "not_confirmed": "Not confirmed — check it later",
   "network_error": "No network. Please try again.",
-  "not_yet": "This is not ready yet",
   "nothing_open": "Please say the visit first",
   "mic_blocked": "Microphone is blocked. Allow it in browser settings.",
   "no_speech_browser": "Voice needs Chrome or Edge. You can still try the samples below.",
@@ -102,5 +101,13 @@
   "pending_save": "To send",
   "pending_open": "Open now",
   "pending_waiting": "Waiting for network…",
-  "offline": "No network"
+  "offline": "No network",
+  "ask_title": "Questions",
+  "ask_tomorrow_q": "Whose houses tomorrow?",
+  "ask_today_q": "Whose houses today?",
+  "ask_empty": "No questions yet. Tap one below.",
+  "ask_hint": "You can also hold the mic on the Today screen and ask.",
+  "close": "Close",
+  "you": "You",
+  "app": "App"
 }

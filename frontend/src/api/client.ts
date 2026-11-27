@@ -1,6 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields,
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields,
 } from './types'
 
 export class ApiError extends Error {
@@ -52,6 +52,21 @@ export const api = {
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
   person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
   createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
+  ask: (transcript: string, language: string, languages: string[]) =>
+    post<AskResult>('/api/ask', { transcript, language, languages }),
+  anmVisits: (f: AnmFilters) => request<AnmVisit[]>(`/api/anm/visits${anmQuery(f)}`),
+  highRisk: () => request<HighRiskRow[]>('/api/anm/high-risk'),
+  resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
+}
+
+/** ?high_risk=true&from=...&to=... for the ANM table and the CSV link. */
+export function anmQuery(f: AnmFilters): string {
+  const q = new URLSearchParams()
+  if (f.high_risk) q.set('high_risk', 'true')
+  if (f.from) q.set('from', f.from)
+  if (f.to) q.set('to', f.to)
+  const s = q.toString()
+  return s ? `?${s}` : ''
 }
 
 /** True when the request never reached a working server (offline, timeout, 5xx). */

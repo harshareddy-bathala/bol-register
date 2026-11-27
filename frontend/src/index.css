@@ -7,3 +7,14 @@
 html {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Printable register page (/anm/register/:id) */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: white;
+  }
+}

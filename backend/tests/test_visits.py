@@ -61,3 +61,21 @@ def test_unconfirmed_visit_keeps_due_item(client):
     body = client.get("/api/today").json()
     assert any(i["beneficiary_id"] == bid for i in body["items"])
     assert body["visited"][0]["confirmed"] is False
+
+
+def test_spoken_next_date_replaces_earlier_open_items(client):
+    """Visited today and booked for +10 days: the seeded visit tomorrow is no longer due."""
+    tomorrow = (today() + timedelta(days=1)).isoformat()
+    item = next(i for i in client.get("/api/due?date=" + tomorrow).json()["items"] if i["due_date"] == tomorrow)
+    bid = item["beneficiary_id"]
+    nxt = (today() + timedelta(days=10)).isoformat()
+    client.post("/api/visits", json={"beneficiary_id": bid, "fields": _fields(next_visit_date=nxt)})
+    due = client.get(f"/api/beneficiaries/{bid}").json()["due_items"]
+    assert [d["due_date"] for d in due] == [nxt]
+
+
+def test_unconfirmed_visit_keeps_due_items(client):
+    bid = _lakshmi_suresh(client)
+    before = client.get(f"/api/beneficiaries/{bid}").json()["due_items"]
+    client.post("/api/visits", json={"beneficiary_id": bid, "confirmed": False, "fields": {}})
+    assert client.get(f"/api/beneficiaries/{bid}").json()["due_items"] == before
