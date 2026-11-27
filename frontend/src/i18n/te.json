@@ -198,5 +198,19 @@
     "person": "ఆమె పేజీ"
   },
   "learned_line": "నేర్చుకున్నాను: “{heard}” అంటే {name}",
-  "dict_title": "నేర్చుకున్న పేర్లు"
+  "dict_title": "నేర్చుకున్న పేర్లు",
+  "tab_speak": "మాట్లాడండి",
+  "sample": {
+    "golden-te": "తెలుగు + English (ఇద్దరు లక్ష్మిలు)",
+    "relation-te": "తెలుగు, ఎవరి భార్యో చెప్పి (హై రిస్క్)",
+    "te-script-english": "తెలుగు అక్షరాల్లో English పదాలు",
+    "hindi": "హిందీ",
+    "english": "English, మందు ఇవ్వలేదు",
+    "tamil": "తమిళం",
+    "kannada": "కన్నడ",
+    "malayalam": "మలయాళం",
+    "romanized": "English అక్షరాల్లో తెలుగు",
+    "unknown-te": "కొత్త పేరు → మాటతోనే చేర్చండి",
+    "garbled": "గోల / అర్థం కాని మాటలు"
+  }
 }

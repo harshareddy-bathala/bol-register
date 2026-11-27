@@ -1,5 +1,6 @@
 // How it works as three stacking cards: each sticks near the top and the next
 // slides over it. One line of text each; the phone screen does the explaining.
+import type { DemoLang } from './demoScript'
 import MiniApp, { type Stage } from './MiniApp'
 import PhoneFrame from './PhoneFrame'
 
@@ -9,7 +10,7 @@ const STEPS: { stage: Stage; title: string; line: string }[] = [
   { stage: 'saved', title: 'Say yes', line: 'Only “yes” saves. High risk turns red and goes to the top.' },
 ]
 
-export default function Steps() {
+export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
   return (
     <section data-pausable id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-16">
       <div className="mx-auto max-w-2xl text-center">
@@ -30,7 +31,7 @@ export default function Steps() {
                 <p className="mt-4 max-w-sm text-lead text-ink-2">{s.line}</p>
               </div>
               <PhoneFrame crop label={s.title} className="max-w-[300px]">
-                <MiniApp lang="te" stage={s.stage} crop />
+                <MiniApp lang={lang} stage={s.stage} crop />
               </PhoneFrame>
             </div>
           </li>

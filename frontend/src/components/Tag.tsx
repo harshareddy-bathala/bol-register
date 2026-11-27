@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 
 const TONES = {
-  risk: 'bg-risk text-surface',
+  risk: 'bg-risk-fill text-on-risk',
   'risk-soft': 'bg-surface/70 text-risk border border-risk-line',
   wait: 'bg-surface/70 text-wait border border-wait-line',
   plain: 'bg-sunk text-ink-2',

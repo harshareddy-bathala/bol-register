@@ -20,6 +20,13 @@
   --wait: #85560f;
   --wait-bg: #fbf3e4;
   --wait-line: #e9d3a6;
+  /* Solid red fills with text on them (high-risk badges, the card's alert bar). */
+  --risk-fill: #b42318;
+  --on-risk: #ffffff;
+  /* The landing page's ANM band: ink on light, a near-black band on dark. */
+  --band: #0a0a0a;
+  --on-band: #fafafa;
+  --band-line: #0a0a0a;
   /* The orb is the inverse of the paper: obsidian on light, pearl on dark. */
   --orb-hi: #8a8a8a;
   --orb-mid: #262626;
@@ -52,6 +59,12 @@
   --wait: #e6bb6e;
   --wait-bg: #251e11;
   --wait-line: #4f3d1d;
+  /* --risk stays light coral for text and strokes; fills are a deep red (white text 6.5:1). */
+  --risk-fill: #b3261e;
+  --on-risk: #ffffff;
+  --band: #000000;
+  --on-band: #f2f2f2;
+  --band-line: #2e2e2e;
   --orb-hi: #ffffff;
   --orb-mid: #d4d4d4;
   --orb-lo: #6e6e6e;
@@ -78,6 +91,11 @@
   --color-wait: var(--wait);
   --color-wait-bg: var(--wait-bg);
   --color-wait-line: var(--wait-line);
+  --color-risk-fill: var(--risk-fill);
+  --color-on-risk: var(--on-risk);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-band-line: var(--band-line);
   /* Latin UI in Geist; every Indian script in its own Anek face (one family,
      drawn together, so six languages read as one product). unicode-range means
      a phone downloads only the scripts on screen. */
@@ -412,6 +430,7 @@ body {
     --line: #999999;
     --line-strong: #666666;
     --risk: #b42318;
+    --risk-fill: #b42318;
   }
   body {
     background: white;

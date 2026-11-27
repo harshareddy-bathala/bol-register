@@ -40,7 +40,7 @@ function Item({ d, onOpen }: { d: DueBoardItem; onOpen: (id: number) => void }) 
     <li>
       <button type="button" onClick={() => onOpen(d.beneficiary_id)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:opacity-80">
         {d.high_risk ? (
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-risk text-surface" title="High risk"><AlertIcon className="h-3.5 w-3.5" /></span>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-risk-fill text-on-risk" title="High risk"><AlertIcon className="h-3.5 w-3.5" /></span>
         ) : (
           <span className="h-7 w-7 shrink-0 rounded-full border border-line" aria-hidden />
         )}

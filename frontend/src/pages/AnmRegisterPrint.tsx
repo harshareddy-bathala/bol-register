@@ -23,7 +23,7 @@ function Cell({ label, value }: { label: string; value: ReactNode }) {
 export default function AnmRegisterPrint() {
   const { id } = useParams()
   const person = useFetch(() => api.person(Number(id)))
-  const profile = useFetch(api.profile)
+  const profile = useFetch(api.serverProfile)
   const d = person.data
   const b = d?.beneficiary
   const visits = d ? [...d.visits].reverse() : [] // registers run oldest first

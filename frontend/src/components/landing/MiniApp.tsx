@@ -93,7 +93,7 @@ function MiniApp({ lang, stage, words, crop, live }: Props) {
         }`}
         aria-hidden={!sheet}
       >
-        <div className="flex items-center gap-1.5 bg-risk px-3.5 py-2 text-[11px] font-semibold text-surface">
+        <div className="flex items-center gap-1.5 bg-risk-fill px-3.5 py-2 text-[11px] font-semibold text-on-risk">
           <AlertIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{demo.risk}</span>
         </div>
@@ -132,7 +132,7 @@ function MiniCard({ lang, name, husband, risk }: { lang: DemoLang; name: string;
         risk ? 'border-risk-line bg-risk-bg' : 'border-line bg-surface'
       }`}
     >
-      <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${risk ? 'bg-risk text-surface' : 'bg-sunk text-ink'}`}>
+      <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${risk ? 'bg-risk-fill text-on-risk' : 'bg-sunk text-ink'}`}>
         {risk ? <AlertIcon className="h-3.5 w-3.5" /> : <KindIcon kind="anc" className="h-3.5 w-3.5" />}
       </span>
       <span className="min-w-0 flex-1">

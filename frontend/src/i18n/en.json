@@ -198,5 +198,19 @@
     "person": "Her page"
   },
   "learned_line": "Learned: “{heard}” means {name}",
-  "dict_title": "Names I learned"
+  "dict_title": "Names I learned",
+  "tab_speak": "Speak",
+  "sample": {
+    "golden-te": "Telugu + English (two Lakshmis)",
+    "relation-te": "Telugu, says whose wife (high risk)",
+    "te-script-english": "English words in Telugu script",
+    "hindi": "Hindi",
+    "english": "English, medicine not given",
+    "tamil": "Tamil",
+    "kannada": "Kannada",
+    "malayalam": "Malayalam",
+    "romanized": "Telugu in English letters",
+    "unknown-te": "New name → add her by voice",
+    "garbled": "Noisy / garbled"
+  }
 }

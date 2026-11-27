@@ -1,6 +1,7 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName } from './types'
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName, PeopleSearch } from './types'
+import { localProfile, mergeProfile } from '../lib/profile'
 
 export class ApiError extends Error {
   status: number
@@ -59,6 +60,8 @@ async function withPhoneCopy<T>(key: string, load: () => Promise<T>): Promise<T>
   }
 }
 
+const serverProfile = () => withPhoneCopy('profile', () => request<Profile>('/api/profile'))
+
 const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
 export interface SaveVisitBody {
@@ -75,14 +78,25 @@ export interface SaveVisitBody {
 
 export const api = {
   health: () => request<Health>('/api/health'),
-  profile: () => withPhoneCopy('profile', () => request<Profile>('/api/profile')),
-  saveProfile: (body: { name: string; languages: string[]; village: string }) =>
-    request<Profile>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  /** Her profile: this browser's own (lib/profile.ts) over the server's sample ASHA. */
+  profile: async (): Promise<Profile> => {
+    const local = localProfile()
+    try {
+      return mergeProfile(await serverProfile(), local)!
+    } catch (err) {
+      if (local) return mergeProfile(null, local)!
+      throw err
+    }
+  },
+  /** The seeded sample ASHA and PHC as the server has them (the ANM dashboard). */
+  serverProfile: () => serverProfile(),
   today: (date?: string) => (date ? request<TodayResponse>(`/api/today?date=${date}`) : withPhoneCopy('today', () => request<TodayResponse>('/api/today'))),
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
   people: () => withPhoneCopy('people', () => request<PersonRow[]>('/api/beneficiaries')),
+  /** Sound-alike search across scripts and learned names ("laxmi", "लक्ष्मी" → both Lakshmis), best first. */
+  searchPeople: (q: string) => request<PeopleSearch>(`/api/beneficiaries/search?q=${encodeURIComponent(q)}`),
   person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
   createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
   ask: (transcript: string, language: string, languages: string[]) =>

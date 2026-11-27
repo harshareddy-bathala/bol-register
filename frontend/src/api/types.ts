@@ -314,3 +314,10 @@ export interface AnmFilters {
   from?: string
   to?: string
 }
+
+/** GET /api/beneficiaries/search?q= */
+export interface PeopleSearch {
+  q: string
+  ids: number[] // best first
+  results: { id: number; score: number; match: 'name' | 'relation' }[]
+}

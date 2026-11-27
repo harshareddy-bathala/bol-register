@@ -1,7 +1,7 @@
 // People: everyone she looks after (GET /api/beneficiaries), searchable by name
 // in either script, filtered by group, and grouped by village with high risk
 // first. Each row shows the month or age, risk and the next due date.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import type { PersonRow } from '../api/types'
 import { useFetch } from '../api/useFetch'
@@ -28,20 +28,39 @@ export default function People() {
   const { data, loading, error, reload } = useFetch(api.people)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  // The server matches by sound across scripts ("laxmi" finds లక్ష్మి); the
+  // instant substring filter below answers while typing and when offline.
+  const [heard, setHeard] = useState<{ q: string; ids: number[] } | null>(null)
+  useEffect(() => {
+    const query = q.trim()
+    if (!query) {
+      setHeard(null)
+      return
+    }
+    let live = true
+    const id = window.setTimeout(() => {
+      api.searchPeople(query).then((r) => live && setHeard({ q: query, ids: r.ids })).catch(() => undefined)
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(id)
+    }
+  }, [q])
 
   const groups = useMemo(() => {
     const query = norm(q)
+    const sound = heard && heard.q === q.trim() ? heard.ids : []
     const rows = (data ?? []).filter((p) => {
       if (filter === 'risk' && !p.high_risk) return false
       if (filter !== 'all' && filter !== 'risk' && p.category !== filter) return false
       if (!query) return true
-      return [p.name_native, p.name_latin, p.relation_name, p.relation_name_native ?? ''].some((s) => norm(s).includes(query))
+      return sound.includes(p.id) || [p.name_native, p.name_latin, p.relation_name, p.relation_name_native ?? ''].some((s) => norm(s).includes(query))
     })
     const byVillage = new Map<string, PersonRow[]>()
     for (const p of rows) byVillage.set(p.village, [...(byVillage.get(p.village) ?? []), p])
     for (const list of byVillage.values()) list.sort((a, b) => Number(b.high_risk) - Number(a.high_risk) || a.name_latin.localeCompare(b.name_latin))
     return [...byVillage.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [data, q, filter])
+  }, [data, q, filter, heard])
 
   const count = (f: Filter) => (data ?? []).filter((p) => (f === 'all' ? true : f === 'risk' ? p.high_risk : p.category === f)).length
   const filters: [Filter, string][] = [

@@ -3,7 +3,7 @@
 import { useCallback, useReducer, useRef } from 'react'
 import { api, ApiError, isNetworkError, type SaveVisitBody } from '../api/client'
 import type { Candidate, Issue, ParseResult } from '../api/types'
-import { scriptLang, tr } from '../i18n'
+import { scriptLang, SUPPORTED, tr } from '../i18n'
 import {
   ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection,
   type FlowState, type Phase, type Source,
@@ -284,8 +284,9 @@ export function useVoiceFlow(opts: {
     tts.stop()
     rec.cancel()
     if (s.current.draft && ANSWER_PHASES.includes(s.current.phase)) void answer(text)
-    // Typed in Devanagari (or another of her scripts)? Run the visit in that language.
-    else void newVisit(text, source, lang ?? scriptLang(text, opts.languages) ?? voiceLang())
+    // Typed in Devanagari (or another script)? Run the visit in that language, even
+    // one she did not pick: langs() then sends it to the parser with hers.
+    else void newVisit(text, source, lang ?? scriptLang(text, opts.languages) ?? scriptLang(text, SUPPORTED) ?? voiceLang())
   }
 
   const tapRow = async (field: string) => {

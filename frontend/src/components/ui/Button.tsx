@@ -9,8 +9,8 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-ink text-paper font-semibold',
   secondary: 'border border-line-strong bg-surface text-ink font-medium hover:border-ink',
   ghost: 'text-ink font-medium hover:bg-sunk',
-  inverse: 'bg-paper text-ink font-semibold',
-  danger: 'bg-risk text-surface font-semibold',
+  inverse: 'bg-on-band text-band font-semibold', // on the dark band (landing ANM section)
+  danger: 'bg-risk-fill text-on-risk font-semibold',
 }
 
 // Both sizes are at least 48 px tall: a thumb at a doorstep, not a mouse.

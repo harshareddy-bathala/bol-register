@@ -15,14 +15,15 @@ import Sheet from './ui/Sheet'
 
 export default function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t, lang } = useT()
-  const { data: p } = useFetch(api.profile)
+  const { data: p, reload: reloadProfile } = useFetch(api.profile)
   const { data: claim, reload: reloadClaim } = useFetch(() => api.incentive())
   const { data: words, reload: reloadWords } = useFetch(api.dictionary)
   useEffect(() => {
     if (!open) return
     reloadClaim() // fresh after visits saved since the sheet was mounted
     reloadWords()
-  }, [open, reloadClaim, reloadWords])
+    reloadProfile() // this browser's own profile may have changed in onboarding
+  }, [open, reloadClaim, reloadWords, reloadProfile])
   const go = useMorphNavigate()
   const { theme, toggle } = useTheme()
   const row = 'flex min-h-14 items-center justify-between gap-3 border-t border-line py-3'

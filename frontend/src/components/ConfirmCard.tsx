@@ -2,7 +2,7 @@
 // field with an icon and the exact words heard, red when high risk, and two big
 // answers. Tapping a row re-asks only that field.
 import { Rise } from 'cube-motion/react'
-import type { PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import type { Phase, PersonStep } from '../voice/flowState'
@@ -53,6 +53,17 @@ export default function ConfirmCard(p: Props) {
   const canYes = newStep || draft.issues.length === 0
   const orbState = listening ? 'listening' : saved ? 'saved' : busy ? 'thinking' : p.speaking ? 'speaking' : 'rest'
   const hideMessage = newStep && !showText && (message === draft.prompt || message === draft.person_readback)
+  // After a candidate pick the person row slides under her finger: a quick second
+  // tap must not re-ask the name.
+  const pickedAt = useRef(0)
+  const choose = (c: Candidate) => {
+    pickedAt.current = Date.now()
+    p.onChoose(c)
+  }
+  const tapPerson = () => {
+    if (Date.now() - pickedAt.current < 600) return
+    p.onTapRow('person')
+  }
 
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('field.person')}>
@@ -66,7 +77,7 @@ export default function ConfirmCard(p: Props) {
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {risk && (
-          <div className="flex items-center gap-3 bg-risk px-5 py-3.5 text-surface" role="alert">
+          <div className="flex items-center gap-3 bg-risk-fill px-5 py-3.5 text-on-risk" role="alert">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface/15">
               <AlertIcon className="h-5 w-5" />
             </span>
@@ -92,7 +103,7 @@ export default function ConfirmCard(p: Props) {
           <button
             type="button"
             disabled={saved || busy || newStep || choosing}
-            onClick={() => p.onTapRow('person')}
+            onClick={tapPerson}
             data-testid="person-row"
             className={`mt-4 flex w-full items-center gap-3 border-b border-line pb-4 text-left ${askingName ? 'rounded-2xl border border-wait-line bg-wait-bg p-3' : ''}`}
           >
@@ -148,7 +159,7 @@ export default function ConfirmCard(p: Props) {
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => p.onChoose(c)}
+                    onClick={() => choose(c)}
                     data-testid={`candidate-${c.id}`}
                     className="press flex min-h-16 items-center gap-3 rounded-2xl border border-line-strong bg-surface p-3.5 text-left hover:border-ink"
                   >
@@ -170,7 +181,7 @@ export default function ConfirmCard(p: Props) {
 
           <FieldTiles draft={draft} lang={lang} expect={expect} disabled={saved || busy} onTap={p.onTapRow} />
 
-          {!saved && <TypeInstead disabled={busy} onSubmit={p.onType} />}
+          {!saved && <TypeInstead lang={lang} disabled={busy} onSubmit={p.onType} />}
           {!saved && (
             <button type="button" onClick={p.onCancel} className="mt-1 block min-h-11 w-full text-center text-[14px] text-mute underline-offset-4 hover:underline">
               {t('cancel')}

@@ -5,7 +5,7 @@
 // Under reduced motion it holds the confirm sheet still.
 import { useEffect, useState } from 'react'
 import MorphText from '../motion/MorphText'
-import { DEMO_LANGS, LANG_ENGLISH, LANG_LABEL, demoFor, type DemoLang } from './demoScript'
+import { DEMO_LANGS, LANG_ENGLISH, LANG_LABEL, demoFor, glossFor, type DemoLang } from './demoScript'
 import MiniApp, { type Stage } from './MiniApp'
 import PhoneFrame from './PhoneFrame'
 
@@ -18,7 +18,13 @@ const CAPTION: Record<Stage, string> = {
   saved: 'Saved · high risk on top',
 }
 
-export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (f: (l: DemoLang) => DemoLang) => void }) {
+interface Props {
+  lang: DemoLang
+  setLang: (f: (l: DemoLang) => DemoLang) => void
+  onPick?: (l: DemoLang) => void // a visitor chose a language (not the automatic cycle)
+}
+
+export default function HeroDemo({ lang, setLang, onPick }: Props) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const [picked, setPicked] = useState(false)
   const [stage, setStage] = useState<Stage>(reduce ? 'card' : 'idle')
@@ -50,6 +56,7 @@ export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (
   const choose = (l: DemoLang) => {
     setPicked(true)
     setLang(() => l)
+    onPick?.(l)
     setLap((x) => x + 1)
   }
 
@@ -68,6 +75,10 @@ export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (
       <p className="z-10 mt-5 flex items-center gap-2 text-caption text-mute" aria-live="off">
         <span className={`h-1.5 w-1.5 rounded-full ${stage === 'saved' ? 'bg-risk' : 'bg-ink'}`} />
         <MorphText>{`${CAPTION[stage]} · ${LANG_ENGLISH[lang]}`}</MorphText>
+      </p>
+      {/* What she says / what the app reads back, in English, for visitors who do not read the script. */}
+      <p className="z-10 mt-1.5 min-h-[3lh] max-w-[340px] text-center text-caption leading-snug text-ink-2" data-testid="hero-gloss">
+        {glossFor(lang, stage)}
       </p>
 
       <div className="z-10 mt-3 flex max-w-[460px] flex-wrap justify-center gap-1" role="group" aria-label="Play the demo in another language">

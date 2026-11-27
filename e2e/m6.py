@@ -66,10 +66,9 @@ try:
         scan(page, "onboarding-welcome")
         page.get_by_test_id("ob-start").click()
         scan(page, "onboarding-1")
-        page.get_by_test_id("lang-te").click()  # seeded profile has te first: unselect it,
-        page.get_by_test_id("lang-hi").click()
-        page.get_by_test_id("lang-en").click()
-        page.get_by_test_id("lang-ta").click()  # then pick Tamil first, Telugu second
+        # A first run has nothing ticked: pick Tamil first, Telugu second.
+        expect(page.locator("[aria-pressed=true]")).to_have_count(0)
+        page.get_by_test_id("lang-ta").click()
         page.get_by_test_id("lang-te").click()
         expect(page.get_by_role("heading", level=2)).to_have_text("நீங்கள் எந்த மொழிகள் பேசுவீர்கள்?")
         log.append("1 picked: " + " | ".join(t.replace("\n", " ") for t in page.locator("[aria-pressed=true]").all_inner_texts()))

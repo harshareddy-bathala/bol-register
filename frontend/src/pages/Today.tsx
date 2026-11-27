@@ -77,7 +77,11 @@ export default function Today({ profile }: { profile: Profile | null }) {
 
   const attention = data?.visited.filter((v) => v.high_risk || !v.confirmed) ?? []
   const done = data?.visited.filter((v) => !v.high_risk && v.confirmed) ?? []
-  const riskCount = (data?.items.filter((i) => i.high_risk).length ?? 0) + attention.filter((v) => v.high_risk).length
+  // People, not rows: someone with a red visit today may still have an open due item.
+  const riskCount = new Set([
+    ...(data?.items.filter((i) => i.high_risk).map((i) => i.beneficiary_id) ?? []),
+    ...attention.filter((v) => v.high_risk).map((v) => v.beneficiary_id),
+  ]).size
   const pickSample = (s: { text: string; lang: string }) => flow.submit(s.text, 'sample', s.lang)
 
   const mic = (variant: 'bar' | 'panel') => (
@@ -216,7 +220,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
               <div className="rounded-[28px] border border-line bg-surface p-5" data-coach="samples">
                 <h2 className="font-display text-[22px] text-ink">{t('try_sample')}</h2>
                 <div className="mt-1 max-h-[42vh] overflow-y-auto pr-1">
-                  <SamplesList disabled={busy} onPick={pickSample} />
+                  <SamplesList disabled={busy} languages={languages} onPick={pickSample} />
                 </div>
                 <TypeInstead disabled={busy} onSubmit={(text) => flow.submit(text, 'typed')} />
               </div>
@@ -255,7 +259,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
 
       {!desktop && !cardOpen && <AppNav center={mic('bar')} />}
       <Coach ready={!!data && !cardOpen && !samplesOpen && st.phase === 'idle' && !practice} />
-      {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} />}
+      {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} languages={languages} />}
     </div>
   )
 }

@@ -198,5 +198,19 @@
     "person": "ಅವರ ಪುಟ"
   },
   "learned_line": "ಕಲಿತೆ: “{heard}” ಅಂದರೆ {name}",
-  "dict_title": "ಕಲಿತ ಹೆಸರುಗಳು"
+  "dict_title": "ಕಲಿತ ಹೆಸರುಗಳು",
+  "tab_speak": "ಮಾತನಾಡಿ",
+  "sample": {
+    "golden-te": "ತೆಲುಗು + English (ಇಬ್ಬರು ಲಕ್ಷ್ಮಿಯರು)",
+    "relation-te": "ತೆಲುಗು, ಯಾರ ಹೆಂಡತಿ ಎಂದು ಹೇಳಿ (ಹೈ ರಿಸ್ಕ್)",
+    "te-script-english": "ತೆಲುಗು ಲಿಪಿಯಲ್ಲಿ English ಪದಗಳು",
+    "hindi": "ಹಿಂದಿ",
+    "english": "English, ಔಷಧಿ ಕೊಟ್ಟಿಲ್ಲ",
+    "tamil": "ತಮಿಳು",
+    "kannada": "ಕನ್ನಡ",
+    "malayalam": "ಮಲಯಾಳಂ",
+    "romanized": "English ಅಕ್ಷರಗಳಲ್ಲಿ ತೆಲುಗು",
+    "unknown-te": "ಹೊಸ ಹೆಸರು → ಧ್ವನಿಯಲ್ಲೇ ಸೇರಿಸಿ",
+    "garbled": "ಗದ್ದಲ / ಅಸ್ಪಷ್ಟ"
+  }
 }

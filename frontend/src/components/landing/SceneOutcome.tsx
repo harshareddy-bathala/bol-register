@@ -57,7 +57,7 @@ export default function Outcome({ r }: { r: Result }) {
         <span className="flex flex-col gap-1.5">
           <span className="flex items-center gap-2 font-semibold"><AlertIcon className="h-4 w-4" /> లక్ష్మి · BP 140/90</span>
           <span className="flex gap-1.5">
-            <span className="rounded-full bg-risk px-2 py-0.5 text-[10.5px] text-surface">{t('risk.bp_high')}</span>
+            <span className="rounded-full bg-risk-fill px-2 py-0.5 text-[10.5px] text-on-risk">{t('risk.bp_high')}</span>
             <span className="rounded-full border border-risk-line px-2 py-0.5 text-[10.5px]">{t('risk.swelling')}</span>
             <span className="ml-auto flex items-center gap-1 text-[10.5px] font-semibold"><CheckIcon className="h-3 w-3" />{plain(t('tell_anm'))}</span>
           </span>

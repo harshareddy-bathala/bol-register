@@ -3,8 +3,6 @@
 // (spoken or typed) → one practice visit. The orb speaks each step's line in her
 // language; a replay button repeats it. Skippable to the seeded sample profile.
 import { useEffect, useState } from 'react'
-import { api } from '../api/client'
-import type { Profile } from '../api/types'
 import Footer from '../components/Footer'
 import { ArrowIcon, BackIcon } from '../components/icons'
 import AboutStep from '../components/onboarding/AboutStep'
@@ -12,6 +10,7 @@ import LanguagesStep from '../components/onboarding/LanguagesStep'
 import MicStep from '../components/onboarding/MicStep'
 import PracticeStep from '../components/onboarding/PracticeStep'
 import { ONBOARDED_KEY, PRACTICE_SAID_KEY } from '../lib/firstRun'
+import { clearLocalProfile, localProfile, saveLocalProfile } from '../lib/profile'
 import StepHead from '../components/onboarding/StepHead'
 import Welcome from '../components/onboarding/Welcome'
 import Button from '../components/ui/Button'
@@ -28,25 +27,34 @@ function store(key: string, value: string) {
   }
 }
 
-/** The browser's language if we support it, else Telugu (the primary demo). */
+/** The visitor's first browser language that we support, else English. */
 function guessLang(): string {
-  const code = (navigator.language || '').slice(0, 2)
-  return isLang(code) ? code : 'te'
+  const tags = navigator.languages?.length ? navigator.languages : [navigator.language || '']
+  for (const tag of tags) {
+    const code = tag.toLowerCase().split('-')[0]
+    if (isLang(code)) return code
+  }
+  return 'en'
 }
 
 type Step = 0 | 1 | 2 | 3 | 4
 const LAST: Step = 4
 
-export default function Onboarding({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
+export default function Onboarding({ onSaved }: { onSaved: () => void }) {
   const navigate = useMorphNavigate()
   const voice = useSpeak()
+  // Starts from this browser's own profile (when she reruns it from "Me"), never
+  // from the shared sample ASHA: a first run has nothing ticked.
+  const [mine] = useState(localProfile)
+  const [guess] = useState(guessLang)
   const [step, setStep] = useState<Step>(0)
-  const [langs, setLangs] = useState<string[]>(() => profile?.languages.filter((l) => SUPPORTED.includes(l as never)) ?? [])
-  const [name, setName] = useState(profile?.name ?? '')
-  const [village, setVillage] = useState(profile?.village ?? '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
-  const lang = langs[0] ?? guessLang()
+  const [langs, setLangs] = useState<string[]>(() => mine?.languages.filter((l) => SUPPORTED.includes(l as never)) ?? [])
+  const [name, setName] = useState(mine?.name ?? '')
+  const [village, setVillage] = useState(mine?.village ?? '')
+  // Until she picks a language the screen is in the browser's language, with a
+  // one-tap switch to English for visitors who cannot read it.
+  const [uiLang, setUiLang] = useState(guess)
+  const lang = langs[0] ?? uiLang
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
 
   // What the orb says on each step (the same words as on screen).
@@ -67,31 +75,27 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
 
   const toggle = (code: string) => {
     const on = langs.includes(code)
-    if (!on && langs.length >= 3) return
-    setLangs((xs) => (on ? xs.filter((x) => x !== code) : [...xs, code]))
+    // A 4th pick replaces her 3rd, so a tap is never ignored.
+    setLangs((xs) => (on ? xs.filter((x) => x !== code) : [...xs.slice(0, 2), code]))
     if (!on) void voice.speak(LANG_NAMES[code], code)
   }
 
+  // "Use the sample ASHA": the seeded profile (te, hi, en) from the server.
   const skip = () => {
     voice.stop()
+    clearLocalProfile()
     store(ONBOARDED_KEY, '1')
+    onSaved()
     navigate('/app')
   }
 
-  const save = async () => {
-    setBusy(true)
-    setError(false)
-    try {
-      await api.saveProfile({ name: name.trim(), languages: langs, village: village.trim() })
-      store(ONBOARDED_KEY, '1')
-      store(COACH_KEY, 'pending') // show the three Today hints once, after the practice run
-      onSaved()
-      setStep(4)
-    } catch {
-      setError(true)
-    } finally {
-      setBusy(false)
-    }
+  // Saved in this browser only, so friends sharing the demo link never overwrite each other.
+  const save = () => {
+    saveLocalProfile({ name: name.trim(), languages: langs, village: village.trim() })
+    store(ONBOARDED_KEY, '1')
+    store(COACH_KEY, 'pending') // show the three Today hints once, after the practice run
+    onSaved()
+    setStep(4)
   }
 
   const practice = (said?: string) => {
@@ -117,6 +121,18 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
           </button>
         ) : (
           <span className="font-display text-[22px] leading-none text-ink">Bol-Register</span>
+        )}
+        {step === 0 && <span className="flex-1" />}
+        {step <= 1 && !langs.length && guess !== 'en' && (
+          <button
+            type="button"
+            onClick={() => setUiLang((l) => (l === 'en' ? guess : 'en'))}
+            lang={uiLang === 'en' ? guess : 'en'}
+            className="press min-h-12 shrink-0 rounded-full border border-line-strong px-4 text-small font-medium text-ink hover:bg-sunk"
+            data-testid="ob-ui-lang"
+          >
+            {LANG_NAMES[uiLang === 'en' ? guess : 'en']}
+          </button>
         )}
         {step > 0 && (
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={LAST} aria-valuenow={step} aria-label={`${step} / ${LAST}`}>
@@ -153,14 +169,13 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
             aria-labelledby="ob-you"
             onSubmit={(e) => {
               e.preventDefault()
-              void save()
+              save()
             }}
           >
             {head('ob-you', t('ob_you_title'))}
             <AboutStep lang={lang} name={name} village={village} setName={setName} setVillage={setVillage} />
-            {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait" role="alert">{t('network_error')}</p>}
-            <Button type="submit" size="lg" className="mt-8 w-full" disabled={busy || !name.trim() || !village.trim()} iconEnd={!busy && <ArrowIcon className="h-5 w-5" />} data-testid="ob-save">
-              {busy ? t('ob_saving') : t('ob_next')}
+            <Button type="submit" size="lg" className="mt-8 w-full" disabled={!name.trim() || !village.trim()} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="ob-save">
+              {t('ob_next')}
             </Button>
           </form>
         )}

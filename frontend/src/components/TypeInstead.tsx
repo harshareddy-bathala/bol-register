@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { useT } from '../i18n'
+import { tr, useT } from '../i18n'
 import { ArrowIcon, KeyboardIcon } from './icons'
 
 // Visually secondary testing aid: type a transcript instead of speaking.
-export default function TypeInstead({ onSubmit, disabled }: { onSubmit: (text: string) => void; disabled: boolean }) {
-  const { t } = useT()
+// `lang` (the open card's language) overrides the app language.
+export default function TypeInstead({ onSubmit, disabled, lang }: { onSubmit: (text: string) => void; disabled: boolean; lang?: string }) {
+  const app = useT()
+  const t = (k: string) => (lang ? tr(lang, k) : app.t(k))
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const send = (e: FormEvent) => {

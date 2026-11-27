@@ -14,7 +14,7 @@ const SHELL: Record<CardTone, string> = {
   done: 'border-line bg-surface',
 }
 const MARK: Record<CardTone, string> = {
-  risk: 'bg-risk text-surface',
+  risk: 'bg-risk-fill text-on-risk',
   wait: 'bg-surface text-wait border border-wait-line',
   plain: 'bg-sunk text-ink',
   done: 'bg-ink text-paper',

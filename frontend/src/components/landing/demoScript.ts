@@ -41,6 +41,51 @@ export const RISK_LINE: Record<DemoLang, string> = {
   en: 'This is high risk. Tell the ANM today.',
 }
 
+/** English glosses of each demo sentence (what she says) and read-back, for visitors. */
+const GLOSS: Record<DemoLang, { said: string; readback: string } | null> = {
+  te: {
+    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
+    readback: 'Lakshmi, eight months, BP 130/90, iron tablets given, next checkup {date}. Okay?',
+  },
+  hi: {
+    said: 'Lakshmi, eight months, BP 130 by 90, gave the iron tablet, next checkup on the 20th',
+    readback: 'Lakshmi, eight months, BP 130/90, iron tablet given, next checkup {date}. All right?',
+  },
+  ta: {
+    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
+    readback: 'Lakshmi, eight months, BP 130/90, iron tablets were given, next checkup {date}. Correct?',
+  },
+  kn: {
+    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
+    readback: 'Lakshmi, eight months, BP 130/90, iron tablets have been given, next checkup {date}. Correct?',
+  },
+  ml: {
+    said: 'Lakshmi, eight months, BP 130 by 90, gave iron tablets, next checkup on the 20th',
+    readback: 'Lakshmi, eight months, BP 130/90, iron tablets given, next checkup {date}. Is that right?',
+  },
+  en: null, // already English
+}
+
+/** The English line under the hero phone for this stage ('' when there is nothing to gloss). */
+export function glossFor(lang: DemoLang, stage: 'idle' | 'listen' | 'think' | 'card' | 'answer' | 'saved'): string {
+  const g = GLOSS[lang]
+  if (!g || stage === 'idle') return ''
+  if (stage === 'listen' || stage === 'think') return `She says: “${g.said}”`
+  if (stage === 'saved') return `“${RISK_LINE.en}”`
+  const date = nextTwentieth().toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
+  return `It reads back: “${g.readback.replace('{date}', date)}”`
+}
+
+/** The visitor's browser language if the demo has it, else Telugu (the primary demo). */
+export function visitorDemoLang(): DemoLang {
+  const tags = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language || '']
+  for (const tag of tags) {
+    const code = tag.toLowerCase().split('-')[0]
+    if (code !== 'en' && (DEMO_LANGS as readonly string[]).includes(code)) return code as DemoLang
+  }
+  return 'te'
+}
+
 const locale = (l: DemoLang) => (l === 'en' ? 'en-IN' : `${l}-IN`)
 
 /** The next 20th, never today (the parser's rule for "the 20th"). */

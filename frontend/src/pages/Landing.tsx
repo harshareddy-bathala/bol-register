@@ -19,7 +19,7 @@ import SiteFooter from '../components/landing/SiteFooter'
 import Statement from '../components/landing/Statement'
 import Steps from '../components/landing/Steps'
 import Button from '../components/ui/Button'
-import { LANG_LABEL, type DemoLang } from '../components/landing/demoScript'
+import { LANG_LABEL, visitorDemoLang, type DemoLang } from '../components/landing/demoScript'
 import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { usePauseOffscreen } from '../lib/usePauseOffscreen'
@@ -29,7 +29,9 @@ export default function Landing() {
   const go = useMorphNavigate()
   const [checkFor, setCheckFor] = useState<string | null>(null)
   const [checkLang, setCheckLang] = useState('en')
-  const [heroLang, setHeroLang] = useState<DemoLang>('te')
+  // The hero starts in the visitor's language; "How it works" follows it (and her pick).
+  const [heroLang, setHeroLang] = useState<DemoLang>(visitorDemoLang)
+  const [stepsLang, setStepsLang] = useState<DemoLang>(heroLang)
   usePauseOffscreen()
 
   // From this English page the check is in English; when the app sent her here
@@ -80,11 +82,11 @@ export default function Landing() {
             </div>
             <p className="mt-4 text-caption text-mute">Works with no API keys. Best in Chrome or Edge; sample visits work everywhere.</p>
           </Rise>
-          <HeroDemo lang={heroLang} setLang={setHeroLang} />
+          <HeroDemo lang={heroLang} setLang={setHeroLang} onPick={setStepsLang} />
         </section>
 
         <Statement />
-        <Steps />
+        <Steps lang={stepsLang} />
         <Scenes />
         <ForAnm onOpen={() => enter('/anm')} />
         <Languages />

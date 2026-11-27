@@ -198,5 +198,19 @@
     "person": "അവരുടെ പേജ്"
   },
   "learned_line": "പഠിച്ചു: “{heard}” എന്നാൽ {name}",
-  "dict_title": "പഠിച്ച പേരുകൾ"
+  "dict_title": "പഠിച്ച പേരുകൾ",
+  "tab_speak": "സംസാരിക്കൂ",
+  "sample": {
+    "golden-te": "തെലുങ്ക് + English (രണ്ട് ലക്ഷ്മിമാർ)",
+    "relation-te": "തെലുങ്ക്, ആരുടെ ഭാര്യ എന്ന് പറഞ്ഞ് (ഹൈ റിസ്ക്)",
+    "te-script-english": "തെലുങ്ക് ലിപിയിൽ English വാക്കുകൾ",
+    "hindi": "ഹിന്ദി",
+    "english": "English, മരുന്ന് കൊടുത്തില്ല",
+    "tamil": "തമിഴ്",
+    "kannada": "കന്നഡ",
+    "malayalam": "മലയാളം",
+    "romanized": "English അക്ഷരങ്ങളിൽ തെലുങ്ക്",
+    "unknown-te": "പുതിയ പേര് → ശബ്ദത്തിലൂടെ ചേർക്കൂ",
+    "garbled": "ബഹളം / വ്യക്തമല്ല"
+  }
 }

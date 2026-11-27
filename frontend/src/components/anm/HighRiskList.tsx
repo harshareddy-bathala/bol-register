@@ -21,7 +21,7 @@ export default function HighRiskList({ rows, onOpen }: { rows: HighRiskRow[]; on
           {rows.map((r) => (
             <li key={r.beneficiary_id} className="flex flex-col rounded-[24px] border border-risk-line bg-risk-bg p-5" data-testid="high-risk-row">
               <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-risk text-surface">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-risk-fill text-on-risk">
                   <AlertIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">

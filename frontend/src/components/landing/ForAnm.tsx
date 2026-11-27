@@ -1,4 +1,4 @@
-// The supervising nurse's side: an inverted band, three short promises, and a
+// The supervising nurse's side: a dark band (fixed tokens, dark in both themes), three short promises, and a
 // dashboard miniature that tilts up into place as it scrolls in.
 import { ArrowIcon, DownloadIcon, PrinterIcon, ShieldIcon } from '../icons'
 import Button from '../ui/Button'
@@ -12,14 +12,14 @@ const ITEMS = [
 
 export default function ForAnm({ onOpen }: { onOpen: () => void }) {
   return (
-    <section data-pausable id="anm" className="scroll-mt-20 overflow-hidden bg-ink text-paper">
+    <section data-pausable id="anm" className="scroll-mt-20 overflow-hidden border-y border-band-line bg-band text-on-band">
       <div className="mx-auto max-w-[1240px] px-[max(5vw,16px)] py-24 md:py-32">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-caption font-medium uppercase tracking-[0.12em] text-paper/60">For the ANM nurse</p>
+          <p className="text-caption font-medium uppercase tracking-[0.12em] text-on-band/60">For the ANM nurse</p>
           <h2 className="font-display mt-3 text-section">She sees it the same day.</h2>
           <ul className="mt-8 flex flex-wrap justify-center gap-2">
             {ITEMS.map(([Icon, label]) => (
-              <li key={label} className="flex min-h-10 items-center gap-2 rounded-full border border-paper/20 px-4 text-small">
+              <li key={label} className="flex min-h-10 items-center gap-2 rounded-full border border-on-band/20 px-4 text-small">
                 <Icon className="h-4 w-4" /> {label}
               </li>
             ))}

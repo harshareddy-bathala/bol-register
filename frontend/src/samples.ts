@@ -33,6 +33,14 @@ export const SAMPLES: Sample[] = [
     text: 'அனிதாவுக்கு ஏழு மாதம், பிபி 110/70, அயர்ன் மாத்திரை கொடுத்தேன், அடுத்த செக்கப் நாளைக்கு',
   },
   {
+    id: 'kannada', lang: 'kn', label: 'Kannada',
+    text: 'ಸರಿತಗೆ ಒಂಬತ್ತು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಇಪ್ಪತ್ತು ಬೈ ಎಂಬತ್ತು, ಕ್ಯಾಲ್ಸಿಯಂ ಮಾತ್ರೆ ಕೊಟ್ಟೆ, ಮುಂದಿನ ವಾರ',
+  },
+  {
+    id: 'malayalam', lang: 'ml', label: 'Malayalam',
+    text: 'സുനിതക്ക് നാല് മാസം, ബിപി നൂറ്റി പത്ത് ബൈ എഴുപത്, അയൺ ഗുളിക കൊടുത്തു, അടുത്ത ചെക്കപ്പ് നാളെ',
+  },
+  {
     id: 'romanized', lang: 'te', label: 'Romanized Telugu',
     text: 'Sunithaki nalugu nelalu, BP 118/76, iron matralu ichanu, next checkup 25th',
   },
@@ -45,6 +53,12 @@ export const SAMPLES: Sample[] = [
     text: 'ఆ... హలో... వినపడుతుందా... ఏం',
   },
 ]
+
+/** Her languages' samples first (in her order), the rest after, each group in list order. */
+export function samplesFor(languages: string[]): Sample[] {
+  const rank = (l: string) => (languages.includes(l) ? languages.indexOf(l) : languages.length)
+  return [...SAMPLES].sort((a, b) => rank(a.lang) - rank(b.lang))
+}
 
 /** One practice sentence per language for onboarding (the golden visit). */
 export const PRACTICE: Record<string, string> = {

@@ -65,7 +65,7 @@ export default function Anm() {
 
   const load = useCallback(async () => {
     try {
-      const [v, r, s, p] = await Promise.all([api.anmVisits(filters), api.highRisk(), api.anmSummary(), api.profile()])
+      const [v, r, s, p] = await Promise.all([api.anmVisits(filters), api.highRisk(), api.anmSummary(), api.serverProfile()])
       setVisits(v)
       setRisky(r)
       setSum(s)

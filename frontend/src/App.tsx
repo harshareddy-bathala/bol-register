@@ -7,6 +7,7 @@ import { useFetch } from './api/useFetch'
 import RequireHuman from './components/RequireHuman'
 import { isLang, LangProvider } from './i18n'
 import { isOnboarded } from './lib/firstRun'
+import { mergeProfile } from './lib/profile'
 import Today from './pages/Today'
 
 // The landing page and the ANM dashboard are their own chunks, so an ASHA's
@@ -50,7 +51,8 @@ const gate = (el: React.ReactNode) => <RequireHuman>{el}</RequireHuman>
 // The ASHA's main language (first in her profile) drives every app string.
 export default function App() {
   const { data: profile, reload } = useFetch(api.profile)
-  const main = profile?.languages[0]
+  // This browser's own profile is known at once, so her language shows before the fetch.
+  const main = (profile ?? mergeProfile(null))?.languages[0]
   const lang = isLang(main) ? main : 'te'
 
   return (
@@ -61,8 +63,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={gate(<Home profile={profile} />)} />
-            {/* Remount once the profile has loaded, so the form starts from it. */}
-            <Route path="/app/welcome" element={gate(<Onboarding key={profile ? 'loaded' : 'loading'} profile={profile} onSaved={reload} />)} />
+            <Route path="/app/welcome" element={gate(<Onboarding onSaved={reload} />)} />
             <Route path="/app/ask" element={gate(<Ask profile={profile} />)} />
             <Route path="/app/people" element={gate(<People />)} />
             <Route path="/app/person/:id" element={gate(<Person />)} />

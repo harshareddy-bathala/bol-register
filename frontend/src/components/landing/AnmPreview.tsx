@@ -41,7 +41,7 @@ export default function AnmPreview() {
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-risk-line bg-risk-bg p-2.5 text-risk">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-risk text-[11px] font-bold text-surface">!</span>
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-risk-fill text-[11px] font-bold text-on-risk">!</span>
             <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">Lakshmi · wife of Suresh · Gonipeta</span>
             <span className="nums text-[11px] font-semibold">150/96</span>
           </div>

@@ -87,8 +87,10 @@ export default function MicButton(p: Props) {
         </div>
         <div className="-mt-10 flex flex-col items-center">
           {orbButton(76)}
-          <span className="mt-0.5 max-w-[104px] text-center text-[10.5px] font-semibold leading-tight text-ink">
-            <MorphText>{p.listening ? t('release_to_stop') : p.label}</MorphText>
+          {/* One short word fits between the tab labels in every script; the full
+              sentence stays on the button as its aria-label. */}
+          <span className="mt-0.5 block w-full max-w-[84px] truncate whitespace-nowrap text-center text-[10.5px] font-semibold leading-tight text-ink" aria-hidden>
+            <MorphText>{p.listening ? t('listening') : p.speaking ? t('speaking') : t('tab_speak')}</MorphText>
           </span>
         </div>
       </>
