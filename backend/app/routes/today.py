@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Beneficiary, DueItem
+from ..models import Beneficiary, DueItem, Visit
 from ..timeutil import today as ist_today
 
 router = APIRouter(prefix="/api", tags=["today"])
@@ -28,15 +28,33 @@ class DueOut(BaseModel):
     name_latin: str
     relation_type: str
     relation_name: str
+    relation_name_native: Optional[str]
     village: str
     category: str
     high_risk: bool
     risk_reasons: list[str]
 
 
+class VisitedOut(BaseModel):
+    """A visit saved on this day (shown so a high-risk one stays on top in red)."""
+
+    visit_id: int
+    beneficiary_id: int
+    name_native: str
+    name_latin: str
+    relation_type: str
+    relation_name: str
+    relation_name_native: Optional[str]
+    village: str
+    high_risk: bool
+    risk_reasons: list[str]
+    confirmed: bool
+
+
 class TodayOut(BaseModel):
     date: date
     items: list[DueOut]
+    visited: list[VisitedOut] = []
 
 
 def due_list(session: Session, day: date) -> list[DueOut]:
@@ -57,6 +75,7 @@ def due_list(session: Session, day: date) -> list[DueOut]:
             name_latin=b.name_latin,
             relation_type=b.relation_type,
             relation_name=b.relation_name,
+            relation_name_native=b.relation_name_native,
             village=b.village,
             category=b.category,
             high_risk=b.high_risk,
@@ -71,7 +90,27 @@ def due_list(session: Session, day: date) -> list[DueOut]:
 @router.get("/today")
 def get_today(date: Optional[date] = None, session: Session = Depends(get_session)) -> TodayOut:
     day = date or ist_today()
-    return TodayOut(date=day, items=due_list(session, day))
+    return TodayOut(date=day, items=due_list(session, day), visited=visited_on(session, day))
+
+
+def visited_on(session: Session, day: date) -> list[VisitedOut]:
+    rows = session.exec(
+        select(Visit, Beneficiary)
+        .join(Beneficiary, Beneficiary.id == Visit.beneficiary_id)
+        .where(Visit.visit_date == day)
+        .order_by(Visit.id.desc())
+    ).all()
+    out = [
+        VisitedOut(
+            visit_id=v.id, beneficiary_id=b.id, name_native=b.name_native, name_latin=b.name_latin,
+            relation_type=b.relation_type, relation_name=b.relation_name,
+            relation_name_native=b.relation_name_native, village=b.village,
+            high_risk=v.high_risk, risk_reasons=list(v.risk_reasons or []), confirmed=v.confirmed,
+        )
+        for v, b in rows
+    ]
+    out.sort(key=lambda x: (not x.high_risk, x.confirmed))  # red first, then unconfirmed (amber)
+    return out
 
 
 @router.get("/due")

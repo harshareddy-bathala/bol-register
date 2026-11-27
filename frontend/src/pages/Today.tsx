@@ -1,36 +1,48 @@
-// Today screen: houses due today (and overdue), high risk on top.
-// The server already sorts: high risk → overdue → date → name.
+// Today screen: due list (high risk red on top, overdue amber), visits saved
+// today, the hold-to-talk button, samples and "type instead".
+import { useState } from 'react'
 import { api } from '../api/client'
+import type { Profile } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import ConfirmCard from '../components/ConfirmCard'
 import DueCard from '../components/DueCard'
+import { FlowNotice, FlowWarnings } from '../components/FlowBanner'
 import Footer from '../components/Footer'
+import { formatDate } from '../components/format'
 import Header from '../components/Header'
 import MicButton from '../components/MicButton'
+import SamplesPanel from '../components/SamplesPanel'
+import TypeInstead from '../components/TypeInstead'
+import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
-import type { Profile } from '../api/types'
-
-function formatDate(iso: string, lang: string): string {
-  const locale = lang === 'en' ? 'en-IN' : `${lang}-IN`
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
-}
+import { speechSupported } from '../voice/speech'
+import { useVoiceFlow } from '../voice/useVoiceFlow'
 
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
   const { data, error, loading, reload } = useFetch(() => api.today())
+  const languages = profile?.languages ?? [lang]
+  const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload })
+  const st = flow.state
+  const [speechOk] = useState(speechSupported)
+  const busy = st.phase === 'processing'
+  const cardOpen = !!st.draft && st.phase !== 'idle' && st.phase !== 'retry' && st.phase !== 'error'
+  const micLabel = st.phase === 'listening' ? t('listening') : cardOpen ? t('hold_to_answer') : t('hold_to_speak')
 
   return (
-    <div className="min-h-dvh bg-slate-100 pb-48">
+    <div className="min-h-dvh bg-slate-100 pb-52">
       <Header subtitle={profile ? `${profile.name} · ${profile.village}` : undefined} />
 
       <main className="mx-auto max-w-md px-4 pt-4">
-        <div className="mb-3 flex items-baseline justify-between">
+        <FlowWarnings lang={st.lang} speechOk={speechOk} micBlocked={flow.recError === 'not-allowed'} />
+
+        <div className="mb-3 mt-3 flex items-baseline justify-between">
           <h1 className="text-2xl font-bold text-slate-900">{t('today_title')}</h1>
           {data && <span className="text-sm font-medium text-slate-600">{t('due_count', { n: data.items.length })}</span>}
         </div>
-        {data && <p className="-mt-2 mb-3 text-sm text-slate-500">{formatDate(data.date, lang)}</p>}
+        {data && <p className="-mt-2 mb-3 text-sm text-slate-500">{formatDate(data.date, lang, true)}</p>}
 
-        {loading && <p className="py-8 text-center text-slate-500">{t('loading')}</p>}
-
+        {loading && !data && <p className="py-8 text-center text-slate-500">{t('loading')}</p>}
         {error && (
           <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-amber-900">
             <p>{t('error_api')}</p>
@@ -40,20 +52,70 @@ export default function Today({ profile }: { profile: Profile | null }) {
           </div>
         )}
 
-        {data && data.items.length === 0 && <p className="py-8 text-center text-slate-600">{t('nothing_due')}</p>}
-
-        {data && data.items.length > 0 && (
-          <ul className="flex flex-col gap-3" data-testid="due-list">
-            {data.items.map((item) => (
-              <DueCard key={item.due_id} item={item} />
-            ))}
-          </ul>
+        {data && (
+          <>
+            {data.visited.some((v) => v.high_risk || !v.confirmed) && (
+              <ul className="mb-3 flex flex-col gap-3">
+                {data.visited.filter((v) => v.high_risk || !v.confirmed).map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+              </ul>
+            )}
+            {data.items.length === 0 ? (
+              <p className="py-8 text-center text-slate-600">{t('nothing_due')}</p>
+            ) : (
+              <ul className="flex flex-col gap-3" data-testid="due-list">
+                {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
+              </ul>
+            )}
+            {data.visited.some((v) => !v.high_risk && v.confirmed) && (
+              <>
+                <h2 className="mb-2 mt-5 text-base font-semibold text-slate-700">{t('visited_today')}</h2>
+                <ul className="flex flex-col gap-2">
+                  {data.visited.filter((v) => !v.high_risk && v.confirmed).map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+                </ul>
+              </>
+            )}
+          </>
         )}
 
+        <SamplesPanel disabled={busy} onPick={(s) => flow.submit(s.text, 'sample', s.lang)} />
+        <TypeInstead disabled={busy} onSubmit={(text) => flow.submit(text, 'typed')} />
         <Footer />
       </main>
 
-      <MicButton />
+      {cardOpen && st.draft && (
+        <ConfirmCard
+          draft={st.draft}
+          phase={st.phase}
+          lang={st.lang}
+          message={st.message}
+          showText={st.showText}
+          expect={st.expect}
+          onYes={flow.confirm}
+          listening={st.phase === 'listening'}
+          level={flow.level}
+          interim={flow.interim}
+          onPress={flow.pressMic}
+          onRelease={flow.releaseMic}
+          onCancel={flow.reset}
+          onTapRow={(f) => void flow.tapRow(f)}
+          onChoose={flow.choose}
+          onType={(text) => flow.submit(text, 'typed')}
+        />
+      )}
+
+      {!cardOpen && (
+      <MicButton
+        listening={st.phase === 'listening'}
+        busy={busy}
+        disabled={!speechOk || st.phase === 'saved'}
+        level={flow.level}
+        interim={flow.interim}
+        label={micLabel}
+        onPress={flow.pressMic}
+        onRelease={flow.releaseMic}
+        notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
+      />
+      )}
     </div>
   )
 }

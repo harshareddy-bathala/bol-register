@@ -6,7 +6,7 @@ Bol-Register is a voice-first register for ASHA workers, India's village health 
 
 Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
 
-> **Status:** M0 skeleton. The Today screen, seeded data, provider status chip and one-command Docker start all work. The voice loop, parser and ANM dashboard are in progress (see [PROGRESS.md](PROGRESS.md)).
+> **Status:** the voice loop works end to end with no keys: speak, type or tap a sample → confirm card → read-back → yes saves → Today and the person's timeline update. The ANM dashboard and keyed Sarvam providers are in progress (see [PROGRESS.md](PROGRESS.md)).
 
 ## Quick start (no keys needed)
 
@@ -30,6 +30,18 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 
 - **Chrome or Edge** for voice (they have the Web Speech API).
 - The "Try a sample" panel and "Type instead" work in every browser, Firefox included.
+
+## Try it in 2 minutes
+
+1. Open http://localhost:8000. Today's houses are listed, with the high-risk mother (red) on top.
+2. Hold the big mic (Chrome/Edge) and say, or open **Try a sample** and tap:
+   *"లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ"*
+3. There are two Lakshmis, so the app asks *"రమేష్ భార్య లక్ష్మి ఆ?"*. Say "అవును" or tap the right one.
+4. The card shows month 8, BP 130/90, iron given and next date the 20th, and it is read back in Telugu. 130/90 meets the prototype high-risk rule, so the card is red.
+5. Say a correction such as *"కాదు, BP నూట నలభై"*: only BP changes. Then say "అవును" or tap ✔. It saves and appears on Today; tap it for her timeline.
+6. Try the **garbled** sample: "సరిగ్గా వినపడలేదు, మళ్ళీ చెప్పండి" and nothing is saved. Also try the Hindi, Tamil, English and romanized samples.
+
+No microphone? Use the samples, or **Type instead (testing)**, which also works for answers on the card.
 
 ## Optional keys (better quality, never required)
 
@@ -78,6 +90,8 @@ docker-compose.yml         one service, port 8000, named volume, optional keys
 
 ## Running tests and dev servers
 
+End-to-end (samples path, real Chrome): `pip install playwright && python e2e/flow.py /tmp/shots` against a fresh `docker compose up`.
+
 ```bash
 # Backend tests (Python 3.12)
 cd backend
@@ -97,8 +111,9 @@ Browsers only allow the microphone on `https://` or `localhost`. To test on a ph
 
 ## Known limitations (M0)
 
-- Voice capture, the parser, the confirm/read-back flow and the ANM dashboard are still being built.
-- Relation names in seed data are shown in Latin script.
+- Creating a brand-new person by voice and the ANM dashboard are still being built.
+- Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.
+- Tamil/Kannada/Malayalam visits are understood and read back, but card labels are in English until the UI translations land.
 
 ## Privacy and safety
 

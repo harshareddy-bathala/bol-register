@@ -8,8 +8,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 |---|---|---|---|
 | M0 | Skeleton, seed, Today screen, status chip, Docker, repo | 3 | **Done** (27 Nov) |
 | M1 | Parser + `/api/parse` + readback + risk, 50+ tests | 7 | **Done** (27 Nov) |
-| M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | Next |
-| M3 | Corrections and every section 10 error case | 5 | |
+| M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | **Done** (27 Nov) |
+| M3 | Corrections and every section 10 error case | 5 | Next (part done in M2) |
 | M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | |
 | M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | |
 | M6 | i18n, onboarding, a11y, README, live deploy, fresh-clone test | 6 | |
@@ -66,18 +66,44 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - `/api/parse` recomputes phonetic keys from `name_latin`, so matching improvements need no DB migration.
 - Tests: **196 passing**, incl. golden ta/kn/ml, relation disambiguation, fields, negation, danger signs, intents, new person, and a Kannada correction.
 
-## Next (M2)
+## Done (M2, 27 Nov 2026): voice loop
 
-- `src/voice/` state machine (idle → listening → processing → confirming → awaiting_answer → saved, plus asking_field / choosing_person / retry / error).
-- Hold-to-talk with Web Speech API, level meter, restart on early end.
-- Samples panel, "Type instead", confirm card, browser TTS read-back.
-- `POST /api/visits` (save + risk + due item), Today refresh.
+- Backend:
+  - `POST /api/visits` re-validates every field and recomputes risk on the server; the client draft is never trusted. It marks the person high risk, closes today's due items and creates the next one from the spoken date (`source=spoken`). Unconfirmed visits are saved with `confirmed=false` and leave the due item open.
+  - `GET /api/beneficiaries`, `GET /api/beneficiaries/{id}` (visits + open due items).
+  - `/api/today` also returns `visited` (today's visits; high risk and unconfirmed first).
+- Frontend `src/voice/`:
+  - `useRecognizer`: hold-to-talk. If Chrome ends recognition while the button is still held, it restarts and appends. `once()` takes a short hands-free answer.
+  - `useLevelMeter`: Web Audio RMS meter plus peak/floor stats for silence vs noise.
+  - `useSpeak`: speechSynthesis with a matching voice; with no voice, a tone plays and the text shows large.
+  - `flowState.ts` + `useVoiceFlow.ts`: the state machine. All transitions go through `go()` and are logged in dev.
+- Screens:
+  - Today: due list, red/amber cards for visits saved today, samples panel (8 samples), "Type instead".
+  - Confirm card overlay: rows with icons and the exact words heard. Red with the risk sentence when high risk. Always-visible footer with ✔ అవును and 🎤 సరిచేయండి (hold or tap to speak).
+  - Namesake chooser: tap cards, or yes/no to "రమేష్ భార్య లక్ష్మి ఆ?".
+  - Person page: timeline, next due, risk reasons. Due and visited cards link to it.
+- Already working ahead of M3:
+  - spoken or typed single-field corrections; tap a row to re-say that field
+  - re-ask for invalid fields (BP order/range, month, date)
+  - "ఏది తప్పు?" after a bare no
+  - unclear answer twice → saved as not confirmed (amber)
+  - empty vs noisy messages; no_fields twice → one-tap switch to her second language
+  - "Voice needs Chrome or Edge" banner
+- `e2e/flow.py`: Playwright + installed Chrome. Covers golden sample → choose Lakshmi → Yes → red card on Today → timeline; garbled ×2 → retry and language hint; Hindi sample; typed correction "no, BP 150 over 100" → only BP changes, card turns red. No page errors.
+
+## Next (M3)
+
+- New / unknown person: `POST /api/beneficiaries`, "కొత్త వాళ్ళా?" → read-back → create, then continue the visit.
+- Missing name → ask for the name only.
+- Offline/network failure: keep the transcript and retry (memory now, IndexedDB in M6 if time allows).
+- Re-check every section 10 case end to end; i18n strings for ta/kn/ml UI (fallback is English today).
 
 ## Known issues
 
 - Seed relation names are Latin only, so Telugu cards read "Suresh భార్య". Consider adding a `relation_name_native` display field or transliterating in M6.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
-- The mic button is disabled until M2.
+- **Not verified with a real microphone yet:** hold-to-talk, auto-listen after read-back, the restart-while-held path, the level meter on Android Chrome. Headless Chrome has no speech recognition or TTS voices, so the e2e run exercised the samples/typed path and the "no voice → large text + tone" path. To check on a phone: Chrome on Android over HTTPS (tunnel), then hold and speak the golden sentence.
+- UI strings exist for te/hi/en; Tamil/Kannada/Malayalam visits work end to end but the card labels fall back to English until M6.
 - ta/kn/ml lexicons were written without a native-speaker review. Fused tens+unit number words are covered for dates (21–31) and common BP/weight values (x5); other fused forms (e.g. ಐವತ್ತಮೂರು = 53) are not yet listed. Spaced forms ("ಐವತ್ತು ಮೂರು") always work.
 - Read-backs show names in Latin when the stored name is in another script (e.g. a Telugu name read back in Tamil).
 
@@ -96,6 +122,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **Live deployment (M6): Vercel.** FastAPI + static build run natively. Vercel's filesystem is ephemeral, so the live link will use Postgres (Neon via the Vercel Marketplace) through an optional `DATABASE_URL`; Docker/local stay SQLite. The local `vercel` CLI shim currently fails (installed under a different Node version than the active one, node@26.13.1); fix with `npm i -g vercel`.
 - **Risk rule (decided 27 Nov):** keep systolic ≥ 140 OR diastolic ≥ 90. The golden 130/90 is already high risk; acceptance test 4 reworded in CLAUDE.md.
 - **Languages (decided 27 Nov):** the South Indian languages (te, ta, kn, ml) + hi + en get the full parser now; other Indian languages later if time allows. Onboarding (M6) lists all and lets her order up to 3; voice uses her first language, then the next.
+- **Voice UX:** a press shorter than 400 ms is a tap and listens until she stops talking; a longer press is hold-to-talk. Auto-listen after a read-back only happens when the visit itself was spoken (samples and typing never trigger a mic prompt). While the card is open the floating mic hides and 🎤 సరిచేయండి becomes the mic. "Please say it again" messages float just above the mic.
+- **Today after saving:** a visit closes that person's due item. High-risk and unconfirmed visits from today stay on top (red/amber) so "Tell the ANM" stays visible. Normal ones move to "Visited today" at the bottom.
 - **Team:** taumoeba (solo), Bathala Harshavardhan Reddy.
 - **Per-language lexicons** (`lexicon/lang/<code>.json`), selected by the ASHA's languages. English is always on because ASHAs mix English words in. Romanized Telugu/Hindi live in their language's file.
 - **Next-visit date** = the next occurrence strictly after today (saying "27th" on the 27th means next month). "కల్/कल" followed by "से/నుండి/since" is not treated as a date ("since yesterday").

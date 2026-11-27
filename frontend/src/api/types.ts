@@ -27,6 +27,7 @@ export interface DueItem {
   name_latin: string
   relation_type: RelationType
   relation_name: string
+  relation_name_native: string | null
   village: string
   category: 'pregnant' | 'mother' | 'child'
   high_risk: boolean
@@ -36,4 +37,146 @@ export interface DueItem {
 export interface TodayResponse {
   date: string
   items: DueItem[]
+  visited: VisitedItem[]
+}
+
+// ---- Parse / visits (keep in sync with backend/app/parser/parse.py) ----
+
+export interface FieldValue<T = unknown> {
+  value: T
+  source_text: string
+  confidence: number
+}
+
+export interface Bp {
+  sys: number
+  dia: number | null
+}
+
+export interface Medicine {
+  name: 'IFA' | 'Calcium' | 'Td' | string
+  quantity: number | null
+  given: boolean
+}
+
+export interface PersonValue {
+  beneficiary_id?: number
+  new?: boolean
+  name_native: string
+  name_latin: string
+  relation_type?: RelationType
+  relation_name?: string
+  relation_name_native?: string | null
+}
+
+export interface Fields {
+  person?: FieldValue<PersonValue | null>
+  pregnancy_month?: FieldValue<number>
+  bp?: FieldValue<Bp>
+  weight_kg?: FieldValue<number>
+  hb?: FieldValue<number>
+  medicines?: FieldValue<Medicine[]>
+  danger_signs?: FieldValue<string[]>
+  next_visit_date?: FieldValue<string | null>
+}
+
+export interface Candidate {
+  id: number
+  name_native: string
+  name_latin: string
+  relation_type: RelationType
+  relation_name: string
+  relation_name_native: string | null
+  village: string
+  category: string
+  score: number
+}
+
+export interface Issue {
+  code: string
+  field: string | null
+}
+
+export type Intent =
+  | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'new_person' | 'unclear'
+
+export interface ParseResult {
+  intent: Intent
+  language: string
+  fields: Fields
+  beneficiary_candidates: Candidate[]
+  issues: Issue[]
+  changed_fields: string[]
+  visit_type: string | null
+  high_risk: boolean
+  risk_reasons: string[]
+  readback: string
+  prompt: string
+  risk_text: string
+  extractor: string
+}
+
+export interface ParseContext {
+  fields?: Fields
+  beneficiary_id?: number
+  expect?: string
+}
+
+export interface VisitedItem {
+  visit_id: number
+  beneficiary_id: number
+  name_native: string
+  name_latin: string
+  relation_type: RelationType
+  relation_name: string
+  relation_name_native: string | null
+  village: string
+  high_risk: boolean
+  risk_reasons: string[]
+  confirmed: boolean
+}
+
+export interface SaveVisitResult {
+  high_risk: boolean
+  risk_reasons: string[]
+  due_created: string | null
+}
+
+export interface VisitRecord {
+  id: number
+  visit_date: string
+  visit_type: string
+  language: string
+  transcript: string
+  pregnancy_month: number | null
+  bp_sys: number | null
+  bp_dia: number | null
+  weight_kg: number | null
+  medicines: Medicine[]
+  danger_signs: string[]
+  next_visit_date: string | null
+  notes: string
+  high_risk: boolean
+  risk_reasons: string[]
+  confirmed: boolean
+}
+
+export interface BeneficiaryRecord {
+  id: number
+  name_native: string
+  name_latin: string
+  relation_type: RelationType
+  relation_name: string
+  relation_name_native: string | null
+  village: string
+  age: number | null
+  category: string
+  high_risk: boolean
+  risk_reasons: string[]
+}
+
+export interface PersonDetail {
+  beneficiary: BeneficiaryRecord
+  visits: VisitRecord[]
+  due_items: { id: number; due_date: string; kind: string; source: string }[]
 }

@@ -3,6 +3,7 @@ import { api } from './api/client'
 import { useFetch } from './api/useFetch'
 import { isLang, LangProvider } from './i18n'
 import Anm from './pages/Anm'
+import Person from './pages/Person'
 import Today from './pages/Today'
 
 // The ASHA's main language (first in her profile) drives every UI string.
@@ -17,6 +18,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Today profile={profile} />} />
           <Route path="/anm" element={<Anm />} />
+          <Route path="/person/:id" element={<Person />} />
           <Route path="*" element={<Today profile={profile} />} />
         </Routes>
       </BrowserRouter>

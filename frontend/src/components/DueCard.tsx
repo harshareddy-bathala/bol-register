@@ -1,10 +1,12 @@
+import { Link } from 'react-router'
 import type { DueItem } from '../api/types'
 import { useT } from '../i18n'
+import { relationText } from './format'
 import { AlertIcon, ClockIcon, KindIcon } from './icons'
 
 // One house on the Today list. Red = high risk, amber = overdue.
 export default function DueCard({ item }: { item: DueItem }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const tone = item.high_risk
     ? 'border-red-600 bg-red-50'
     : item.overdue
@@ -14,11 +16,13 @@ export default function DueCard({ item }: { item: DueItem }) {
   const showLatin = item.name_native !== item.name_latin
 
   return (
-    <li
-      className={`flex items-start gap-3 rounded-2xl border-2 p-3 shadow-sm ${tone}`}
-      data-testid="due-card"
-      data-high-risk={item.high_risk}
-    >
+    <li>
+      <Link
+        to={`/person/${item.beneficiary_id}`}
+        className={`flex items-start gap-3 rounded-2xl border-2 p-3 shadow-sm ${tone}`}
+        data-testid="due-card"
+        data-high-risk={item.high_risk}
+      >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white ${iconTone}`}>
         {item.high_risk ? <AlertIcon className="h-7 w-7" /> : <KindIcon kind={item.kind} className="h-7 w-7" />}
       </span>
@@ -29,7 +33,7 @@ export default function DueCard({ item }: { item: DueItem }) {
           {showLatin && <span className="ml-2 text-sm font-normal text-slate-500">{item.name_latin}</span>}
         </p>
         <p className="text-sm text-slate-700">
-          {t(`relation.${item.relation_type}`, { name: item.relation_name })} · {item.village}
+          {relationText(lang, item.relation_type, item.relation_name, item.relation_name_native)} · {item.village}
         </p>
         <p className="mt-1 text-sm text-slate-600">{t(`kind.${item.kind}`)}</p>
 
@@ -50,6 +54,7 @@ export default function DueCard({ item }: { item: DueItem }) {
           </p>
         )}
       </div>
+      </Link>
     </li>
   )
 }

@@ -55,3 +55,50 @@ export function KindIcon({ kind, className }: { kind: string } & P) {
   if (kind === 'immunisation') return <SyringeIcon className={className} />
   return <HouseIcon className={className} />
 }
+
+export const PersonIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+  </svg>
+)
+
+export const HeartIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
+    <path d="M7 12h3l1-2 2 4 1-2h3" />
+  </svg>
+)
+
+export const PillIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" />
+    <path d="m9.5 8.5 5 7" />
+  </svg>
+)
+
+export const CalendarIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </svg>
+)
+
+export const ScaleIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2" />
+  </svg>
+)
+
+export const CheckIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <path d="M5 12.5 10 17l9-10" />
+  </svg>
+)
+
+export const DropIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" />
+  </svg>
+)

@@ -24,9 +24,21 @@ function lookup(dict: Dict, key: string): string | undefined {
   return typeof cur === 'string' ? cur : undefined
 }
 
+/** Language names in their own script (for pickers and "Try in తెలుగు?"). */
+export const LANG_NAMES: Record<string, string> = {
+  te: 'తెలుగు', hi: 'हिंदी', en: 'English', ta: 'தமிழ்', kn: 'ಕನ್ನಡ', ml: 'മലയാളം',
+  mr: 'मराठी', bn: 'বাংলা', gu: 'ગુજરાતી', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ',
+}
+
 /** Translate `key` (dot path), filling {placeholders}. Falls back to English, then the key. */
 export function translate(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {
-  const raw = lookup(DICTS[lang], key) ?? lookup(DICTS.en, key) ?? key
+  return tr(lang, key, vars)
+}
+
+/** Like translate() but for any language code; unknown languages use English. */
+export function tr(lang: string, key: string, vars: Record<string, string | number> = {}): string {
+  const dict = isLang(lang) ? DICTS[lang] : DICTS.en
+  const raw = lookup(dict, key) ?? lookup(DICTS.en, key) ?? key
   return raw.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
 }
 
