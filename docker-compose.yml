@@ -16,6 +16,9 @@ services:
       HUMAN_CHECK: ${HUMAN_CHECK:-on}
       # Optional signing secret; empty = a random one kept on the bol-data volume.
       HUMAN_CHECK_SECRET: ${HUMAN_CHECK_SECRET:-}
+      # Sample data follows the calendar (always houses due today/tomorrow). "off" for real data.
+      DEMO_ROLLING: ${DEMO_ROLLING:-on}
+      DEMO_DAILY_RESET: ${DEMO_DAILY_RESET:-off}
     volumes:
       - bol-data:/data
     healthcheck:

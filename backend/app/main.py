@@ -6,11 +6,12 @@ Privacy: we never log request bodies, transcripts or health data.
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from . import human
+from . import demo, human
 from .config import static_dir
 from .db import get_engine, init_db
 from .routes import anm, ask, beneficiaries, health, parse, profile, today, visits, voice
@@ -23,6 +24,7 @@ async def lifespan(_: FastAPI):
     init_db()
     with Session(get_engine()) as session:
         seed_if_empty(session)
+        demo.ensure_current(session)
     yield
 
 
@@ -34,6 +36,7 @@ def create_app() -> FastAPI:
     ):
         app.include_router(r)
     _guard_writes(app)
+    _keep_demo_current(app)
     _mount_frontend(app)
     return app
 
@@ -55,6 +58,22 @@ def _guard_writes(app: FastAPI) -> None:
             and not human.cookie_valid(request.cookies.get(human.COOKIE))
         ):
             return JSONResponse({"error": "human_check_required"}, status_code=403)
+        return await call_next(request)
+
+
+def _roll_demo() -> None:
+    with Session(get_engine()) as session:
+        demo.ensure_current(session)
+
+
+def _keep_demo_current(app: FastAPI) -> None:
+    """Sample data follows the calendar (app/demo.py): checked once per IST day."""
+
+    @app.middleware("http")
+    async def roll_demo(request: Request, call_next):
+        path = request.url.path
+        if path.startswith("/api/") and not path.startswith(("/api/human/", "/api/health")):
+            await run_in_threadpool(_roll_demo)
         return await call_next(request)
 
 

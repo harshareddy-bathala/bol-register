@@ -70,3 +70,20 @@ def sarvam_llm_model() -> str:
     ~0.8 s and correct on the golden sentence, while sarvam-105b took 9 s or more.
     """
     return _env("SARVAM_LLM_MODEL") or "sarvam-105b-conversations"
+
+
+def _flag(name: str, default: bool) -> bool:
+    raw = _env(name).lower()
+    if not raw:
+        return default
+    return raw not in ("off", "0", "false", "no")
+
+
+def demo_rolling() -> bool:
+    """Sample data: move dates forward each day so today/tomorrow always have houses due."""
+    return _flag("DEMO_ROLLING", True)
+
+
+def demo_daily_reset() -> bool:
+    """Shared live demo: reseed on the first request of each IST day instead."""
+    return _flag("DEMO_DAILY_RESET", False)

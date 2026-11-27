@@ -81,3 +81,10 @@ class CorrectionLog(SQLModel, table=True):
     old_value: Optional[str] = None
     new_value: Optional[str] = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class DemoMeta(SQLModel, table=True):
+    """One row: the IST day the sample data was last anchored to (see app/demo.py)."""
+    __tablename__ = "demo_meta"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    anchor: date
