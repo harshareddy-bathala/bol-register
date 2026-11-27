@@ -1,6 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow } from './types'
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -66,6 +66,7 @@ export const api = {
     post<AskResult>('/api/ask', { transcript, language, languages }),
   anmVisits: (f: AnmFilters) => request<AnmVisit[]>(`/api/anm/visits${anmQuery(f)}`),
   highRisk: () => request<HighRiskRow[]>('/api/anm/high-risk'),
+  anmSummary: () => request<AnmSummary>('/api/anm/summary'),
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
   humanStatus: () => request<{ required: boolean; verified: boolean }>('/api/human/status'),
   humanVerify: (payload: string) => post<{ verified: boolean }>('/api/human/verify', { payload }),

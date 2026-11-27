@@ -144,3 +144,26 @@ def test_demo_reset(client):
     assert [x["name_latin"] for x in client.get("/api/anm/high-risk").json()] == ["Lakshmi"]
     # IDs start again at 1 (SQLite and Postgres), so a reset demo is identical.
     assert min(b["id"] for b in client.get("/api/beneficiaries").json()) == 1
+
+
+def test_anm_summary(client):
+    s = client.get("/api/anm/summary").json()
+    assert s["totals"]["visits"] == 20 and s["totals"]["high_risk_people"] == 1 and s["totals"]["people"] == 10
+    assert len(s["per_day"]) == 14 and s["per_day"][-1]["date"] == s["date"]
+    assert sum(d["visits"] for d in s["per_day"]) <= 20
+    # Seed: 4 due today, 4 tomorrow, 1 overdue; the high-risk Lakshmi is first today.
+    assert (len(s["due"]["today"]), len(s["due"]["tomorrow"]), len(s["due"]["overdue"])) == (4, 4, 1)
+    assert s["due"]["today"][0]["high_risk"] is True
+    assert {r["code"] for r in s["risk_reasons"]} == {"bp_high", "swelling"}
+    assert sum(v["people"] for v in s["villages"]) == 10
+    assert s["ashas"][0]["visits_total"] == 20 and s["ashas"][0]["name"]
+
+
+def test_anm_summary_counts_a_new_visit(client):
+    bid = next(b["id"] for b in client.get("/api/beneficiaries").json() if b["name_latin"] == "Padma")
+    before = client.get("/api/anm/summary").json()
+    client.post("/api/visits", json={"beneficiary_id": bid, "fields": {"bp": {"value": {"sys": 150, "dia": 95}, "source_text": "x", "confidence": 1}}})
+    after = client.get("/api/anm/summary").json()
+    assert after["per_day"][-1]["visits"] == before["per_day"][-1]["visits"] + 1
+    assert after["per_day"][-1]["high_risk"] == before["per_day"][-1]["high_risk"] + 1
+    assert after["totals"]["high_risk_people"] == 2

@@ -1,50 +1,59 @@
-// ANM dashboard (CLAUDE.md 11, desktop and tablet first, English): overview with
-// counts and an illustration, the high-risk list, the visits table with filters,
-// CSV export, printable register pages and a demo reset.
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+// ANM dashboard (CLAUDE.md 11, desktop and tablet first, English): overview
+// (counts, 14-day visits chart, risk reasons), the high-risk list, the due
+// board, the visits table (search, sort, filters, CSV), villages and ASHAs.
+// A name anywhere opens a quick look; the register page prints.
+import { useCallback, useEffect, useState } from 'react'
 import { anmQuery, api } from '../api/client'
-import type { AnmFilters, AnmVisit, HighRiskRow, Profile, TodayResponse } from '../api/types'
+import type { AnmFilters, AnmSummary, AnmVisit, HighRiskRow, Profile } from '../api/types'
+import AnmNav from '../components/anm/AnmNav'
+import DueBoard from '../components/anm/DueBoard'
 import HighRiskList from '../components/anm/HighRiskList'
+import QuickLook from '../components/anm/QuickLook'
+import RiskReasons from '../components/anm/RiskReasons'
+import VillagesAshas from '../components/anm/VillagesAshas'
+import VisitsChart from '../components/anm/VisitsChart'
 import VisitsTable from '../components/anm/VisitsTable'
-import { AlertIcon, ArrowIcon, DownloadIcon, GridIcon, ListIcon, ResetIcon } from '../components/icons'
-import Figure from '../components/illustrations/Figure'
-import StatusChip from '../components/StatusChip'
-import ThemeToggle from '../components/ThemeToggle'
-import MorphLink from '../lib/MorphLink'
-import { useMedia } from '../lib/useMedia'
+import { DownloadIcon } from '../components/icons'
+import Chip from '../components/ui/Chip'
+import { SkeletonCards } from '../components/ui/Skeleton'
 
-const NAV: [string, string, ReactNode][] = [
-  ['#overview', 'Overview', <GridIcon key="o" className="h-[18px] w-[18px]" />],
-  ['#high-risk', 'High risk', <AlertIcon key="h" className="h-[18px] w-[18px]" />],
-  ['#visits', 'Visits', <ListIcon key="v" className="h-[18px] w-[18px]" />],
-]
-
-function Stat({ n, label, tone }: { n: number | string; label: string; tone?: 'risk' | 'wait' }) {
+function Stat({ n, label, sub, tone }: { n: number | string; label: string; sub?: string; tone?: 'risk' | 'wait' }) {
   const color = tone === 'risk' ? 'text-risk' : tone === 'wait' ? 'text-wait' : 'text-ink'
   return (
     <div className="min-w-0 rounded-[22px] border border-line bg-surface p-4">
-      <p className={`font-display nums text-[44px] leading-none ${color}`}>{n}</p>
-      <p className="mt-2 text-[13.5px] text-ink-2">{label}</p>
+      <p className="text-caption text-ink-2">{label}</p>
+      <p className={`font-display nums mt-2 text-[44px] leading-none ${color}`}>{n}</p>
+      {sub && <p className="mt-1.5 text-micro text-mute">{sub}</p>}
     </div>
   )
 }
 
+const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+function rangeFor(days: number | null): Pick<AnmFilters, 'from' | 'to'> {
+  if (days === null) return { from: undefined, to: undefined }
+  const to = new Date()
+  const from = new Date(Date.now() - (days - 1) * 86400000)
+  return { from: iso(from), to: iso(to) }
+}
+const PRESETS: [string, number | null][] = [['All', null], ['Today', 1], ['7 days', 7], ['30 days', 30]]
+
 export default function Anm() {
   const [filters, setFilters] = useState<AnmFilters>({})
+  const [query, setQuery] = useState('')
   const [visits, setVisits] = useState<AnmVisit[] | null>(null)
   const [risky, setRisky] = useState<HighRiskRow[] | null>(null)
-  const [today, setToday] = useState<TodayResponse | null>(null)
+  const [sum, setSum] = useState<AnmSummary | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState(false)
   const [notice, setNotice] = useState('')
-  const desktop = useMedia('(min-width: 1024px)')
+  const [look, setLook] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [v, r, t, p] = await Promise.all([api.anmVisits(filters), api.highRisk(), api.today(), api.profile()])
+      const [v, r, s, p] = await Promise.all([api.anmVisits(filters), api.highRisk(), api.anmSummary(), api.profile()])
       setVisits(v)
       setRisky(r)
-      setToday(t)
+      setSum(s)
       setProfile(p)
       setError(false)
     } catch {
@@ -76,69 +85,20 @@ export default function Anm() {
 
   const set = (patch: AnmFilters) => setFilters((f) => ({ ...f, ...patch }))
   const confirmedCount = visits?.filter((v) => v.confirmed).length ?? 0
-  const filtered = !!(filters.high_risk || filters.from || filters.to)
+  const filtered = !!(filters.high_risk || filters.from || filters.to || query)
+  const preset = PRESETS.find(([, d]) => {
+    const r = rangeFor(d)
+    return r.from === filters.from && r.to === filters.to
+  })?.[0]
   const dateLine = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
   const input = 'min-h-11 rounded-full border border-line-strong bg-surface px-4 text-[14px] text-ink outline-none focus:border-ink'
 
-  const resetButton = (
-    <button type="button" onClick={() => void reset()} data-testid="demo-reset" className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[13.5px] text-ink-2 hover:border-ink hover:text-ink">
-      <ResetIcon className="h-4 w-4" /> Reset demo data
-    </button>
-  )
-  const footerTools = (
-    <div className="flex items-center gap-2">
-      {resetButton}
-      <ThemeToggle />
-    </div>
-  )
-
   return (
     <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)]" lang="en">
-      {/* Sidebar (desktop) */}
-      <aside className="hidden border-r border-line lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col px-5 py-6">
-          <MorphLink to="/" className="font-display text-[26px] leading-none">Bol-Register</MorphLink>
-          <p className="mt-1.5 text-[13px] text-mute">ANM dashboard</p>
-          <nav className="mt-8 flex flex-col gap-1" aria-label="Dashboard">
-            {NAV.map(([href, label, icon]) => (
-              <a key={href} href={href} className="flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[14.5px] text-ink-2 hover:bg-sunk hover:text-ink">
-                {icon} {label}
-              </a>
-            ))}
-            <MorphLink to="/app" className="flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[14.5px] text-ink-2 hover:bg-sunk hover:text-ink">
-              <ArrowIcon className="h-[18px] w-[18px]" /> ASHA app
-            </MorphLink>
-          </nav>
-          <div className="mt-auto flex flex-col items-start gap-3">
-            <StatusChip />
-            {desktop && footerTools}
-            <p className="text-[12px] leading-relaxed text-mute">Sample data — prototype. Fake people only; not an official register.</p>
-          </div>
-        </div>
-      </aside>
+      <AnmNav onReset={() => void reset()} />
 
       <div className="min-w-0">
-        {/* Top bar (phone and tablet) */}
-        <header className="sticky top-0 z-20 border-b border-line bg-paper lg:hidden">
-          <div className="flex items-center justify-between gap-3 px-[max(4vw,16px)] py-3">
-            <div>
-              <MorphLink to="/" className="font-display block text-[22px] leading-none">Bol-Register</MorphLink>
-              <p className="mt-1 text-[12.5px] text-mute">ANM dashboard</p>
-            </div>
-            <MorphLink to="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13.5px] font-medium">
-              ASHA app
-            </MorphLink>
-          </div>
-          <nav className="flex gap-1.5 overflow-x-auto px-[max(4vw,16px)] pb-3" aria-label="Dashboard">
-            {NAV.map(([href, label]) => (
-              <a key={href} href={href} className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-2 text-[13.5px] text-ink-2">
-                {label}
-              </a>
-            ))}
-          </nav>
-        </header>
-
-        <main className="mx-auto flex max-w-[1240px] flex-col gap-12 px-[max(4vw,16px)] py-8 lg:px-10 lg:py-10">
+        <main className="mx-auto flex max-w-[1240px] flex-col gap-14 px-[max(4vw,16px)] py-8 lg:px-10 lg:py-10">
           {error && (
             <p className="rounded-[20px] border border-wait-line bg-wait-bg p-4 text-wait">
               The server is not reachable.{' '}
@@ -148,82 +108,105 @@ export default function Anm() {
           {notice && <p className="rounded-[20px] border border-line bg-surface p-4 text-ink" role="status">{notice}</p>}
 
           {/* Overview */}
-          <section id="overview" className="grid scroll-mt-24 items-center gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="min-w-0">
-              <p className="text-[14px] text-mute">{dateLine}</p>
-              <h1 className="font-display mt-2 text-[clamp(38px,5vw,60px)] leading-[1.02]">{profile?.phc ?? 'Primary Health Centre'}</h1>
-              <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-ink-2">
-                Visits recorded by voice by the ASHAs of this PHC{profile ? `, including ${profile.name} in ${profile.village}` : ''}.
-              </p>
-              <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat n={visits?.length ?? '–'} label={filtered ? 'Visits (filtered)' : 'Visits recorded'} />
-                <Stat n={risky?.length ?? '–'} label="High risk, open" tone="risk" />
-                <Stat n={visits ? visits.length - confirmedCount : '–'} label="Not confirmed" tone="wait" />
-                <Stat n={today?.items.length ?? '–'} label="Houses due today" />
+          <section id="overview" className="scroll-mt-24">
+            <p className="text-small text-mute">{dateLine}</p>
+            <h1 className="font-display mt-2 text-[clamp(38px,5vw,60px)] leading-[1.02]">{profile?.phc ?? 'Primary Health Centre'}</h1>
+            <p className="mt-3 max-w-xl text-body text-ink-2">
+              Visits recorded by voice by the ASHAs of this PHC{profile ? `, including ${profile.name} in ${profile.village}` : ''}.
+            </p>
+            <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Stat n={sum?.totals.visits ?? '–'} label="Visits recorded" sub={sum ? `${sum.totals.people} people on the register` : undefined} />
+              <Stat n={risky?.length ?? '–'} label="High risk, open" tone="risk" sub="BP ≥ 140/90 or a danger sign" />
+              <Stat n={sum?.totals.unconfirmed ?? '–'} label="Not confirmed" tone="wait" sub="Saved without a yes" />
+              <Stat n={sum?.totals.due_today ?? '–'} label="Houses due today" sub={sum?.totals.overdue ? `${sum.totals.overdue} overdue` : 'None overdue'} />
+            </div>
+            {sum ? (
+              <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <VisitsChart days={sum.per_day} />
+                <RiskReasons rows={sum.risk_reasons} people={sum.totals.high_risk_people} />
               </div>
-            </div>
-            <div className="hidden rounded-[28px] border border-line bg-surface p-3 md:block">
-              <Figure name="hub" label="ASHAs linked to their ANM" intensity={0.7} />
-            </div>
+            ) : (
+              !error && <div className="mt-4"><SkeletonCards count={2} label="Loading" /></div>
+            )}
           </section>
 
-          {risky && <HighRiskList rows={risky} />}
+          {risky && <HighRiskList rows={risky} onOpen={setLook} />}
+          {sum && <DueBoard due={sum.due} onOpen={setLook} />}
 
           <section id="visits" aria-labelledby="visits-title" className="scroll-mt-24">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 id="visits-title" className="font-display text-[30px] leading-none">Visits</h2>
                 {visits && (
-                  <p className="mt-2 text-[13.5px] text-mute">
+                  <p className="mt-2 text-caption text-mute">
                     {visits.length} visits · {confirmedCount} confirmed · {visits.length - confirmedCount} not confirmed
                   </p>
                 )}
               </div>
-              <form className="flex flex-wrap items-end gap-2.5" onSubmit={(e) => e.preventDefault()} aria-label="Filters">
-                <label className={`press flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] ${filters.high_risk ? 'border-risk bg-risk-bg text-risk' : 'border-line-strong bg-surface text-ink'}`}>
-                  <input
-                    type="checkbox"
-                    checked={!!filters.high_risk}
-                    onChange={(e) => set({ high_risk: e.target.checked || undefined })}
-                    data-testid="filter-high-risk"
-                    className="h-4 w-4 accent-[var(--risk)]"
-                  />
-                  High risk only
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="pl-4 text-[12px] text-mute">From</span>
-                  <input type="date" value={filters.from ?? ''} onChange={(e) => set({ from: e.target.value || undefined })} className={input} data-testid="filter-from" />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="pl-4 text-[12px] text-mute">To</span>
-                  <input type="date" value={filters.to ?? ''} onChange={(e) => set({ to: e.target.value || undefined })} className={input} data-testid="filter-to" />
-                </label>
-                {filtered && (
-                  <button type="button" onClick={() => setFilters({})} className="min-h-11 px-3 text-[14px] text-ink-2 underline underline-offset-4">Clear</button>
-                )}
-                <a
-                  href={`/api/anm/export.csv${anmQuery(filters)}`}
-                  download
-                  data-testid="csv-export"
-                  className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper"
-                >
-                  <DownloadIcon className="h-4 w-4" /> Export CSV
-                </a>
-              </form>
+              <a
+                href={`/api/anm/export.csv${anmQuery(filters)}`}
+                download
+                data-testid="csv-export"
+                className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper"
+              >
+                <DownloadIcon className="h-4 w-4" /> Export CSV
+              </a>
             </div>
-            {visits ? <VisitsTable rows={visits} /> : !error && <p className="text-mute">Loading…</p>}
-            <p className="mt-3 max-w-3xl text-[12.5px] leading-relaxed text-mute">
-              Click a name for the printable register page. High risk = BP ≥ 140 systolic or ≥ 90 diastolic, or any danger sign
+
+            {/* Filters: one row above the table they scope */}
+            <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => e.preventDefault()} aria-label="Filters">
+              <label className="min-w-[200px] flex-1">
+                <span className="sr-only">Search by name or village</span>
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or village" className={`${input} w-full`} data-testid="visits-search" />
+              </label>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Date range">
+                {PRESETS.map(([label, days]) => (
+                  <Chip key={label} on={preset === label} onClick={() => set(rangeFor(days))}>{label}</Chip>
+                ))}
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="pl-4 text-micro text-mute">From</span>
+                <input type="date" value={filters.from ?? ''} onChange={(e) => set({ from: e.target.value || undefined })} className={input} data-testid="filter-from" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="pl-4 text-micro text-mute">To</span>
+                <input type="date" value={filters.to ?? ''} onChange={(e) => set({ to: e.target.value || undefined })} className={input} data-testid="filter-to" />
+              </label>
+              <label className={`press flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] ${filters.high_risk ? 'border-risk bg-risk-bg text-risk' : 'border-line-strong bg-surface text-ink'}`}>
+                <input
+                  type="checkbox"
+                  checked={!!filters.high_risk}
+                  onChange={(e) => set({ high_risk: e.target.checked || undefined })}
+                  data-testid="filter-high-risk"
+                  className="h-4 w-4 accent-[var(--risk)]"
+                />
+                High risk only
+              </label>
+              {filtered && (
+                <button type="button" onClick={() => { setFilters({}); setQuery('') }} className="min-h-11 px-3 text-[14px] text-ink-2 underline underline-offset-4">
+                  Clear
+                </button>
+              )}
+            </form>
+
+            <div className={`mt-4 transition-opacity ${visits && error ? 'opacity-60' : ''}`}>
+              {visits ? <VisitsTable rows={visits} query={query} onOpen={setLook} /> : !error && <SkeletonCards count={4} label="Loading" />}
+            </div>
+            <p className="mt-3 max-w-3xl text-micro leading-relaxed text-mute">
+              Click a name for a quick look and the printable register page. High risk = BP ≥ 140 systolic or ≥ 90 diastolic, or any danger sign
               (prototype rule, to be reviewed by a clinician against MoHFW guidance).
             </p>
           </section>
 
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-[12.5px] text-mute lg:hidden">
-            <span>Sample data — prototype. Fake people only; not an official register.</span>
-            {!desktop && footerTools}
+          {sum && <VillagesAshas s={sum} />}
+
+          <footer className="border-t border-line pt-6 text-micro text-mute lg:hidden">
+            Sample data — prototype. Fake people only; not an official register.
           </footer>
         </main>
       </div>
+
+      {look !== null && <QuickLook key={look} id={look} onClose={() => setLook(null)} />}
     </div>
   )
 }

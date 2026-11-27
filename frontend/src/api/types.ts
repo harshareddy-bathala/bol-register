@@ -254,6 +254,27 @@ export interface HighRiskRow {
   next_due: string | null
 }
 
+/** GET /api/anm/summary: the dashboard overview. */
+export interface DueBoardItem {
+  beneficiary_id: number
+  name_native: string
+  name_latin: string
+  relation: string
+  village: string
+  kind: string
+  due_date: string
+  high_risk: boolean
+}
+export interface AnmSummary {
+  date: string
+  totals: { visits: number; high_risk_people: number; unconfirmed: number; due_today: number; overdue: number; people: number }
+  per_day: { date: string; visits: number; high_risk: number }[]
+  risk_reasons: { code: string; count: number }[]
+  due: { overdue: DueBoardItem[]; today: DueBoardItem[]; tomorrow: DueBoardItem[] }
+  villages: { village: string; people: number; high_risk: number; visits_30d: number }[]
+  ashas: { name: string; village: string; phc: string; languages: string[]; visits_total: number; visits_7d: number; unconfirmed: number; last_visit: string | null }[]
+}
+
 export interface AnmFilters {
   high_risk?: boolean
   from?: string

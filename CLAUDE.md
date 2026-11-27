@@ -197,6 +197,7 @@ ANM dashboard `/anm` (desktop and tablet):
 2. High-risk list at the top with reasons.
 3. Register page per beneficiary: a clean printable register-style page (print CSS), clearly marked "Sample data — prototype, not an official form".
 4. CSV export button (`GET /api/anm/export.csv`).
+5. (Added 27 Nov per chat, redesign) Overview with counts, a 14-day visits chart (high-risk share in red) and risk reasons; a due board (overdue / today / tomorrow); search, sort and date presets on the visits table; a quick-look drawer per person; villages and ASHAs tables.
 
 Use fonts that render every supported script well, bundled via @fontsource (no external font requests). (Changed 27 Nov, redesign) Anek Telugu/Devanagari/Tamil/Kannada/Malayalam, Geist for Latin UI, Instrument Serif for display.
 
@@ -213,6 +214,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 - `POST /api/stt` (multipart audio + language) → transcript, or HTTP 503 `{error: "key_not_set"}`
 - `POST /api/tts` `{text, language}` → audio, or HTTP 503 `{error: "key_not_set"}`
 - `GET /api/anm/visits`, `GET /api/anm/high-risk`, `GET /api/anm/export.csv`
+- (Added 27 Nov per chat) `GET /api/anm/summary` → `{date, totals, per_day (14 days: visits, high_risk), risk_reasons, due {overdue, today, tomorrow}, villages, ashas}` for the dashboard overview.
 - `POST /api/demo/reset` → wipe and reseed (button in the ANM dashboard footer)
 - (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` returns 403 `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.
 

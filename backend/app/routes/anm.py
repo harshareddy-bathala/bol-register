@@ -7,7 +7,8 @@ verbatim transcript is not exported (the register does not need it).
 
 import csv
 import io
-from datetime import date
+from collections import Counter
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -15,7 +16,7 @@ from fastapi.responses import StreamingResponse
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Beneficiary, DueItem, Visit
+from ..models import AshaProfile, Beneficiary, DueItem, Visit
 from ..seed import reset
 from ..timeutil import today as ist_today
 
@@ -85,6 +86,76 @@ def anm_high_risk(session: Session = Depends(get_session)) -> list[dict]:
     # Most recent first: a mother flagged today is what the ANM must see first.
     out.sort(key=lambda r: r["last_visit_date"] or date.min, reverse=True)
     return out
+
+
+@router.get("/anm/summary")
+def anm_summary(session: Session = Depends(get_session)) -> dict:
+    """Everything the dashboard overview draws: counts, visits per day for the
+    last 14 days, open risk reasons, the due board, villages and ASHAs."""
+    today = ist_today()
+    visits = session.exec(select(Visit)).all()
+    people = {b.id: b for b in session.exec(select(Beneficiary)).all()}
+
+    days = [today - timedelta(days=i) for i in range(13, -1, -1)]
+    per_day = {d: {"date": d, "visits": 0, "high_risk": 0} for d in days}
+    for v in visits:
+        if v.visit_date in per_day:
+            per_day[v.visit_date]["visits"] += 1
+            per_day[v.visit_date]["high_risk"] += int(bool(v.high_risk))
+
+    reasons = Counter(r for b in people.values() if b.high_risk for r in (b.risk_reasons or []))
+
+    board: dict[str, list[dict]] = {"overdue": [], "today": [], "tomorrow": []}
+    open_due = session.exec(select(DueItem).where(DueItem.done == False).order_by(DueItem.due_date)).all()  # noqa: E712
+    for d in open_due:
+        col = "overdue" if d.due_date < today else "today" if d.due_date == today else "tomorrow" if d.due_date == today + timedelta(days=1) else None
+        b = people.get(d.beneficiary_id)
+        if col and b:
+            board[col].append({
+                "beneficiary_id": b.id, "name_native": b.name_native, "name_latin": b.name_latin,
+                "relation": _relation(b), "village": b.village, "kind": d.kind, "due_date": d.due_date,
+                "high_risk": b.high_risk,
+            })
+    for col in board.values():
+        col.sort(key=lambda r: not r["high_risk"])  # high risk first
+
+    month_ago = today - timedelta(days=30)
+    villages: dict[str, dict] = {}
+    for b in people.values():
+        row = villages.setdefault(b.village, {"village": b.village, "people": 0, "high_risk": 0, "visits_30d": 0})
+        row["people"] += 1
+        row["high_risk"] += int(bool(b.high_risk))
+    for v in visits:
+        b = people.get(v.beneficiary_id)
+        if b and v.visit_date >= month_ago:
+            villages[b.village]["visits_30d"] += 1
+
+    # Visits are not linked to an ASHA yet (one ASHA per demo), so each profile
+    # is credited with every visit. With several ASHAs this becomes a filter.
+    week_ago = today - timedelta(days=7)
+    last = max((v.visit_date for v in visits), default=None)
+    ashas = [{
+        "name": a.name, "village": a.village, "phc": a.phc, "languages": list(a.languages or []),
+        "visits_total": len(visits), "visits_7d": sum(1 for v in visits if v.visit_date > week_ago),
+        "unconfirmed": sum(1 for v in visits if not v.confirmed), "last_visit": last,
+    } for a in session.exec(select(AshaProfile)).all()]
+
+    return {
+        "date": today,
+        "totals": {
+            "visits": len(visits),
+            "high_risk_people": sum(1 for b in people.values() if b.high_risk),
+            "unconfirmed": sum(1 for v in visits if not v.confirmed),
+            "due_today": len(board["today"]),
+            "overdue": len(board["overdue"]),
+            "people": len(people),
+        },
+        "per_day": list(per_day.values()),
+        "risk_reasons": [{"code": c, "count": n} for c, n in reasons.most_common()],
+        "due": board,
+        "villages": sorted(villages.values(), key=lambda r: (-r["high_risk"], r["village"])),
+        "ashas": ashas,
+    }
 
 
 CSV_COLUMNS = [

@@ -376,6 +376,29 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - Checks: acceptance 8/8; flow, m3, m4 and m6 pass; axe clean on 14 screens; no page errors. The saved overlay and listening strip were checked with a fake mic.
   - The word-by-word caption needs a real voice: headless Chrome has none, so it is not verified here.
 
+- **Phase 6, ANM dashboard redesign (done, 27 Nov):**
+  - **Backend:** `GET /api/anm/summary`, computed in Python so it works on SQLite and Postgres:
+    - totals
+    - visits per day for 14 days (all + high risk)
+    - open risk reasons
+    - due board (overdue / today / tomorrow, high risk first)
+    - villages (people, high risk, visits in 30 days)
+    - ASHAs (this week, not confirmed, last visit)
+  - Visits are not linked to an ASHA yet, so with one ASHA per demo she is credited with all of them. +2 tests, **276 passing**.
+  - **Frontend:** `pages/Anm.tsx` is split into `components/anm/*`:
+    - `AnmNav`: sidebar / top bar, with reset and theme
+    - KPI tiles with a short explanation each
+    - `VisitsChart`: stacked columns ≤ 24 px, 2 px gap, 4 px rounded tops, legend, hover readout, screen-reader table. Ink/red pair checked with the dataviz validator: CVD ΔE 8.4 light / 11.2 dark, normal ΔE 23 / 17. The categorical lightness/chroma checks do not apply to a neutral + status pair.
+    - `RiskReasons`
+    - `DueBoard`
+    - `VisitsTable`: sortable headers with `aria-sort`, name/village search, presets All / Today / 7 / 30 days plus the custom range, high risk only, CSV
+    - `QuickLook`: right drawer with risk, next due, BP trend, visits, and the register link; any name opens it
+    - `VillagesAshas`
+  - Checks:
+    - axe clean on every screen, plus /anm and the quick look in light and dark
+    - m4 passes (filters, CSV, print PDF, reset)
+    - acceptance 8/8
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

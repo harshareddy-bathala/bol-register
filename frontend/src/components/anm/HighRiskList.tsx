@@ -5,7 +5,7 @@ import Tag from '../Tag'
 import { dateText, en } from './labels'
 
 // High-risk mothers at the top of the ANM dashboard, most recently flagged first.
-export default function HighRiskList({ rows }: { rows: HighRiskRow[] }) {
+export default function HighRiskList({ rows, onOpen }: { rows: HighRiskRow[]; onOpen: (id: number) => void }) {
   return (
     <section id="high-risk" aria-labelledby="hr-title" className="scroll-mt-24" data-testid="high-risk-list">
       <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -40,9 +40,14 @@ export default function HighRiskList({ rows }: { rows: HighRiskRow[] }) {
                   Last visit {dateText(r.last_visit_date) || '—'}
                   {r.next_due && <><br />Next due {dateText(r.next_due)}</>}
                 </p>
+                <span className="flex shrink-0 gap-1.5">
+                <button type="button" onClick={() => onOpen(r.beneficiary_id)} className="press inline-flex min-h-10 items-center rounded-full px-3 text-[13.5px] font-medium text-ink hover:bg-surface">
+                  Quick look
+                </button>
                 <Link to={`/anm/register/${r.beneficiary_id}`} className="press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-risk-line bg-surface px-3.5 text-[13.5px] font-medium text-ink hover:border-risk">
                   Register <ArrowIcon className="h-4 w-4" />
                 </Link>
+                </span>
               </div>
             </li>
           ))}
