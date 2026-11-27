@@ -13,6 +13,8 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+from human import pass_human_check
+
 MODE, OUT, BASE = sys.argv[1], sys.argv[2], sys.argv[3]
 WAV = sys.argv[4] if len(sys.argv) > 4 else None
 log = []
@@ -45,7 +47,7 @@ try:
                 calls.append(info)
         page.on("response", on_response)
 
-        page.goto(BASE)
+        pass_human_check(page, BASE)
         expect(page.get_by_test_id("due-card").first).to_be_visible()
         chip = page.get_by_test_id("status-chip")
         expect(chip).not_to_have_text("…")

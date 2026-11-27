@@ -26,6 +26,7 @@ Consequences for you:
 - NEVER commit secrets. Keys only come from environment variables. Provide `.env.example` with empty values.
 - In `docker-compose.yml`, pass optional keys as `environment:` entries with empty defaults, e.g. `SARVAM_API_KEY: ${SARVAM_API_KEY:-}`. Do NOT use a required `env_file`, because a missing `.env` would break startup.
 - The no-key mode is the default experience and must be genuinely good, not a stub.
+- (Added 27 Nov per chat) The human check in front of the app is self-hosted ALTCHA proof-of-work, so it needs no keys either. `HUMAN_CHECK` (default `on`, `off` disables) and optional `HUMAN_CHECK_SECRET` go in compose with empty-safe defaults.
 
 ## 3. Two modes: no keys (default) and with keys
 
@@ -47,12 +48,12 @@ If the browser has no speech recognition (e.g. Firefox), show: "Voice needs Chro
 
 ## 4. Stack and repo layout
 
-- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat).
-- Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide.
+- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat), `altcha` (human check, added 27 Nov per chat).
+- Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide. (Added 27 Nov per chat, redesign) `cube-motion` (rise/leave/morph/reveal on the Web Animations API), `@lucasmarkes/hairline` (monochrome line illustrations, lazy-loaded), `altcha` (human-check widget).
 - One Docker image, multi-stage: Node stage builds the frontend; Python stage serves the API and the built static files from FastAPI. One service in `docker-compose.yml`, port 8000, with a named volume for the SQLite file.
-- App URL: http://localhost:8000. ASHA app at `/`, ANM dashboard at `/anm`.
+- App URL: http://localhost:8000. (Changed 27 Nov per chat) Landing page at `/`; ASHA app at `/app` (`/app/ask`, `/app/person/:id`, `/app/welcome`); ANM dashboard at `/anm`. Both the app and the dashboard sit behind the human check (section 18). Old paths `/ask`, `/person/:id`, `/welcome` redirect.
 
-Pinned versions (M0, Nov 2026): Python 3.12 image, fastapi 0.165.0, uvicorn 0.54.0, sqlmodel 0.0.50, pydantic 2.14.4, httpx 0.29.0, rapidfuzz 3.14.6, indic-transliteration 2.3.83, tzdata, pytest 9.2.0. Node 26, react 19.3.1, react-router 8.5.3, vite 8.4.0, typescript 7.0.2, tailwindcss 4.3.5 (configured via `@tailwindcss/vite` and `@theme` in CSS, no tailwind.config.js), @fontsource Noto Sans Telugu/Devanagari 5.3.0.
+Pinned versions (M0, Nov 2026): Python 3.12 image, fastapi 0.165.0, uvicorn 0.54.0, sqlmodel 0.0.50, pydantic 2.14.4, httpx 0.29.0, rapidfuzz 3.14.6, indic-transliteration 2.3.83, tzdata, pytest 9.2.0. Node 26, react 19.3.1, react-router 8.5.3, vite 8.4.0, typescript 7.0.2, tailwindcss 4.3.5 (configured via `@tailwindcss/vite` and `@theme` in CSS, no tailwind.config.js), fonts (changed 27 Nov, redesign): @fontsource-variable/geist 5.3.0, @fontsource/instrument-serif 5.3.0, @fontsource-variable/anek-{telugu,devanagari,tamil,kannada,malayalam} 5.3.0; cube-motion 0.1.0, @lucasmarkes/hairline 0.5.1, altcha 3.7.0 (npm) and altcha 2.5.0 (PyPI).
 
 Fixed runtime rules:
 - "Today" always means today in Asia/Kolkata (`app/timeutil.py`), even though the container runs in UTC.
@@ -75,8 +76,8 @@ Layout (adjust if you have a good reason, and note it in PROGRESS.md):
   app/risk.py            high-risk rules
   tests/                 pytest
 /frontend
-  src/pages/             Onboarding, Today, Person, Ask, Anm, AnmRegisterPrint
-  src/components/        shared UI (Header, StatusChip, DueCard, MicButton, icons)
+  src/pages/             Landing, Onboarding, Today, Person, Ask, Anm, AnmRegisterPrint
+  src/components/        shared UI (Header, StatusChip, DueCard, MicButton, Sheet, HumanCheck, icons, motion/, landing/, illustrations/)
   src/api/               typed fetch client + response types
   src/voice/             useSpeechRecognition, useSpeak, voice state machine
   src/i18n/              te.json, hi.json, en.json (all UI + spoken strings)
@@ -157,11 +158,11 @@ A visit is high risk if BP systolic ≥ 140 or diastolic ≥ 90, or any danger s
 
 States: `idle → listening → processing → confirming → awaiting_answer → saved`, plus `asking_field`, `choosing_person`, `retry`, `error`. Keep it in one hook/module with clear transitions; log transitions in dev mode.
 
-1. `idle`: Today screen. Big round mic button (at least 88 px), in the bottom third, labelled "పట్టుకుని మాట్లాడండి" (hold and speak).
+1. `idle`: Today screen. Big round mic button (at least 88 px; since the 27 Nov redesign a breathing orb, see section 18), in the bottom third, labelled "పట్టుకుని మాట్లాడండి" (hold and speak).
 2. `listening`: while the button is held. Show a live level meter (Web Audio RMS) and the interim transcript. Label "వింటున్నాను" (listening). Release to stop. Chrome on Android may end recognition early during a long hold; if it ends while the button is still held, restart it and append the text.
 3. `processing`: send the transcript to `POST /api/parse`.
 4. `confirming`: show a confirm card, one row per field with an icon (person, pregnancy month, BP, tablets, danger signs, next date). Speak the read-back from the server, e.g. "లక్ష్మి, ఎనిమిది నెలలు, BP 130/90, ఐరన్ మాత్రలు ఇచ్చారు, తదుపరి చెకప్ నవంబర్ 20. సరేనా?" Keep every spoken reply under 10 seconds. Show two big buttons too: "✔ అవును" and "🎤 సరిచేయండి" (correct).
-5. `awaiting_answer`: the mic listens for yes/no/correction. Yes → save (`POST /api/visits`), say "సేవ్ అయింది" (saved), show a green tick, return to Today. No + field → correct only that field and read back only that field: "BP 140/90. సరేనా?". Just "no" → ask "ఏది తప్పు?" (What is wrong?). Tapping a row on the card lets her re-speak that one field.
+5. `awaiting_answer`: the mic listens for yes/no/correction. Yes → save (`POST /api/visits`), say "సేవ్ అయింది" (saved), show a tick (ink, not green, in the monochrome redesign), return to Today. No + field → correct only that field and read back only that field: "BP 140/90. సరేనా?". Just "no" → ask "ఏది తప్పు?" (What is wrong?). Tapping a row on the card lets her re-speak that one field.
 6. High risk: if the result is high risk, the card turns red and the app says "ఇది హై రిస్క్. ఈరోజే ANM కి చెప్పండి" (This is high risk. Tell the ANM today). The beneficiary moves to the top of Today in red and appears on the ANM dashboard high-risk list.
 7. Ask: "రేపు ఎవరి ఇంటికి వెళ్లాలి?" → spoken list of tomorrow's due visits, high-risk first, shown as cards. Answers come only from the database. If nothing is due, say so.
 8. New person: "కొత్త పేరు, సుజాత, రాజు భార్య" → read back "సుజాత, రాజు భార్య. సరేనా?" → yes → create beneficiary.
@@ -196,7 +197,7 @@ ANM dashboard `/anm` (desktop and tablet):
 3. Register page per beneficiary: a clean printable register-style page (print CSS), clearly marked "Sample data — prototype, not an official form".
 4. CSV export button (`GET /api/anm/export.csv`).
 
-Use fonts that render Telugu and Devanagari well (bundle Noto Sans Telugu and Noto Sans Devanagari via @fontsource, so no external font requests).
+Use fonts that render every supported script well, bundled via @fontsource (no external font requests). (Changed 27 Nov, redesign) Anek Telugu/Devanagari/Tamil/Kannada/Malayalam, Geist for Latin UI, Instrument Serif for display.
 
 ## 12. API (FastAPI, all JSON under `/api`)
 
@@ -212,6 +213,7 @@ Use fonts that render Telugu and Devanagari well (bundle Noto Sans Telugu and No
 - `POST /api/tts` `{text, language}` → audio, or HTTP 503 `{error: "key_not_set"}`
 - `GET /api/anm/visits`, `GET /api/anm/high-risk`, `GET /api/anm/export.csv`
 - `POST /api/demo/reset` → wipe and reseed (button in the ANM dashboard footer)
+- (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` returns 403 `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.
 
 ## 13. Seed data (fake only, never real people)
 
@@ -260,3 +262,14 @@ Final acceptance test (must pass on a fresh clone with no keys, in Chrome):
 6. "రేపు ఎవరి ఇంటికి వెళ్లాలి?" lists tomorrow's visits, high risk first.
 7. The same visit in Hindi works.
 8. `/anm` shows the visit, the print page renders, and CSV downloads.
+
+## 18. Redesign (added 27 Nov per chat): premium, minimal, monochrome
+
+- Palette: pure monochrome (ink on paper, hairline rules, light + dark following the system). Red only for high risk, amber only for waiting / not confirmed. Tokens live in `frontend/src/index.css` (`@theme inline`); never hard-code Tailwind palette colours (slate, teal…).
+- Landing page at `/` (English): hero with a live demo loop, how it works, ANM, languages, error cases, privacy. Its two buttons open the human check, then morph into `/app` or `/anm`.
+- Human check: self-hosted ALTCHA (invisible widget + our own orb UI), 7-day HttpOnly cookie, replay-protected. No keys, no third party.
+- Breathing orb (`components/motion/Orb.tsx`) for every listening/speaking moment: rest = slow breathe, listening = halo follows the mic level, thinking = sheen, speaking = ripples, saved = tick. Only transform/opacity animate (low-cost Android).
+- Morphs: cube-motion `Rise`/`Morph`/`Reveal`, and View Transitions for route changes (`lib/navigate.ts`, `lib/MorphLink.tsx`). Respect `prefers-reduced-motion`.
+- Illustrations: Hairline figures, lazy-loaded (`components/illustrations/Figure.tsx`), on the landing page and the ANM dashboard.
+- e2e scripts pass the human check like a person (`e2e/human.py`); run them with `uv run --with playwright --with altcha`.
+

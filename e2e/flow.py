@@ -6,6 +6,7 @@ Run against a fresh app (docker compose down -v && docker compose up --build):
 """
 import sys
 from playwright.sync_api import sync_playwright, expect
+from human import pass_human_check
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -18,7 +19,7 @@ try:
       page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
       errors = []
       page.on("pageerror", lambda e: errors.append(str(e)))
-      page.goto(BASE)
+      pass_human_check(page, BASE)  # landing -> human check -> /app
       expect(page.get_by_test_id("due-card").first).to_be_visible()
       log.append(f"due cards: {page.get_by_test_id('due-card').count()}, first high-risk: {page.get_by_test_id('due-card').first.get_attribute('data-high-risk')}")
       log.append(f"chip: {page.get_by_test_id('status-chip').inner_text()}")
@@ -61,13 +62,15 @@ try:
       expect(msg).to_be_visible(timeout=10000)
       log.append("garbled -> " + msg.inner_text().replace("\n", " "))
       page.screenshot(path=f"{OUT}/5-garbled.png")
-      # Second no_fields in a row -> offer her second language
+      # Second no_fields in a row -> offer her second language (the samples sheet closes after a pick)
+      page.get_by_text("Try a sample").or_(page.get_by_text("ఉదాహరణ ప్రయత్నించండి")).first.click()
       page.get_by_test_id("sample-garbled").click()
       page.wait_for_timeout(800)
       log.append("garbled x2 -> " + msg.inner_text().replace("\n", " "))
       page.screenshot(path=f"{OUT}/5b-garbled-twice.png")
 
       # 5. Hindi sample -> confirm card -> Yes
+      page.get_by_text("Try a sample").or_(page.get_by_text("ఉదాహరణ ప్రయత్నించండి")).first.click()
       page.get_by_test_id("sample-hindi").click()
       expect(page.get_by_test_id("confirm-yes")).to_be_enabled(timeout=10000)
       log.append("hindi card: " + card.inner_text().replace("\n", " / ")[:300])
@@ -76,6 +79,7 @@ try:
 
       # 6. Typed correction flow: English sample, then type a correction
       page.wait_for_timeout(3500)
+      page.get_by_text("Try a sample").or_(page.get_by_text("ఉదాహరణ ప్రయత్నించండి")).first.click()
       page.get_by_test_id("sample-english").click()
       expect(page.get_by_test_id("confirm-yes")).to_be_enabled(timeout=10000)
       card.get_by_text("Type instead (testing)").or_(card.get_by_text("టైప్ చేయండి (పరీక్ష కోసం)")).first.click()

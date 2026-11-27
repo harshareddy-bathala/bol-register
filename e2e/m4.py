@@ -9,6 +9,8 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+from human import pass_human_check
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
 log = []
@@ -25,7 +27,7 @@ try:
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(BASE)
+        pass_human_check(page, BASE)
         expect(page.get_by_test_id("due-card").first).to_be_visible()
 
         # 1. "రేపు ఎవరి ఇంటికి వెళ్లాలి?" -> spoken list + cards (acceptance test 6)
@@ -46,7 +48,7 @@ try:
         log.append("2 ask today: " + text(answer, 120) + " | first card high risk")
 
         # 3. Ask page: chat history + quick question
-        page.goto(f"{BASE}/ask")
+        page.goto(f"{BASE}/app/ask")
         expect(page.get_by_test_id("ask-history").locator("> li")).to_have_count(2)
         page.get_by_test_id("ask_today_q").click()
         expect(page.get_by_test_id("ask-history").locator("> li")).to_have_count(3, timeout=10000)
@@ -54,7 +56,7 @@ try:
         page.screenshot(path=f"{OUT}/m4-2-ask-page.png", full_page=True)
 
         # 4. Golden visit -> Ramesh's Lakshmi -> "కాదు, BP నూట నలభై" -> yes (acceptance test 4)
-        page.goto(BASE)
+        page.goto(f"{BASE}/app")
         page.get_by_text("ఉదాహరణ ప్రయత్నించండి").first.click()
         page.get_by_test_id("sample-golden-te").click()
         page.get_by_test_id("candidate-1").click()
@@ -72,7 +74,7 @@ try:
         # 5. ANM dashboard shows it: high-risk list + red row on top
         dash = browser.new_page(viewport={"width": 1280, "height": 900})
         dash.on("pageerror", lambda e: errors.append(str(e)))
-        dash.goto(f"{BASE}/anm")
+        pass_human_check(dash, BASE, "/anm")
         hr = dash.get_by_test_id("high-risk-row")
         expect(hr).to_have_count(2, timeout=10000)
         log.append("5 high-risk list: " + " || ".join(t.replace("\n", " / ") for t in hr.all_inner_texts()))

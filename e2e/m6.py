@@ -11,6 +11,8 @@ import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 
+from human import api_write, pass_human_check
+
 OUT, BASE = sys.argv[1], sys.argv[2]
 AXE = open(sys.argv[3]).read() if len(sys.argv) > 3 else None
 log, a11y = [], {}
@@ -23,6 +25,15 @@ def text(loc, n=300):
 def scan(page, name):
     if not AXE:
         return
+    # Let entrance animations (opacity) finish before checking contrast; the orb's
+    # breathing is infinite, so only finite running animations count.
+    page.wait_for_timeout(150)
+    for _ in range(40):
+        busy = page.evaluate("""() => document.getAnimations().filter(a => a.playState === 'running'
+          && a.effect && a.effect.getComputedTiming().endTime !== Infinity).length""")
+        if not busy:
+            break
+        page.wait_for_timeout(100)
     page.add_script_tag(content=AXE)
     res = page.evaluate("""async () => {
       const r = await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa']}})
@@ -33,9 +44,7 @@ def scan(page, name):
 
 
 def put_profile(body):
-    req = urllib.request.Request(f"{BASE}/api/profile", data=json.dumps(body).encode(), method="PUT",
-                                 headers={"Content-Type": "application/json"})
-    urllib.request.urlopen(req).read()
+    api_write(BASE, "/api/profile", "PUT", body)
 
 
 try:
@@ -47,7 +56,13 @@ try:
 
         # 1. First run -> onboarding
         page.goto(BASE)
-        expect(page).to_have_url(f"{BASE}/welcome")
+        scan(page, "landing")
+        page.get_by_test_id("nav-app").click()
+        expect(page.get_by_test_id("human-check")).to_be_visible()
+        page.wait_for_timeout(700)
+        scan(page, "human-check")
+        page.get_by_test_id("human-check-button").click()
+        expect(page).to_have_url(f"{BASE}/app/welcome", timeout=30000)
         scan(page, "onboarding-1")
         page.get_by_test_id("lang-te").click()  # seeded profile has te first: unselect it,
         page.get_by_test_id("lang-hi").click()
@@ -85,18 +100,18 @@ try:
 
         # 3. Reload: onboarding does not come back
         page.reload()
-        expect(page).to_have_url(f"{BASE}/")
+        expect(page).to_have_url(f"{BASE}/app")
         log.append("6 reload stays on Today")
 
         # 4. Other screens for the a11y scan
-        for path, name in (("/ask", "ask"), ("/person/1", "person"), ("/anm", "anm"), ("/anm/register/1", "register")):
+        for path, name in (("/app/ask", "ask"), ("/app/person/1", "person"), ("/anm", "anm"), ("/anm/register/1", "register")):
             page.goto(BASE + path)
             page.wait_for_timeout(800)
             scan(page, name)
 
         # 5. A fresh browser can skip onboarding
         other = browser.new_page(viewport={"width": 360, "height": 780})
-        other.goto(BASE)
+        pass_human_check(other, BASE, "/app/welcome")
         other.get_by_test_id("ob-skip").click()
         expect(other.get_by_test_id("due-card").first).to_be_visible()
         log.append("7 skip -> Today")

@@ -9,6 +9,8 @@ import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 
+from human import pass_human_check
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
 log = []
@@ -31,7 +33,7 @@ try:
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(BASE)
+        pass_human_check(page, BASE)
         expect(page.get_by_test_id("due-card").first).to_be_visible()
         card = page.get_by_test_id("confirm-card")
         yes = page.get_by_test_id("confirm-yes")

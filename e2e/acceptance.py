@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
 
+from human import api_write, pass_human_check
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
 results = []
@@ -44,7 +46,7 @@ try:
         page.on("pageerror", lambda e: errors.append(str(e)))
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()  # the app's "today" is IST
         get("/api/health")
-        urllib.request.urlopen(urllib.request.Request(BASE + "/api/demo/reset", method="POST")).read()
+        api_write(BASE, "/api/demo/reset")
 
         def sample(sid):
             if not page.get_by_test_id(f"sample-{sid}").is_visible():
@@ -52,7 +54,7 @@ try:
             page.get_by_test_id(f"sample-{sid}").click()
 
         # 0. First run shows onboarding; skip to the seeded ASHA.
-        page.goto(BASE)
+        pass_human_check(page, BASE)
         page.get_by_test_id("ob-skip").click()
 
         # 1. Today shows seeded due visits with high risk on top.
@@ -139,7 +141,7 @@ try:
 
         # 8. /anm shows the visit, the print page renders, CSV downloads.
         dash = browser.new_page(viewport={"width": 1280, "height": 900})
-        dash.goto(BASE + "/anm")
+        pass_human_check(dash, BASE, "/anm")
         rows = dash.get_by_test_id("visit-row")
         expect(rows.first).to_contain_text("Lakshmi", timeout=10000)
         n_rows = rows.count()

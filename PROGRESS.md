@@ -259,9 +259,39 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
   - Verified live: health check passing, HTTP→HTTPS redirect, `/` and `/anm` 200, `e2e/acceptance.py` **8/8 PASS** in Chrome against the live URL.
   - The data survived a machine restart (23 visits before and after). The demo was then reset to the fresh seed.
 
+## Done (27 Nov 2026): premium monochrome redesign, landing page, human check
+
+- **Design system** (`frontend/src/index.css`): pure monochrome tokens (paper, surface, ink, mute, hairline lines) in light and dark (follows the system), print always light.
+  - Red is used only for high risk and amber only for waiting / not confirmed. No Tailwind palette colours remain in the code.
+  - Fonts: Instrument Serif (display), Geist (Latin UI, tabular numbers), and Anek Telugu/Devanagari/Tamil/Kannada/Malayalam. Noto was removed. A phone downloads only the scripts on screen (`unicode-range`).
+  - Line icons replace the emoji in the UI. The i18n strings keep their emoji; `plain()` strips them for display.
+- **Breathing orb** (`components/motion/Orb.tsx`): CSS only, animating transform/opacity.
+  - States: rest, listening (halo follows the mic level), thinking, speaking (needs the new `speaking` flag from `useSpeak`), saved, error, plus a risk tone.
+  - Used for the mic dock and desktop panel, the confirm sheet header, Ask answers, the human check, onboarding and the landing page.
+- **Motion:** cube-motion `Rise` (sheets, lists, steps), `Morph` via `MorphText` (mic label, correct button, landing language word, hero card values), and `Reveal` (landing sections). View Transitions run through `lib/navigate.ts` + `lib/MorphLink.tsx`: the landing orb morphs into the app orb, and a card's name into the Person title. All respect reduced motion.
+- **Routes:** landing `/` (lazy chunk), ASHA app `/app/*`, ANM `/anm/*`, with redirects from the old paths.
+- **Human check:** self-hosted ALTCHA (`backend/app/human.py`, `routes/human.py`; widget 3.7.0 invisible + own UI in `components/HumanCheck.tsx`).
+  - PoW v2 PBKDF2/SHA-256, cost 5000, 10-minute challenges, a replay guard, and a 7-day HttpOnly signed cookie (`Secure` behind HTTPS).
+  - Middleware: every non-GET `/api/*` except `/api/human/*` → 403 `human_check_required` without the cookie. The client treats that like offline (the visit is kept as waiting) and sends her through the check.
+  - `HUMAN_CHECK=off` disables it. The secret comes from `HUMAN_CHECK_SECRET`, else a file beside the SQLite DB.
+- **Screens:**
+  - Today has a mobile dock (samples · orb · questions), a counts row, sections (needs attention / due today / visited), a samples bottom sheet, and two columns on desktop with an orb panel.
+  - The confirm card is a bottom sheet with the orb speaking the read-back.
+  - Person has a hairline timeline. Ask is chat bubbles with orb answers. Onboarding has step dots and ink tiles. The print page is refined.
+- **ANM dashboard:** desktop sidebar or phone top bar; overview with PHC name, stat tiles and a Hairline `Hub` illustration; high-risk cards; a table with a red/amber row edge (cards below 768 px); filter pills; empty state with the `Basket` figure.
+- **Landing page:** hero demo loop (the orb listens → the Telugu words write in → the ghost register card fills → read-back → "అవును" → saved), a facts strip, how it works (Hairline figures), the ANM section, six language tiles, error cases with orb states, privacy (`Padlock`), closing call to action, footer.
+- **Accessibility:** a sheet makes the page behind it `inert`. axe WCAG 2 A/AA is clean on 10 screens (landing, check, onboarding ×2, confirm, Today, Ask, Person, ANM, register).
+- **Tests:**
+  - **273 pytest passing** (+12 in `tests/test_human.py`). Other API tests run with `HUMAN_CHECK=off`.
+  - e2e: every script passes the check like a person (`e2e/human.py`). API writes from scripts use `api_write()`, which solves the puzzle in Python, so the scripts run with `uv run --with playwright --with altcha`.
+  - On a local no-key server with the check on: `acceptance.py` 8/8, `flow.py`, `m3.py`, `m4.py`, `m6.py` all pass with no page errors.
+  - Firefox (no speech, no View Transitions) and Chrome with reduced motion: full sample → save → timeline flow works.
+- **Bundle:** the app's first load is ~121 KB gzipped JS + 24 KB CSS. Landing (7 KB), ANM (4 KB), ALTCHA (37 KB) and Hairline (49 KB) are lazy chunks.
+
 ## Next
 
-- Test hold-to-talk on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
+- Deploy the redesign: `fly deploy --ha=false --remote-only`, then `e2e/acceptance.py` against the live URL.
+- Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
 - On demo day: `min_machines_running = 1` in fly.toml + `fly deploy --ha=false --remote-only`, so nobody waits for a wake-up.
 - Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
 - Optional: native-speaker review of the ta/kn/ml text.
@@ -276,6 +306,10 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - Read-backs show names in Latin when the stored name is in another script (e.g. a Telugu name read back in Tamil).
 
 ## Decisions
+
+- **Redesign (27 Nov, per chat):** pure monochrome palette (chosen from a preview of four), landing at `/` with the app at `/app`, self-hosted ALTCHA human check, breathing orbs for every speaking/listening moment. The saved tick is ink, not green.
+- **Human check scope:** only writes are guarded. Reads stay open (fake data), and the check never blocks the offline queue: a 403 keeps the visit waiting.
+- **Samples sheet closes after a pick** so the result is visible; the e2e scripts reopen it.
 
 - **Layout additions** (vs CLAUDE.md suggestion): `app/routes/` (one router per area, keeps main.py small), `app/config.py`, `app/timeutil.py`, `app/providers/status.py`; frontend `src/components/`, `src/api/`. CLAUDE.md updated.
 - **Timezone:** "today" = Asia/Kolkata via zoneinfo + `tzdata` pip package (slim image has no system tz db).

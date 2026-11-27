@@ -6,7 +6,7 @@ Bol-Register is a voice-first register for ASHA workers, India's village health 
 
 Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
 
-**Live demo:** https://bol-register.fly.dev (ASHA app) · https://bol-register.fly.dev/anm (ANM dashboard). No keys, fake sample data; open it in Chrome on an Android phone to try hold-to-talk.
+**Live demo:** https://bol-register.fly.dev (landing page → ASHA app at `/app`, ANM dashboard at `/anm`). No keys, fake sample data; open it in Chrome on an Android phone to try hold-to-talk.
 
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 
@@ -18,13 +18,17 @@ cd bol-register
 docker compose up --build
 ```
 
-Then open **http://localhost:8000** (ASHA app). The ANM dashboard is at http://localhost:8000/anm.
+Then open **http://localhost:8000**. The landing page has two doors: **Open the app** (the ASHA app at `/app`) and **ANM dashboard** (`/anm`). Both go through a one-tap **human check** first ("I'm not a robot", about a second); after that the browser goes straight in for 7 days.
 
 That's all. The app works fully with **no API keys**: browser speech and a built-in rule-based parser. The header chip shows the active mode: `Voice: browser · Parser: built-in`.
 
 The first visit in a browser opens a short **onboarding**: pick up to 3 languages in order (the screen switches to the first one), enter a name and village, then do one practice visit. Tap **Skip** to use the sample ASHA (Saraswathi, Telugu · Hindi · English).
 
 To start over with fresh sample data: `docker compose down -v && docker compose up --build`.
+
+### Human check (bot check), no keys
+
+The check is self-hosted [ALTCHA](https://altcha.org) proof-of-work: the server signs a small puzzle, the browser solves it in a web worker, the server verifies it once (replays are refused) and sets a signed, HttpOnly session cookie. There is no third party, no tracking cookie and no key to set. Every API **write** (parse, visits, people, profile, ask, speech, demo reset) needs the cookie, which protects the live demo's data and any Sarvam credits from scripts; reads stay open because the data is fake. `HUMAN_CHECK=off` turns it off (e.g. for local scripts); `HUMAN_CHECK_SECRET` optionally fixes the signing secret (otherwise a random one is kept next to the SQLite file).
 
 ## Languages
 
@@ -37,16 +41,16 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 
 ## Try it in 2 minutes
 
-1. Open http://localhost:8000 and tap **Skip** on the first-run screen (or pick your languages). Today's houses are listed, with the high-risk mother (red) on top.
-2. Hold the big mic (Chrome/Edge) and say, or open **Try a sample** and tap:
+1. Open http://localhost:8000, tap **Open the app**, then **I'm not a robot**. Tap **Skip** on the first-run screen (or pick your languages). Today's houses are listed, with the high-risk mother (red) on top.
+2. Hold the breathing orb (Chrome/Edge) and say, or tap **Try a sample** beside it and pick:
    *"లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ"*
 3. There are two Lakshmis, so the app asks *"రమేష్ భార్య లక్ష్మి ఆ?"*. Say "అవును" or tap the right one.
 4. The card shows month 8, BP 130/90, iron given and next date the 20th, and it is read back in Telugu. 130/90 meets the prototype high-risk rule, so the card is red.
-5. Say a correction such as *"కాదు, BP నూట నలభై"*: only BP changes. Then say "అవును" or tap ✔. It saves and appears on Today; tap it for her timeline.
+5. Say a correction such as *"కాదు, BP నూట నలభై"*: only BP changes. Then say "అవును" or tap **అవును**. It saves and appears on Today; tap it for her timeline.
 6. Try the **garbled** sample: "సరిగ్గా వినపడలేదు, మళ్ళీ చెప్పండి" and nothing is saved. Also try the Hindi, Tamil, English and romanized samples.
 7. Try the **new name** sample (సుజాత is not in the register): the app asks *"సుజాత కొత్త వాళ్ళా?"* (someone new?). Say "అవును", add *"రాజు భార్య"* if you like, say "అవును" again, and she is added and the visit continues. Saying *"కొత్త పేరు, గీత, రాజు భార్య"* adds a person without a visit. A visit with no name gets *"ఎవరి ఇంటికి వెళ్ళారు? పేరు చెప్పండి."*, which asks for the name only and keeps the rest.
-8. Tap **❓ రేపు ఎవరి ఇంటికి వెళ్లాలి?** (or hold the mic and ask it): the app says *"రేపు 4 ఇళ్ళు: …"* and shows those houses as cards, high risk first. The answer comes only from the register. The **ప్రశ్నలు** (questions) screen keeps a chat-style list of what she asked.
-9. Open http://localhost:8000/anm (the ANM nurse's dashboard). It shows the high-risk list on top, including the visit you just saved, then the visits table with filters (high risk only, date range) and **Export CSV**. Click a name for a printable register page. **Reset demo data** in the footer restores the sample data.
+8. Tap **రేపు ఎవరి ఇంటికి వెళ్లాలి?** (or hold the mic and ask it): the app says *"రేపు 4 ఇళ్ళు: …"* and shows those houses as cards, high risk first. The answer comes only from the register. The **ప్రశ్నలు** (questions) screen keeps a chat-style list of what she asked.
+9. Open http://localhost:8000/anm (the ANM nurse's dashboard; on a phone it becomes stacked cards). It shows the high-risk list on top, including the visit you just saved, then the visits table with filters (high risk only, date range) and **Export CSV**. Click a name for a printable register page. **Reset demo data** (sidebar, or the footer on a phone) restores the sample data.
 10. Turn the network off (DevTools → Network → Offline) and tap a sample: it is kept on the phone as an amber "waiting" card and opens again by itself when the network is back. A visit confirmed while offline is saved on the phone and sent automatically later.
 
 No microphone? Use the samples, or **Type instead (testing)**, which also works for answers on the card. Typed text in another of her scripts (e.g. Devanagari) runs that visit in that language.
@@ -72,7 +76,8 @@ How the keyed mode works:
 ## Architecture
 
 ```
- Phone / browser (React + Vite + Tailwind)          ASHA app /  ·  ANM dashboard /anm
+ Phone / browser (React + Vite + Tailwind)   landing /  ·  ASHA app /app  ·  ANM dashboard /anm
+   ├─ human check: ALTCHA widget (invisible) solves /api/human/challenge → signed cookie
    ├─ Web Speech API (live text; the STT without a key)
    ├─ MediaRecorder → /api/stt          (with a key: Sarvam Saaras v4, code-mix)
    ├─ /api/tts → audio, else speechSynthesis, else large text + tone
@@ -84,6 +89,7 @@ How the keyed mode works:
    │                └─ with a key: Sarvam LLM fills gaps, kept only if grounded in the transcript
    ├─ /api/visits, /api/beneficiaries, /api/today, /api/ask, /api/profile
    ├─ /api/anm/visits · /api/anm/high-risk · /api/anm/export.csv · /api/demo/reset
+   ├─ /api/human/challenge · /api/human/verify · /api/human/status; writes need the cookie
    ├─ read-back templates per language · risk rules
    ├─ serves the built React app (SPA fallback)
    └─ SQLite on a named Docker volume (/data/bol-register.db)
@@ -93,15 +99,19 @@ How the keyed mode works:
 
 ```
 backend/app/main.py        FastAPI app + static serving
-backend/app/routes/        API routers (health, profile, today, parse, visits, beneficiaries, ask, anm, voice)
+backend/app/routes/        API routers (health, profile, today, parse, visits, beneficiaries, ask, anm, voice, human)
+backend/app/human.py       human check: ALTCHA puzzles, replay guard, signed session cookie
 backend/app/models.py      SQLite tables (SQLModel)
 backend/app/seed.py        fake sample data, dates relative to today (IST)
 backend/app/parser/        rule-based parser + lexicons (lexicon/lang/<code>.json) + LLM merge
 backend/app/templates/     read-back sentences per language (readback/<code>.json)
 backend/app/providers/     STT / TTS / LLM providers with no-key behaviour
 backend/tests/             pytest (parser, API, providers with Sarvam mocked)
-frontend/src/pages/        screens: Onboarding, Today, Person, Ask, Anm, AnmRegisterPrint
-frontend/src/components/   shared UI (Header, StatusChip, DueCard, MicButton, ConfirmCard, anm/)
+frontend/src/pages/        screens: Landing, Onboarding, Today, Person, Ask, Anm, AnmRegisterPrint
+frontend/src/components/   shared UI (Header, StatusChip, PersonCard, MicButton, ConfirmCard, Sheet, HumanCheck, anm/, landing/)
+frontend/src/components/motion/  the breathing Orb and MorphText (cube-motion)
+frontend/src/components/illustrations/  Hairline line illustrations, loaded lazily
+frontend/src/index.css     design tokens (monochrome, light + dark), orb CSS, view transitions
 frontend/src/voice/        voice flow state machine, mic, recorder, read-back, offline queue
 frontend/src/i18n/         te, ta, kn, ml, hi, en .json: every UI string
 e2e/                       Playwright checks in real Chrome (acceptance.py = the final test)
@@ -114,14 +124,14 @@ fly.toml, render.yaml      hosted deploys of the same image (see DEPLOY.md)
 ## Running tests and dev servers
 
 Final acceptance test (CLAUDE.md section 17, no keys, real Chrome) against a fresh `docker compose up --build`:
-`uv run --with playwright python e2e/acceptance.py /tmp/shots`. It runs the 8 acceptance steps in order and prints PASS/FAIL for each.
+`uv run --with playwright --with altcha python e2e/acceptance.py /tmp/shots`. It runs the 8 acceptance steps in order and prints PASS/FAIL for each.
 
 More end-to-end checks:
-`uv run --with playwright python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
-`uv run --with playwright python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save) and
-`uv run --with playwright python e2e/m4.py /tmp/shots` (questions, correction to 140/90 → red on `/anm`, filters, CSV, print page as PDF, demo reset).
-`uv run --with playwright python e2e/m6.py /tmp/shots http://localhost:8000 axe.min.js` (onboarding, Tamil UI, and an axe-core WCAG 2 A/AA scan of every screen; get `axe.min.js` with `npm pack axe-core`).
-Keyed mode: `uv run --with playwright python e2e/m5.py keyed /tmp/shots http://localhost:8000 speech.wav`. Chrome's fake microphone plays `speech.wav` (any spoken visit, 16–48 kHz WAV), so hold-to-talk → Sarvam STT → LLM → Bulbul runs with no person present. `… m5.py badkey …` against a server started with `SARVAM_API_KEY=invalid` checks every fallback.
+`uv run --with playwright --with altcha python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
+`uv run --with playwright --with altcha python e2e/m3.py /tmp/shots` (new / unknown / missing name, offline parse and offline save) and
+`uv run --with playwright --with altcha python e2e/m4.py /tmp/shots` (questions, correction to 140/90 → red on `/anm`, filters, CSV, print page as PDF, demo reset).
+`uv run --with playwright --with altcha python e2e/m6.py /tmp/shots http://localhost:8000 axe.min.js` (onboarding, Tamil UI, and an axe-core WCAG 2 A/AA scan of every screen; get `axe.min.js` with `npm pack axe-core`).
+Keyed mode: `uv run --with playwright --with altcha python e2e/m5.py keyed /tmp/shots http://localhost:8000 speech.wav`. Chrome's fake microphone plays `speech.wav` (any spoken visit, 16–48 kHz WAV), so hold-to-talk → Sarvam STT → LLM → Bulbul runs with no person present. `… m5.py badkey …` against a server started with `SARVAM_API_KEY=invalid` checks every fallback.
 
 ```bash
 # Backend tests (Python 3.12)
@@ -150,6 +160,16 @@ The same Docker image runs on a container host. One HTTPS URL serves the ASHA ap
 
 None of these hosts has an India region yet.
 
+## Design
+
+Premium, minimal and monochrome: ink on paper with hairline rules, in light and dark (it follows the phone's setting). Colour only carries meaning: **red = high risk**, **amber = waiting / not confirmed**.
+
+- **The orb.** One living element: the mic is a breathing orb. It breathes at rest, its halo follows the live mic level while she speaks, it shimmers while the app understands, and it ripples while the app reads back. It's pure CSS (only `transform` and `opacity` animate, no blur), so it stays smooth on low-cost Android phones.
+- **Morphs.** Labels morph letter by letter (hold to speak → listening), sheets rise in and leave ([cube-motion](https://www.npmjs.com/package/cube-motion)), and pages morph with the View Transitions API: the landing orb becomes the app's mic, and a person's name flies from her card to her page. Everything respects *reduce motion*.
+- **Type.** A premium face per script, all bundled: Instrument Serif for display, Geist for Latin UI and numbers, and Anek Telugu / Devanagari / Tamil / Kannada / Malayalam, one family drawn for all the Indian scripts. A phone downloads only the scripts on screen.
+- **Illustrations.** Monochrome isometric line figures ([Hairline](https://www.npmjs.com/package/@lucasmarkes/hairline), MIT) on the landing page and the ANM dashboard, loaded lazily so they never slow the ASHA app.
+- **Mobile first.** The phone layout has a dock (samples · orb · questions) and bottom sheets. Desktop has two columns with the orb and samples in a side panel. The ANM dashboard has a sidebar on desktop and stacked cards on a phone.
+
 ## Known limitations
 
 - The ANM dashboard is in English only and shows every ASHA's visits (there is one seeded ASHA; no login or per-ASHA filter in the prototype).
@@ -159,6 +179,7 @@ None of these hosts has an India region yet.
 - Browser speech voices vary: many desktops have no Telugu voice, so the read-back is then shown large with a short tone.
 - The Tamil, Kannada and Malayalam lexicons, read-backs and UI text were written without a native-speaker review.
 - Onboarding is remembered per browser (localStorage). There is one ASHA profile on the server.
+- The human check needs JavaScript and Web Crypto (every modern browser). If the server is unreachable, the app still opens and visits wait in the offline queue until the check can be passed.
 - Not yet tested with a real microphone on an Android phone. The e2e checks use samples, typed text and Chrome's fake microphone.
 
 ## Privacy and safety
@@ -167,6 +188,7 @@ None of these hosts has an India region yet.
 - Browser speech recognition (Chrome/Edge) may send audio to the browser vendor's servers. A production version would use India-hosted speech providers.
 - With a Sarvam key, the recorded audio, the transcript and read-back text go to Sarvam AI (an Indian provider). Nothing is stored by the app beyond the saved visit; audio is never stored. The server logs only the kind of failure (e.g. "ReadTimeout"), never content.
 - No location tracking, no analytics, and no health data in notifications or logs (the server runs with access logs off).
+- The human check is self-hosted: no third-party captcha, no fingerprinting service; its only cookie is the signed "verified" session cookie.
 - **Risk thresholds are for this prototype only** (BP ≥ 140/90 or any danger sign). They must be reviewed against MoHFW guidance by a clinician before any real use. The app never diagnoses or suggests medicines; it only records and flags.
 
 ## Team
