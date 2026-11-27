@@ -1,11 +1,14 @@
 // First run (CLAUDE.md 5 and 11.1): pick up to 3 languages in order (main first),
 // name and village, then one practice run. Skippable to the seeded sample profile.
 // The screen switches to her first language as soon as she picks it.
+import { Rise } from 'cube-motion/react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import Footer from '../components/Footer'
+import { ArrowIcon, BackIcon } from '../components/icons'
+import Orb from '../components/motion/Orb'
+import { useMorphNavigate } from '../lib/navigate'
 import { LANG_NAMES, SUPPORTED, tr } from '../i18n'
 import { PRACTICE } from '../samples'
 
@@ -28,7 +31,7 @@ function markOnboarded() {
 }
 
 export default function Onboarding({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
-  const navigate = useNavigate()
+  const navigate = useMorphNavigate()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [langs, setLangs] = useState<string[]>(() => profile?.languages.filter((l) => SUPPORTED.includes(l as never)) ?? [])
   const [name, setName] = useState(profile?.name ?? '')
@@ -43,7 +46,7 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
 
   const skip = () => {
     markOnboarded()
-    navigate('/')
+    navigate('/app')
   }
 
   const save = async () => {
@@ -61,41 +64,48 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
     }
   }
 
-  const field = 'mt-1 min-h-14 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-lg focus:border-teal-600 focus:outline-none'
-  const primary = 'min-h-14 flex-1 rounded-2xl bg-teal-700 px-4 text-lg font-bold text-white disabled:opacity-40'
-  const secondary = 'min-h-14 rounded-2xl border-2 border-slate-300 px-4 text-lg text-slate-700'
+  const field =
+    'mt-2 min-h-14 w-full rounded-2xl border border-line-strong bg-surface px-4 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink'
+  const primary =
+    'press flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[17px] font-semibold text-paper disabled:opacity-35'
+  const secondary = 'press flex min-h-14 items-center gap-2 rounded-full border border-line-strong px-5 text-[17px] text-ink'
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-100">
-      <header className="bg-teal-700 px-4 py-4 text-white">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-2">
-          <h1 className="text-xl font-bold">{t('ob_title')}</h1>
-          <span className="text-sm text-teal-100" aria-label={`${step} / 3`}>{step} / 3</span>
+    <div className="flex min-h-dvh flex-col bg-paper" lang={lang}>
+      <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pb-2 pt-5" style={{ paddingTop: 'max(20px, env(safe-area-inset-top, 0px))' }}>
+        <h1 className="font-display text-[22px] leading-none text-ink">{t('ob_title')}</h1>
+        <div className="flex items-center gap-1.5" role="img" aria-label={`${step} / 3`}>
+          {[1, 2, 3].map((n) => (
+            <span key={n} className={`h-1.5 rounded-full transition-all duration-300 ${n <= step ? 'w-6 bg-ink' : 'w-3 bg-line-strong'}`} />
+          ))}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-4 py-5">
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-6 pt-4">
         {step === 1 && (
-          <section aria-labelledby="ob-langs">
-            <h2 id="ob-langs" className="text-2xl font-bold text-slate-900">{t('ob_langs')}</h2>
-            <p className="mt-1 text-slate-600">{t('ob_langs_hint')}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3" role="group" aria-label={t('ob_langs')}>
+          <Rise as="section" key="s1" aria-labelledby="ob-langs">
+            <Orb state="rest" size={56} />
+            <h2 id="ob-langs" className="font-display mt-5 text-[32px] leading-[1.1] text-ink">{t('ob_langs')}</h2>
+            <p className="mt-2 text-[15px] text-ink-2">{t('ob_langs_hint')}</p>
+            <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label={t('ob_langs')}>
               {SUPPORTED.map((code) => {
                 const rank = langs.indexOf(code)
+                const on = rank >= 0
                 return (
                   <button
                     key={code}
                     type="button"
                     onClick={() => toggle(code)}
-                    aria-pressed={rank >= 0}
+                    aria-pressed={on}
                     data-testid={`lang-${code}`}
-                    className={`relative min-h-20 rounded-2xl border-2 p-3 text-2xl font-bold ${
-                      rank >= 0 ? 'border-teal-700 bg-teal-50 text-teal-900' : 'border-slate-300 bg-white text-slate-800'
+                    lang={code}
+                    className={`press relative flex min-h-[84px] flex-col justify-end rounded-[20px] border p-4 text-left ${
+                      on ? 'border-ink bg-ink text-paper' : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
-                    {LANG_NAMES[code]}
-                    {rank >= 0 && (
-                      <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-teal-700 px-1 text-sm text-white">
+                    <span className="text-[24px] font-semibold leading-none">{LANG_NAMES[code]}</span>
+                    {on && (
+                      <span className="nums absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-paper text-[13px] font-semibold text-ink">
                         {rank + 1}
                       </span>
                     )}
@@ -103,56 +113,61 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
                 )
               })}
             </div>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-7 flex gap-3">
               <button type="button" className={primary} disabled={!langs.length} onClick={() => setStep(2)} data-testid="ob-next">
-                {t('ob_next')} →
+                {t('ob_next')} <ArrowIcon className="h-5 w-5" />
               </button>
             </div>
-          </section>
+          </Rise>
         )}
 
         {step === 2 && (
-          <form
-            onSubmit={(e) => {
+          <Rise
+            as="form"
+            key="s2"
+            onSubmit={(e: { preventDefault: () => void }) => {
               e.preventDefault()
               void save()
             }}
           >
-            <label className="block text-lg font-semibold text-slate-800">
+            <label className="block text-[15px] font-medium text-ink-2">
               {t('ob_name')}
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" data-testid="ob-name" />
             </label>
-            <label className="mt-4 block text-lg font-semibold text-slate-800">
+            <label className="mt-5 block text-[15px] font-medium text-ink-2">
               {t('ob_village')}
               <input className={field} value={village} onChange={(e) => setVillage(e.target.value)} required maxLength={80} data-testid="ob-village" />
             </label>
-            {error && <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900" role="alert">{t('network_error')}</p>}
-            <div className="mt-6 flex gap-3">
-              <button type="button" className={secondary} onClick={() => setStep(1)}>← {t('ob_back')}</button>
+            {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait" role="alert">{t('network_error')}</p>}
+            <div className="mt-7 flex gap-3">
+              <button type="button" className={secondary} onClick={() => setStep(1)}>
+                <BackIcon className="h-5 w-5" /> {t('ob_back')}
+              </button>
               <button type="submit" className={primary} disabled={busy || !name.trim() || !village.trim()} data-testid="ob-save">
-                {busy ? t('ob_saving') : `${t('ob_next')} →`}
+                {busy ? t('ob_saving') : t('ob_next')} {!busy && <ArrowIcon className="h-5 w-5" />}
               </button>
             </div>
-          </form>
+          </Rise>
         )}
 
         {step === 3 && (
-          <section aria-labelledby="ob-practice">
-            <h2 id="ob-practice" className="text-2xl font-bold text-slate-900">{t('ob_practice_title')}</h2>
-            <p className="mt-1 text-slate-600">{t('ob_practice_hint')}</p>
-            <blockquote className="mt-4 rounded-2xl border-2 border-teal-600 bg-white p-4 text-xl leading-relaxed text-slate-900" lang={lang}>
+          <Rise as="section" key="s3" aria-labelledby="ob-practice">
+            <Orb state="speaking" size={56} />
+            <h2 id="ob-practice" className="font-display mt-5 text-[32px] leading-[1.1] text-ink">{t('ob_practice_title')}</h2>
+            <p className="mt-2 text-[15px] text-ink-2">{t('ob_practice_hint')}</p>
+            <blockquote className="mt-6 rounded-[24px] border border-line bg-surface p-5 text-[19px] leading-relaxed text-ink" lang={lang}>
               “{PRACTICE[lang] ?? PRACTICE.en}”
             </blockquote>
-            <div className="mt-6 flex gap-3">
-              <button type="button" className={primary} onClick={() => navigate('/?practice=1')} data-testid="ob-practice">
-                {t('ob_practice_btn')}
+            <div className="mt-7 flex gap-3">
+              <button type="button" className={primary} onClick={() => navigate('/app?practice=1')} data-testid="ob-practice">
+                {t('ob_practice_btn')} <ArrowIcon className="h-5 w-5" />
               </button>
             </div>
-          </section>
+          </Rise>
         )}
 
         {step < 3 && (
-          <button type="button" onClick={skip} className="mt-6 min-h-12 w-full text-base text-slate-600 underline" data-testid="ob-skip">
+          <button type="button" onClick={skip} className="mt-6 min-h-12 w-full text-[15px] text-mute underline-offset-4 hover:underline" data-testid="ob-skip">
             {t('ob_skip')}
           </button>
         )}

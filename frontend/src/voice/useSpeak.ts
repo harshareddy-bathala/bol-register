@@ -1,7 +1,7 @@
 // Read-back voice. With a Sarvam key: Bulbul audio from POST /api/tts.
 // Otherwise (or if Sarvam fails): the browser's speechSynthesis. If there is no
 // voice for the language, we play a short tone and the caller shows the text large.
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { providers, reportFallback } from './providers'
 import { bcp47, devLog } from './speech'
 
@@ -59,6 +59,7 @@ export function useSpeak() {
   const ready = useRef<Promise<void> | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
   const turn = useRef(0) // bumps on stop() so a late Sarvam response is not played
+  const [speaking, setSpeaking] = useState(false) // drives the orb's speaking ripple
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return
@@ -90,6 +91,15 @@ export function useSpeak() {
   const speak = useCallback(async (text: string, lang: string): Promise<SpeakResult> => {
     if (!text) return 'spoken'
     const id = ++turn.current
+    setSpeaking(true)
+    try {
+      return await speakTurn(text, lang, id)
+    } finally {
+      if (id === turn.current) setSpeaking(false)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const speakTurn = async (text: string, lang: string, id: number): Promise<SpeakResult> => {
     const blob = await sarvamAudio(text, lang)
     if (id !== turn.current) return 'spoken'
     if (blob && (await playBlob(blob, id))) return 'spoken'
@@ -113,14 +123,15 @@ export function useSpeak() {
       window.setTimeout(done, 12000) // never hang the flow on a stuck utterance
       window.speechSynthesis.speak(u)
     })
-  }, [])
+  }
 
   const hasVoice = useCallback((lang: string) => pickVoice(lang) !== null, [])
   const stop = useCallback(() => {
     turn.current++
+    setSpeaking(false)
     audio.current?.pause()
     window.speechSynthesis?.cancel()
   }, [])
 
-  return { speak, hasVoice, stop }
+  return { speak, hasVoice, stop, speaking }
 }

@@ -1,42 +1,55 @@
-import { useState } from 'react'
+// "Try a sample": for judges without a microphone or without Chrome. Tapping one
+// runs the exact flow a spoken visit would. A sheet on a phone, a list on desktop.
 import { LANG_NAMES, useT } from '../i18n'
 import { SAMPLES, type Sample } from '../samples'
+import { CloseIcon } from './icons'
+import Sheet from './Sheet'
 
-// "Try a sample": for judges without a microphone or without Chrome.
-export default function SamplesPanel({ onPick, disabled }: { onPick: (s: Sample) => void; disabled: boolean }) {
-  const { t } = useT()
-  const [open, setOpen] = useState(false)
+export function SamplesList({ onPick, disabled }: { onPick: (s: Sample) => void; disabled: boolean }) {
   return (
-    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex min-h-12 w-full items-center justify-between text-left text-base font-semibold text-teal-800"
-      >
-        <span>▶ {t('try_sample')}</span>
-        <span className="text-sm text-slate-600">{SAMPLES.length}</span>
-      </button>
-      {open && (
-        <ul className="mt-2 flex flex-col gap-2">
-          {SAMPLES.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onPick(s)}
-                data-testid={`sample-${s.id}`}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-left hover:border-teal-500 disabled:opacity-50"
-              >
-                <span className="block text-xs font-medium text-slate-600">
-                  {LANG_NAMES[s.lang]} · {s.label}
-                </span>
-                <span className="mt-1 block text-sm text-slate-900">{s.text}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <ul className="flex flex-col divide-y divide-line">
+      {SAMPLES.map((s) => (
+        <li key={s.id}>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(s)}
+            data-testid={`sample-${s.id}`}
+            className="press w-full py-3 text-left disabled:opacity-50"
+          >
+            <span className="flex items-center gap-2 text-[12.5px] font-medium text-mute">
+              <span className="rounded-full border border-line px-2 py-0.5 text-ink-2">{LANG_NAMES[s.lang]}</span>
+              {s.label}
+            </span>
+            <span className="mt-1.5 block text-[15px] leading-snug text-ink" lang={s.lang}>
+              {s.text}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function SamplesSheet({ open, onClose, onPick, disabled }: { open: boolean; onClose: () => void; onPick: (s: Sample) => void; disabled: boolean }) {
+  const { t } = useT()
+  return (
+    <Sheet open={open} onClose={onClose} label={t('try_sample')} testId="samples-sheet">
+      <div className="flex items-center justify-between px-5 pb-1 pt-4">
+        <h2 className="font-display text-[24px] text-ink">{t('try_sample')}</h2>
+        <button type="button" onClick={onClose} aria-label={t('close')} className="press grid h-11 w-11 place-items-center rounded-full hover:bg-sunk">
+          <CloseIcon className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <SamplesList
+          disabled={disabled}
+          onPick={(s) => {
+            onClose()
+            onPick(s)
+          }}
+        />
+      </div>
+    </Sheet>
   )
 }

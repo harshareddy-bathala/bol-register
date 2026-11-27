@@ -13,19 +13,27 @@ export class ApiError extends Error {
   }
 }
 
+/** Event fired (and error detail) when a write needs the human check first. */
+export const HUMAN_REQUIRED = 'human_check_required'
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
     headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
   })
   if (!res.ok) {
-    let detail: unknown
+    let body: { detail?: unknown; error?: unknown } | undefined
     try {
-      detail = (await res.json())?.detail
+      body = await res.json()
     } catch {
-      detail = undefined
+      body = undefined
     }
-    throw new ApiError(res.status, `${path} → ${res.status}`, detail)
+    if (res.status === 403 && body?.error === HUMAN_REQUIRED) {
+      // The human-check cookie is missing or expired: App sends her to the check.
+      window.dispatchEvent(new Event(HUMAN_REQUIRED))
+      throw new ApiError(403, HUMAN_REQUIRED, HUMAN_REQUIRED)
+    }
+    throw new ApiError(res.status, `${path} → ${res.status}`, body?.detail)
   }
   return (await res.json()) as T
 }
@@ -59,6 +67,8 @@ export const api = {
   anmVisits: (f: AnmFilters) => request<AnmVisit[]>(`/api/anm/visits${anmQuery(f)}`),
   highRisk: () => request<HighRiskRow[]>('/api/anm/high-risk'),
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
+  humanStatus: () => request<{ required: boolean; verified: boolean }>('/api/human/status'),
+  humanVerify: (payload: string) => post<{ verified: boolean }>('/api/human/verify', { payload }),
 }
 
 /** ?high_risk=true&from=...&to=... for the ANM table and the CSV link. */
@@ -73,5 +83,7 @@ export function anmQuery(f: AnmFilters): string {
 
 /** True when the request never reached a working server (offline, timeout, 5xx). */
 export function isNetworkError(err: unknown): boolean {
-  return !(err instanceof ApiError) || err.status >= 500
+  // A missing human check is treated like being offline: keep what she said,
+  // show it as waiting, and send it once she has passed the check.
+  return !(err instanceof ApiError) || err.status >= 500 || err.detail === HUMAN_REQUIRED
 }

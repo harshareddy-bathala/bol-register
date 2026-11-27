@@ -45,3 +45,8 @@ export function fieldLines(fields: Fields, lang: string): [string, string][] {
   if (next) out.push(['next_visit_date', formatDate(next, lang, true)])
   return out
 }
+
+/** A label without its leading emoji (the UI draws a line icon instead). */
+export function plain(label: string): string {
+  return label.replace(/^[\p{Extended_Pictographic}✔✖️\s]+/u, '')
+}

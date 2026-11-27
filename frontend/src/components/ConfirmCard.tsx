@@ -1,12 +1,16 @@
-// Confirm card overlay (CLAUDE.md section 9): one row per field with an icon,
-// red when high risk, big Yes / Correct buttons. Tapping a row re-asks that field.
+// Confirm sheet (CLAUDE.md section 9): the orb speaks the read-back, one row per
+// field with an icon and the exact words heard, red when high risk, and two big
+// answers. Tapping a row re-asks only that field.
+import { Rise } from 'cube-motion/react'
 import type { PointerEvent, ReactNode } from 'react'
 import type { Candidate, ParseResult } from '../api/types'
 import { tr } from '../i18n'
 import type { Phase, PersonStep } from '../voice/flowState'
-import { fieldLines, nameIn, relationText } from './format'
+import { fieldLines, nameIn, plain, relationText } from './format'
+import { AlertIcon, CalendarIcon, CheckIcon, ChevronIcon, DropIcon, HeartIcon, MicIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from './icons'
+import MorphText from './motion/MorphText'
+import Orb from './motion/Orb'
 import TypeInstead from './TypeInstead'
-import { AlertIcon, CalendarIcon, CheckIcon, DropIcon, HeartIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from './icons'
 
 const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   pregnancy_month: PregnantIcon, bp: HeartIcon, weight_kg: ScaleIcon, hb: DropIcon,
@@ -24,6 +28,7 @@ interface Props {
   onYes: () => void
   onNo: () => void
   listening: boolean
+  speaking?: boolean
   level: number
   interim: string
   onPress: () => void
@@ -34,7 +39,8 @@ interface Props {
   onType: (text: string) => void
 }
 
-export default function ConfirmCard({ draft, phase, personStep, lang, message, showText, expect, onYes, onNo, listening, level, interim, onPress, onRelease, onCancel, onTapRow, onChoose, onType }: Props) {
+export default function ConfirmCard(p: Props) {
+  const { draft, phase, personStep, lang, message, showText, expect, listening } = p
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
   const person = draft.fields.person?.value
   const saved = phase === 'saved'
@@ -45,184 +51,204 @@ export default function ConfirmCard({ draft, phase, personStep, lang, message, s
   const askingName = phase === 'asking_field' && expect === 'person'
   const busy = phase === 'processing'
   const canYes = newStep || draft.issues.length === 0
+  const orbState = listening ? 'listening' : saved ? 'saved' : busy ? 'thinking' : p.speaking ? 'speaking' : 'rest'
+  const hideMessage = newStep && !showText && (message === draft.prompt || message === draft.person_readback)
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 sm:items-center" role="dialog" aria-modal="true" aria-label={t('field.person')}>
-      <div
-        className={`flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-4 bg-white shadow-2xl sm:rounded-3xl ${
-          risk ? 'border-red-600' : saved ? 'border-emerald-500' : 'border-teal-600'
+    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('field.person')}>
+      <div className="scrim" aria-hidden />
+      <Rise
+        className={`relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border bg-surface sm:rounded-[28px] ${
+          risk ? 'border-risk-line' : 'border-line'
         }`}
         data-testid="confirm-card"
         data-high-risk={risk}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {risk && (
-          <div className="-mx-4 -mt-4 mb-3 flex items-center gap-2 rounded-t-2xl bg-red-600 px-4 py-3 text-white" role="alert">
-            <AlertIcon className="h-6 w-6 shrink-0" />
-            <span className="font-bold">{draft.risk_text || t('high_risk')}</span>
+          <div className="flex items-center gap-2.5 bg-risk px-5 py-3 text-surface" role="alert">
+            <AlertIcon className="h-5 w-5 shrink-0" />
+            <span className="text-[15px] font-semibold leading-snug">{draft.risk_text || t('high_risk')}</span>
           </div>
         )}
 
-        {/* Person */}
-        <button
-          type="button"
-          disabled={saved || busy || newStep || choosing}
-          onClick={() => onTapRow('person')}
-          data-testid="person-row"
-          className={`flex w-full items-center gap-3 border-b border-slate-200 pb-3 text-left ${askingName ? 'rounded-lg bg-amber-50 p-2 ring-2 ring-amber-400' : ''}`}
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-800">
-            <PersonIcon className="h-7 w-7" />
-          </span>
-          <div className="min-w-0 flex-1">
-            {person?.name_native ? (
-              <>
-                <p className="text-xl font-bold text-slate-900">
-                  {nameIn(lang, person.name_native, person.name_latin)[0]}{' '}
-                  <span className="text-sm font-normal text-slate-600">{nameIn(lang, person.name_native, person.name_latin)[1]}</span>
-                  {person.new && <span className="ml-2 rounded-full bg-amber-500 px-2 py-0.5 align-middle text-xs font-bold text-white">{t('new_badge')}</span>}
-                </p>
-                <p className="text-sm text-slate-600">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</p>
-              </>
-            ) : (
-              <p className="text-xl font-bold text-slate-900">
-                {draft.beneficiary_candidates[0]
-                  ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin)[0]
-                  : askingName ? t('field.person') : '?'}{' '}
-                <span className="text-amber-700">?</span>
-              </p>
-            )}
-          </div>
-          {saved && <CheckIcon className="h-12 w-12 rounded-full bg-emerald-500 p-2 text-white" />}
-        </button>
-
-        {/* Someone new? / read back the new person */}
-        {newStep && (
-          <div className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3" data-testid="new-person">
-            <p className="text-lg font-bold text-amber-900">
-              {personStep === 'is_new' ? draft.prompt || t('new_person_q') : t('new_person_check')}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-4">
+          {/* The orb and what the app just said (large when there is no voice for this language) */}
+          <div className="flex items-start gap-3">
+            <Orb state={orbState} size={48} level={p.level} tone={risk ? 'risk' : undefined} icon={null} />
+            <p
+              className={`min-h-12 flex-1 pt-1 leading-snug text-ink-2 ${showText ? 'text-[22px] font-semibold text-ink' : 'text-[15px]'}`}
+              aria-live="polite"
+              data-testid="card-message"
+            >
+              {listening ? p.interim || t('listening') : hideMessage ? '' : message}
             </p>
-            {personStep === 'is_new' && (
-              <button type="button" onClick={onNo} data-testid="not-new" className="mt-2 min-h-12 w-full rounded-xl border-2 border-amber-500 bg-white font-semibold text-amber-900">
-                {t('not_new_btn')}
-              </button>
-            )}
           </div>
-        )}
 
-        {/* Choosing between namesakes */}
-        {choosing && (
-          <div className="mt-3">
-            <p className="mb-2 font-semibold text-amber-800">{t('choose_person')}</p>
-            <div className="flex flex-col gap-2">
-              {draft.beneficiary_candidates.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => onChoose(c)}
-                  data-testid={`candidate-${c.id}`}
-                  className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-left"
-                >
-                  <PersonIcon className="h-6 w-6 text-amber-700" />
-                  <span>
-                    <span className="block font-bold">{nameIn(lang, c.name_native, c.name_latin)[0]} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native)}</span>
-                    <span className="block text-sm text-slate-600">{c.village}</span>
+          {/* Person */}
+          <button
+            type="button"
+            disabled={saved || busy || newStep || choosing}
+            onClick={() => p.onTapRow('person')}
+            data-testid="person-row"
+            className={`mt-4 flex w-full items-center gap-3 border-b border-line pb-4 text-left ${askingName ? 'rounded-2xl border border-wait-line bg-wait-bg p-3' : ''}`}
+          >
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sunk text-ink">
+              <PersonIcon className="h-6 w-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              {person?.name_native ? (
+                <>
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[26px] font-semibold leading-tight text-ink">{nameIn(lang, person.name_native, person.name_latin)[0]}</span>
+                    <span className="text-[13px] text-mute">{nameIn(lang, person.name_native, person.name_latin)[1]}</span>
+                    {person.new && <span className="rounded-full bg-ink px-2 py-0.5 text-[12px] font-medium text-paper">{t('new_badge')}</span>}
                   </span>
+                  <span className="block text-[14px] text-ink-2">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</span>
+                </>
+              ) : (
+                <span className="text-[26px] font-semibold leading-tight text-ink">
+                  {draft.beneficiary_candidates[0]
+                    ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin)[0]
+                    : askingName ? t('field.person') : '?'}{' '}
+                  <span className="text-wait">?</span>
+                </span>
+              )}
+            </span>
+            {saved && (
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-ink text-paper">
+                <CheckIcon className="h-6 w-6" />
+              </span>
+            )}
+          </button>
+
+          {/* Someone new? / read back the new person */}
+          {newStep && (
+            <div className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-4" data-testid="new-person">
+              <p className="text-[18px] font-semibold text-wait">
+                {personStep === 'is_new' ? draft.prompt || t('new_person_q') : t('new_person_check')}
+              </p>
+              {personStep === 'is_new' && (
+                <button type="button" onClick={p.onNo} data-testid="not-new" className="press mt-3 min-h-12 w-full rounded-full border border-wait-line bg-surface text-[15px] font-medium text-wait">
+                  {t('not_new_btn')}
                 </button>
-              ))}
+              )}
+            </div>
+          )}
+
+          {/* Choosing between namesakes */}
+          {choosing && (
+            <div className="mt-4">
+              <p className="mb-2.5 text-[15px] font-semibold text-ink">{t('choose_person')}</p>
+              <div className="flex flex-col gap-2">
+                {draft.beneficiary_candidates.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => p.onChoose(c)}
+                    data-testid={`candidate-${c.id}`}
+                    className="press flex min-h-16 items-center gap-3 rounded-2xl border border-line-strong bg-surface p-3.5 text-left hover:border-ink"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sunk">
+                      <PersonIcon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[17px] font-semibold text-ink">
+                        {nameIn(lang, c.name_native, c.name_latin)[0]} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native)}
+                      </span>
+                      <span className="block text-[13.5px] text-mute">{c.village}</span>
+                    </span>
+                    <ChevronIcon className="h-5 w-5 text-mute" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Field rows */}
+          <ul className="mt-1 divide-y divide-line">
+            {fieldLines(draft.fields, lang).map(([field, text]) => {
+              const Icon = ICONS[field]
+              const flagged = issueFields.has(field) || expect === field
+              const danger = field === 'danger_signs' || (field === 'bp' && draft.risk_reasons.includes('bp_high'))
+              return (
+                <li key={field}>
+                  <button
+                    type="button"
+                    disabled={saved || busy}
+                    onClick={() => p.onTapRow(field)}
+                    className={`flex w-full items-start gap-3 py-3 text-left ${flagged ? 'my-1 rounded-2xl border border-wait-line bg-wait-bg px-3' : ''}`}
+                  >
+                    <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${danger ? 'bg-risk-bg text-risk' : 'bg-sunk text-ink'}`}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12.5px] text-mute">{t(`field.${field}`)}</span>
+                      <span className={`nums block text-[18px] font-semibold leading-snug ${danger ? 'text-risk' : 'text-ink'}`}>{text}</span>
+                      <span className="block truncate text-[12.5px] text-mute">
+                        {t('heard')}: “{draft.fields[field as keyof typeof draft.fields]?.source_text}”
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+
+          {!saved && <TypeInstead disabled={busy} onSubmit={p.onType} />}
+          {!saved && (
+            <button type="button" onClick={p.onCancel} className="mt-1 block min-h-11 w-full text-center text-[14px] text-mute underline-offset-4 hover:underline">
+              {t('cancel')}
+            </button>
+          )}
+        </div>
+
+        {/* Always-visible footer: Yes, and Correct = hold (or tap) to speak */}
+        {saved ? (
+          <div className="flex items-center justify-center gap-2 border-t border-line px-4 py-4 text-[17px] font-semibold text-ink" role="status">
+            <CheckIcon className="h-5 w-5" /> {t('saved')}
+          </div>
+        ) : (
+          <div className="border-t border-line bg-surface p-3">
+            <div className={`grid gap-2.5 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {!choosing && (
+                <button
+                  type="button"
+                  onClick={p.onYes}
+                  disabled={busy || listening || !canYes}
+                  className="press flex min-h-16 items-center justify-center gap-2 rounded-full bg-ink text-[19px] font-semibold text-paper disabled:opacity-35"
+                  data-testid="confirm-yes"
+                >
+                  <CheckIcon className="h-6 w-6" />
+                  {plain(t('yes_btn'))}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
+                  e.preventDefault()
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  p.onPress()
+                }}
+                onPointerUp={(e) => {
+                  e.preventDefault()
+                  p.onRelease()
+                }}
+                onPointerCancel={p.onRelease}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`press flex min-h-16 touch-none select-none items-center justify-center gap-2 rounded-full border text-[19px] font-semibold disabled:opacity-35 ${
+                  listening ? 'border-ink bg-sunk text-ink' : 'border-line-strong bg-surface text-ink'
+                }`}
+                data-testid="confirm-correct"
+              >
+                {listening ? <Orb state="listening" size={28} level={p.level} icon={null} /> : <MicIcon className="h-6 w-6" />}
+                <MorphText>{listening ? t('listening') : plain(t('correct_btn'))}</MorphText>
+              </button>
             </div>
           </div>
         )}
-
-        {/* Field rows */}
-        <ul className="mt-2 divide-y divide-slate-100">
-          {fieldLines(draft.fields, lang).map(([field, text]) => {
-            const Icon = ICONS[field]
-            const flagged = issueFields.has(field) || expect === field
-            const danger = field === 'danger_signs' || (field === 'bp' && draft.risk_reasons.includes('bp_high'))
-            return (
-              <li key={field}>
-                <button
-                  type="button"
-                  disabled={saved || busy}
-                  onClick={() => onTapRow(field)}
-                  className={`flex w-full items-start gap-3 py-2 text-left ${flagged ? 'rounded-lg bg-amber-50 px-2 ring-2 ring-amber-400' : ''}`}
-                >
-                  <Icon className={`mt-0.5 h-6 w-6 shrink-0 ${danger ? 'text-red-600' : 'text-teal-700'}`} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-slate-600">{t(`field.${field}`)}</span>
-                    <span className={`block text-lg font-semibold ${danger ? 'text-red-700' : 'text-slate-900'}`}>{text}</span>
-                    <span className="block truncate text-xs text-slate-600">
-                      {t('heard')}: “{draft.fields[field as keyof typeof draft.fields]?.source_text}”
-                    </span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-
-        {/* What the app said (large when there is no voice for this language) */}
-        {message && !(newStep && !showText && (message === draft.prompt || message === draft.person_readback)) && (
-          <p className={`mt-3 rounded-xl bg-slate-100 p-3 text-slate-800 ${showText ? 'text-xl font-semibold' : 'text-sm'}`} aria-live="polite">
-            {message}
-          </p>
-        )}
-
-        {!saved && <TypeInstead disabled={busy} onSubmit={onType} />}
-        {!saved && (
-          <button type="button" onClick={onCancel} className="mt-1 min-h-12 w-full text-sm text-slate-600 underline">
-            {t('cancel')}
-          </button>
-        )}
-      </div>
-
-      {/* Always-visible footer: Yes, and Correct = hold (or tap) to speak */}
-      {!saved && (
-        <div className="border-t border-slate-200 bg-white p-3">
-          {listening && (
-            <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 text-center text-base text-slate-800" aria-live="polite">
-              {interim || t('listening')}
-            </p>
-          )}
-          <div className={`grid gap-3 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            {!choosing && (
-              <button
-                type="button"
-                onClick={onYes}
-                disabled={busy || listening || !canYes}
-                className="min-h-16 rounded-2xl bg-emerald-600 text-xl font-bold text-white disabled:opacity-40"
-                data-testid="confirm-yes"
-              >
-                {t('yes_btn')}
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
-                e.preventDefault()
-                e.currentTarget.setPointerCapture(e.pointerId)
-                onPress()
-              }}
-              onPointerUp={(e) => {
-                e.preventDefault()
-                onRelease()
-              }}
-              onPointerCancel={onRelease}
-              onContextMenu={(e) => e.preventDefault()}
-              style={listening ? { boxShadow: `0 0 0 ${4 + Math.round(level * 16)}px rgba(220,38,38,0.25)` } : undefined}
-              className={`min-h-16 touch-none select-none rounded-2xl text-xl font-bold disabled:opacity-40 ${
-                listening ? 'bg-red-600 text-white' : 'border-2 border-slate-400 text-slate-800'
-              }`}
-              data-testid="confirm-correct"
-            >
-              {listening ? `🎤 ${t('listening')}` : t('correct_btn')}
-            </button>
-          </div>
-        </div>
-      )}
-      </div>
+      </Rise>
     </div>
   )
 }

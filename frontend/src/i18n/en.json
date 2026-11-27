@@ -121,5 +121,20 @@
   "ob_practice_title": "Let's practise once",
   "ob_practice_hint": "Say this sentence (or tap the button). The app will read it back and ask you to confirm.",
   "ob_practice_btn": "▶ Try it",
-  "ob_saving": "Saving…"
+  "ob_saving": "Saving…",
+  "speaking": "Speaking…",
+  "count_due": "To visit",
+  "sec_due": "Due today",
+  "sec_attention": "Needs attention",
+  "human": {
+    "title": "Quick check",
+    "body": "Confirm you're a person, not a bot. It takes about a second.",
+    "button": "I'm not a robot",
+    "checking": "Checking…",
+    "verified": "Verified",
+    "failed": "Couldn't verify. Please try again.",
+    "offline": "You're offline. Connect and try again.",
+    "retry": "Try again",
+    "note": "Self-hosted check. No tracking, no third party."
+  }
 }

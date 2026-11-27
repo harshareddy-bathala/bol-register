@@ -1,10 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Bundled Indic fonts: no external font requests (works offline / weak signal).
-import '@fontsource/noto-sans-telugu/400.css'
-import '@fontsource/noto-sans-telugu/700.css'
-import '@fontsource/noto-sans-devanagari/400.css'
-import '@fontsource/noto-sans-devanagari/700.css'
+// Bundled fonts, no external font requests (works offline / on weak signal).
+// Each Anek file only loads when its script appears on screen (unicode-range).
+import '@fontsource-variable/geist/wght.css'
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource-variable/anek-telugu/wght.css'
+import '@fontsource-variable/anek-devanagari/wght.css'
+import '@fontsource-variable/anek-tamil/wght.css'
+import '@fontsource-variable/anek-kannada/wght.css'
+import '@fontsource-variable/anek-malayalam/wght.css'
 import './index.css'
 import App from './App'
 

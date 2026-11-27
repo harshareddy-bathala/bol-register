@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useT } from '../i18n'
+import { ArrowIcon, KeyboardIcon } from './icons'
 
 // Visually secondary testing aid: type a transcript instead of speaking.
 export default function TypeInstead({ onSubmit, disabled }: { onSubmit: (text: string) => void; disabled: boolean }) {
@@ -14,23 +15,24 @@ export default function TypeInstead({ onSubmit, disabled }: { onSubmit: (text: s
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 min-h-12 text-sm text-slate-600 underline">
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex min-h-11 items-center gap-2 text-[14px] text-mute underline-offset-4 hover:underline">
+        <KeyboardIcon className="h-4 w-4" />
         {t('type_instead')}
       </button>
     )
   }
   return (
-    <form onSubmit={send} className="mt-3 flex gap-2">
+    <form onSubmit={send} className="mt-3 flex items-center gap-2 rounded-full border border-line-strong bg-surface p-1 pl-4 focus-within:border-ink">
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label={t('type_instead')}
         placeholder={t('type_instead')}
-        className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base"
+        className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-mute"
         data-testid="type-input"
       />
-      <button type="submit" disabled={disabled} className="min-h-12 rounded-xl bg-slate-700 px-4 font-semibold text-white disabled:opacity-50">
-        {t('send')}
+      <button type="submit" disabled={disabled} aria-label={t('send')} className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper disabled:opacity-40">
+        <ArrowIcon className="h-5 w-5" />
       </button>
     </form>
   )

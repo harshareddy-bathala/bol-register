@@ -4,6 +4,7 @@ export interface Health {
   status: string
   providers: { stt: 'browser' | 'sarvam'; tts: 'browser' | 'sarvam'; extractor: 'rules' | 'llm' }
   keys: { sarvam: boolean; llm: boolean }
+  human_check?: boolean
 }
 
 export interface Profile {

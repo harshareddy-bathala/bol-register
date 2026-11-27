@@ -1,7 +1,9 @@
 // Today screen: due list (high risk red on top, overdue amber), visits saved
-// today, the hold-to-talk button, samples and "type instead".
-import { useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router'
+// today, and the breathing-orb mic. Phone: a dock with samples and Ask beside
+// the orb. Desktop: the list on the left, the orb and samples in a side panel.
+import { Rise } from 'cube-motion/react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import { useFetch } from '../api/useFetch'
@@ -10,21 +12,34 @@ import ConfirmCard from '../components/ConfirmCard'
 import DueCard from '../components/DueCard'
 import { FlowNotice, FlowWarnings } from '../components/FlowBanner'
 import Footer from '../components/Footer'
-import { formatDate } from '../components/format'
+import { formatDate, plain } from '../components/format'
 import Header from '../components/Header'
-import MicButton from '../components/MicButton'
+import { ChatIcon, ListIcon, QuestionIcon } from '../components/icons'
+import Figure from '../components/illustrations/Figure'
+import MicButton, { DockTool } from '../components/MicButton'
 import PendingCard from '../components/PendingCard'
-import SamplesPanel from '../components/SamplesPanel'
-import { PRACTICE } from '../samples'
+import SamplesSheet, { SamplesList } from '../components/SamplesPanel'
 import TypeInstead from '../components/TypeInstead'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
+import { useMorphNavigate } from '../lib/navigate'
+import { useMedia } from '../lib/useMedia'
+import { PRACTICE } from '../samples'
 import { usePending } from '../voice/pending'
 import { useProviders } from '../voice/providers'
 import { speechSupported } from '../voice/speech'
 import { recorderSupported } from '../voice/useRecorder'
 import { useRetryPending } from '../voice/useRetryPending'
 import { useVoiceFlow } from '../voice/useVoiceFlow'
+
+function Count({ n, label, tone }: { n: number; label: string; tone?: 'risk' }) {
+  return (
+    <div className="min-w-0 border-l border-line pl-3 first:border-l-0 first:pl-0">
+      <p className={`font-display nums text-[34px] leading-none ${tone === 'risk' && n > 0 ? 'text-risk' : 'text-ink'}`}>{n}</p>
+      <p className="mt-1.5 text-[12.5px] leading-tight text-mute">{label}</p>
+    </div>
+  )
+}
 
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
@@ -33,8 +48,11 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const pending = usePending()
   const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })
   const st = flow.state
+  const desktop = useMedia('(min-width: 1024px)')
+  const go = useMorphNavigate()
+  const [samplesOpen, setSamplesOpen] = useState(false)
 
-  // Onboarding's practice run: "/?practice=1" runs her language's golden sentence once.
+  // Onboarding's practice run: "/app?practice=1" runs her language's golden sentence once.
   const [params, setParams] = useSearchParams()
   const practice = params.get('practice') === '1' && !!profile
   useEffect(() => {
@@ -52,97 +70,159 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const speechOk = speechSupported() || (prov?.providers.stt === 'sarvam' && recorderSupported())
   const busy = st.phase === 'processing'
   const cardOpen = !!st.draft && st.phase !== 'idle' && st.phase !== 'retry' && st.phase !== 'error'
-  const micLabel = st.phase === 'listening' ? t('listening') : cardOpen ? t('hold_to_answer') : t('hold_to_speak')
+  const micLabel = st.phase === 'listening' ? t('listening') : flow.speaking ? t('speaking') : cardOpen ? t('hold_to_answer') : t('hold_to_speak')
+
+  const attention = data?.visited.filter((v) => v.high_risk || !v.confirmed) ?? []
+  const done = data?.visited.filter((v) => !v.high_risk && v.confirmed) ?? []
+  const riskCount = (data?.items.filter((i) => i.high_risk).length ?? 0) + attention.filter((v) => v.high_risk).length
+  const pickSample = (s: { text: string; lang: string }) => flow.submit(s.text, 'sample', s.lang)
+
+  const mic = (variant: 'dock' | 'panel') => (
+    <MicButton
+      variant={variant}
+      listening={st.phase === 'listening'}
+      busy={busy}
+      speaking={flow.speaking}
+      saved={st.phase === 'saved' && !!st.saved}
+      disabled={!speechOk || st.phase === 'saved'}
+      level={flow.level}
+      interim={flow.interim}
+      label={micLabel}
+      onPress={flow.pressMic}
+      onRelease={flow.releaseMic}
+      notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
+      left={variant === 'dock' && <DockTool icon={<ListIcon className="h-5 w-5" />} label={t('try_sample')} onClick={() => setSamplesOpen(true)} />}
+      right={variant === 'dock' && <DockTool icon={<ChatIcon className="h-5 w-5" />} label={t('ask_title')} onClick={() => go('/app/ask')} />}
+    />
+  )
 
   return (
-    <div className="min-h-dvh bg-slate-100 pb-52">
+    <div className="min-h-dvh bg-paper pb-64 lg:pb-10" lang={lang}>
+      {/* While a sheet is open, the page behind it is inert: no focus, hidden from screen readers. */}
+      <div inert={cardOpen || samplesOpen}>
       <Header subtitle={profile ? `${profile.name} · ${profile.village}` : undefined} />
 
-      <main className="mx-auto max-w-md px-4 pt-4">
-        <FlowWarnings lang={st.lang} speechOk={speechOk} micBlocked={flow.recError === 'not-allowed'} />
+      <div className="mx-auto max-w-md px-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:px-8">
+        <main className="min-w-0 pt-5">
+          <FlowWarnings lang={st.lang} speechOk={speechOk} micBlocked={flow.recError === 'not-allowed'} />
 
-        <div className="mb-3 mt-3 flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold text-slate-900">{t('today_title')}</h1>
-          {data && <span className="text-sm font-medium text-slate-600">{t('due_count', { n: data.items.length })}</span>}
-        </div>
-        {data && <p className="-mt-2 mb-3 text-sm text-slate-600">{formatDate(data.date, lang, true)}</p>}
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              {data && <p className="text-[13.5px] text-mute">{formatDate(data.date, lang, true)}</p>}
+              <h1 className="font-display mt-1 text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('today_title')}</h1>
+            </div>
+          </div>
 
-        {/* Quick questions (the same as asking with the mic) */}
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => flow.submit(t('ask_tomorrow_q'), 'sample', lang)}
-            data-testid="ask-tomorrow"
-            className="min-h-12 rounded-full border-2 border-teal-600 bg-white px-4 text-sm font-semibold text-teal-800"
-          >
-            ❓ {t('ask_tomorrow_q')}
-          </button>
-          <Link to="/ask" className="inline-flex min-h-12 items-center rounded-full px-3 text-sm text-teal-800 underline">
-            {t('ask_title')}
-          </Link>
-        </div>
+          {data && (
+            <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
+              <Count n={data.items.length} label={t('count_due')} />
+              <Count n={riskCount} label={t('high_risk')} tone="risk" />
+              <Count n={data.visited.length} label={t('visited_today')} />
+            </div>
+          )}
 
-        {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} />}
-
-        {loading && !data && <p className="py-8 text-center text-slate-600">{t('loading')}</p>}
-        {error && (
-          <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-amber-900">
-            <p>{t('error_api')}</p>
-            <button type="button" onClick={reload} className="mt-3 min-h-12 rounded-xl bg-amber-600 px-4 font-semibold text-white">
-              {t('retry')}
+          {/* Quick question (the same as asking with the mic) */}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => flow.submit(t('ask_tomorrow_q'), 'sample', lang)}
+              data-testid="ask-tomorrow"
+              className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink hover:border-ink"
+            >
+              <QuestionIcon className="h-5 w-5" />
+              {plain(t('ask_tomorrow_q'))}
             </button>
           </div>
-        )}
 
-        {pending.items.length > 0 && (
-          <section className="mb-3" aria-label={t('pending_title')}>
-            <h2 className="mb-2 text-base font-semibold text-amber-800">{t('pending_title')}</h2>
-            <ul className="flex flex-col gap-2">
-              {pending.items.map((item) => (
-                <PendingCard
-                  key={item.id}
-                  item={item}
-                  online={pending.online}
-                  onOpen={() => {
-                    pending.remove(item.id)
-                    flow.submit(item.transcript, item.source, item.lang)
-                  }}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
+          <div className="mt-5">
+            {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} speaking={flow.speaking} />}
 
-        {data && (
-          <>
-            {data.visited.some((v) => v.high_risk || !v.confirmed) && (
-              <ul className="mb-3 flex flex-col gap-3">
-                {data.visited.filter((v) => v.high_risk || !v.confirmed).map((v) => <VisitedCard key={v.visit_id} item={v} />)}
-              </ul>
+            {loading && !data && <p className="py-10 text-center text-mute">{t('loading')}</p>}
+            {error && (
+              <div className="mb-4 rounded-3xl border border-wait-line bg-wait-bg p-4 text-wait">
+                <p>{t('error_api')}</p>
+                <button type="button" onClick={reload} className="press mt-3 min-h-11 rounded-full bg-ink px-5 font-medium text-paper">
+                  {t('retry')}
+                </button>
+              </div>
             )}
-            {data.items.length === 0 ? (
-              <p className="py-8 text-center text-slate-600">{t('nothing_due')}</p>
-            ) : (
-              <ul className="flex flex-col gap-3" data-testid="due-list">
-                {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
-              </ul>
-            )}
-            {data.visited.some((v) => !v.high_risk && v.confirmed) && (
-              <>
-                <h2 className="mb-2 mt-5 text-base font-semibold text-slate-700">{t('visited_today')}</h2>
-                <ul className="flex flex-col gap-2">
-                  {data.visited.filter((v) => !v.high_risk && v.confirmed).map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+
+            {pending.items.length > 0 && (
+              <section className="mb-6" aria-label={t('pending_title')}>
+                <h2 className="mb-2.5 text-[13.5px] font-semibold text-wait">{t('pending_title')}</h2>
+                <ul className="flex flex-col gap-2.5">
+                  {pending.items.map((item) => (
+                    <PendingCard
+                      key={item.id}
+                      item={item}
+                      online={pending.online}
+                      onOpen={() => {
+                        pending.remove(item.id)
+                        flow.submit(item.transcript, item.source, item.lang)
+                      }}
+                    />
+                  ))}
                 </ul>
+              </section>
+            )}
+
+            {data && (
+              <>
+                {attention.length > 0 && (
+                  <section className="mb-6">
+                    <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('sec_attention')}</h2>
+                    <ul className="flex flex-col gap-2.5">
+                      {attention.map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+                    </ul>
+                  </section>
+                )}
+                <section>
+                  <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('sec_due')}</h2>
+                  {data.items.length === 0 ? (
+                    <div className="rounded-[24px] border border-line bg-surface px-6 pb-6 pt-2 text-center">
+                      <Figure name="basket" label={t('nothing_due')} className="mx-auto max-w-[260px]" />
+                      <p className="text-[16px] text-ink-2">{t('nothing_due')}</p>
+                    </div>
+                  ) : (
+                    <Rise as="ul" targets="children" className="flex flex-col gap-2.5" data-testid="due-list">
+                      {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
+                    </Rise>
+                  )}
+                </section>
+                {done.length > 0 && (
+                  <section className="mt-6">
+                    <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('visited_today')}</h2>
+                    <ul className="flex flex-col gap-2.5">
+                      {done.map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+                    </ul>
+                  </section>
+                )}
               </>
             )}
-          </>
-        )}
 
-        <SamplesPanel disabled={busy} onPick={(s) => flow.submit(s.text, 'sample', s.lang)} />
-        <TypeInstead disabled={busy} onSubmit={(text) => flow.submit(text, 'typed')} />
-        <Footer />
-      </main>
+            {!desktop && <TypeInstead disabled={busy} onSubmit={(text) => flow.submit(text, 'typed')} />}
+            <Footer />
+          </div>
+        </main>
+
+        {/* Desktop side panel: the orb, then the testing aids */}
+        {desktop && (
+          <aside className="pt-5">
+            <div className="sticky top-24 flex flex-col gap-4">
+              <div className="rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{!cardOpen ? mic('panel') : <div className="h-[200px]" />}</div>
+              <div className="rounded-[28px] border border-line bg-surface p-5">
+                <h2 className="font-display text-[22px] text-ink">{t('try_sample')}</h2>
+                <div className="mt-1 max-h-[42vh] overflow-y-auto pr-1">
+                  <SamplesList disabled={busy} onPick={pickSample} />
+                </div>
+                <TypeInstead disabled={busy} onSubmit={(text) => flow.submit(text, 'typed')} />
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+      </div>
 
       {cardOpen && st.draft && (
         <ConfirmCard
@@ -156,6 +236,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           onYes={flow.confirm}
           onNo={flow.deny}
           listening={st.phase === 'listening'}
+          speaking={flow.speaking}
           level={flow.level}
           interim={flow.interim}
           onPress={flow.pressMic}
@@ -167,19 +248,8 @@ export default function Today({ profile }: { profile: Profile | null }) {
         />
       )}
 
-      {!cardOpen && (
-      <MicButton
-        listening={st.phase === 'listening'}
-        busy={busy}
-        disabled={!speechOk || st.phase === 'saved'}
-        level={flow.level}
-        interim={flow.interim}
-        label={micLabel}
-        onPress={flow.pressMic}
-        onRelease={flow.releaseMic}
-        notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
-      />
-      )}
+      {!desktop && !cardOpen && mic('dock')}
+      {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} />}
     </div>
   )
 }

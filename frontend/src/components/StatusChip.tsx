@@ -18,26 +18,25 @@ export default function StatusChip() {
   const fallen = useFallbacks()
   const keyed = !!data && data.keys.sarvam
   const degraded = keyed && fallen.size > 0
+  const warn = data === null || degraded
 
   let text = '…'
-  let tone = 'bg-teal-900 text-white'
-  if (data === null) {
-    text = 'Server offline'
-    tone = 'bg-amber-300 text-amber-950'
-  } else if (data) {
-    text = chipText(data, fallen)
-    if (degraded) tone = 'bg-amber-300 text-amber-950'
-    else if (keyed) tone = 'bg-emerald-200 text-emerald-950'
-  }
+  if (data === null) text = 'Server offline'
+  else if (data) text = chipText(data, fallen)
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${tone}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${
+        warn ? 'border-wait-line bg-wait-bg text-wait' : 'border-line bg-surface text-ink-2'
+      }`}
       title={data ? `Sarvam key: ${data.keys.sarvam ? 'set' : 'not set'}` : undefined}
       data-testid="status-chip"
     >
-      <span className={`h-2 w-2 rounded-full ${degraded || data === null ? 'bg-amber-700' : 'bg-emerald-400'}`} aria-hidden />
-      {text}
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${warn ? 'bg-wait' : keyed ? 'bg-ink' : 'border border-ink-2'}`}
+        aria-hidden
+      />
+      <span className="truncate">{text}</span>
     </span>
   )
 }

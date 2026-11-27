@@ -1,21 +1,50 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { api } from './api/client'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
+import { api, HUMAN_REQUIRED } from './api/client'
+import { checkUrl, markVerified } from './api/human'
 import type { Profile } from './api/types'
 import { useFetch } from './api/useFetch'
+import RequireHuman from './components/RequireHuman'
 import { isLang, LangProvider } from './i18n'
-import Anm from './pages/Anm'
-import AnmRegisterPrint from './pages/AnmRegisterPrint'
 import Ask from './pages/Ask'
 import Onboarding, { isOnboarded } from './pages/Onboarding'
 import Person from './pages/Person'
 import Today from './pages/Today'
 
+// The landing page and the ANM dashboard are their own chunks, so an ASHA's
+// phone only downloads the app she uses.
+const Landing = lazy(() => import('./pages/Landing'))
+const Anm = lazy(() => import('./pages/Anm'))
+const AnmRegisterPrint = lazy(() => import('./pages/AnmRegisterPrint'))
+
 /** First run goes to onboarding; checked when the route renders, so "skip" takes effect at once. */
 function Home({ profile }: { profile: Profile | null }) {
-  return isOnboarded() ? <Today profile={profile} /> : <Navigate to="/welcome" replace />
+  return isOnboarded() ? <Today profile={profile} /> : <Navigate to="/app/welcome" replace />
 }
 
-// The ASHA's main language (first in her profile) drives every UI string.
+/** A write was refused for a missing human check: go through the check and come back. */
+function HumanRedirect() {
+  const navigate = useNavigate()
+  const loc = useLocation()
+  useEffect(() => {
+    const go = () => {
+      markVerified(false)
+      if (loc.pathname !== '/') navigate(checkUrl(loc.pathname + loc.search))
+    }
+    window.addEventListener(HUMAN_REQUIRED, go)
+    return () => window.removeEventListener(HUMAN_REQUIRED, go)
+  }, [navigate, loc])
+  return null
+}
+
+function OldPerson() {
+  const { id } = useParams()
+  return <Navigate to={`/app/person/${id}`} replace />
+}
+
+const gate = (el: React.ReactNode) => <RequireHuman>{el}</RequireHuman>
+
+// The ASHA's main language (first in her profile) drives every app string.
 export default function App() {
   const { data: profile, reload } = useFetch(api.profile)
   const main = profile?.languages[0]
@@ -24,16 +53,24 @@ export default function App() {
   return (
     <LangProvider lang={lang}>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home profile={profile} />} />
-          {/* Remount once the profile has loaded, so the form starts from it. */}
-          <Route path="/welcome" element={<Onboarding key={profile ? 'loaded' : 'loading'} profile={profile} onSaved={reload} />} />
-          <Route path="/ask" element={<Ask profile={profile} />} />
-          <Route path="/anm" element={<Anm />} />
-          <Route path="/anm/register/:id" element={<AnmRegisterPrint />} />
-          <Route path="/person/:id" element={<Person />} />
-          <Route path="*" element={<Today profile={profile} />} />
-        </Routes>
+        <HumanRedirect />
+        <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/app" element={gate(<Home profile={profile} />)} />
+            {/* Remount once the profile has loaded, so the form starts from it. */}
+            <Route path="/app/welcome" element={gate(<Onboarding key={profile ? 'loaded' : 'loading'} profile={profile} onSaved={reload} />)} />
+            <Route path="/app/ask" element={gate(<Ask profile={profile} />)} />
+            <Route path="/app/person/:id" element={gate(<Person />)} />
+            <Route path="/anm" element={gate(<Anm />)} />
+            <Route path="/anm/register/:id" element={gate(<AnmRegisterPrint />)} />
+            {/* Old paths (before the landing page) */}
+            <Route path="/ask" element={<Navigate to="/app/ask" replace />} />
+            <Route path="/welcome" element={<Navigate to="/app/welcome" replace />} />
+            <Route path="/person/:id" element={<OldPerson />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </LangProvider>
   )
