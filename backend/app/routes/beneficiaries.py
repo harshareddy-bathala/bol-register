@@ -11,6 +11,7 @@ from ..db import get_session
 from ..models import AshaProfile, Beneficiary, DueItem, NameAlias, Visit
 from ..parser.names import MATCH_THRESHOLD, display_latin, phonetic_key, score
 from ..parser.text import prepare, tokenize
+from ..readback import person_display
 from ..timeutil import today as ist_today
 
 router = APIRouter(prefix="/api", tags=["beneficiaries"])
@@ -30,9 +31,10 @@ class BeneficiaryIn(BaseModel):
 
 
 @router.get("/beneficiaries")
-def list_beneficiaries(session: Session = Depends(get_session)) -> list[dict]:
+def list_beneficiaries(lang: str = "te", session: Session = Depends(get_session)) -> list[dict]:
     """Everyone she looks after, for the People list: each record plus her last
-    visit date, the latest pregnancy month said, and the next open due date."""
+    visit date, the latest pregnancy month said, the next open due date, and
+    her name and relation in `lang` (name_display, relation_display)."""
     people = session.exec(select(Beneficiary).order_by(Beneficiary.name_latin)).all()
     last: dict[int, Visit] = {}
     for v in session.exec(select(Visit).order_by(Visit.visit_date, Visit.id)).all():
@@ -53,8 +55,13 @@ def list_beneficiaries(session: Session = Depends(get_session)) -> list[dict]:
             "pregnancy_month": month,
             "next_due": d.due_date.isoformat() if d else None,
             "next_due_kind": d.kind if d else None,
+            **_shown(b, lang),
         })
     return out
+
+
+def _shown(b: Beneficiary, lang: str) -> dict:
+    return person_display(b.name_native, b.name_latin, b.relation_type, b.relation_name_native, b.relation_name, lang)
 
 
 @router.get("/beneficiaries/search")
@@ -118,7 +125,7 @@ def create_beneficiary(body: BeneficiaryIn, session: Session = Depends(get_sessi
 
 
 @router.get("/beneficiaries/{beneficiary_id}")
-def get_beneficiary(beneficiary_id: int, session: Session = Depends(get_session)) -> dict:
+def get_beneficiary(beneficiary_id: int, lang: str = "te", session: Session = Depends(get_session)) -> dict:
     person = session.get(Beneficiary, beneficiary_id)
     if person is None:
         raise HTTPException(404, detail={"error": "unknown_beneficiary"})
@@ -129,7 +136,7 @@ def get_beneficiary(beneficiary_id: int, session: Session = Depends(get_session)
         select(DueItem).where(DueItem.beneficiary_id == beneficiary_id, DueItem.done == False)  # noqa: E712
         .order_by(DueItem.due_date)
     ).all()
-    return {"beneficiary": person, "visits": list(visits), "due_items": list(due)}
+    return {"beneficiary": {**person.model_dump(), **_shown(person, lang)}, "visits": list(visits), "due_items": list(due)}
 
 
 @router.get("/dictionary")

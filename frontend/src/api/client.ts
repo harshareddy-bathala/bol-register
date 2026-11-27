@@ -90,14 +90,19 @@ export const api = {
   },
   /** The seeded sample ASHA and PHC as the server has them (the ANM dashboard). */
   serverProfile: () => serverProfile(),
-  today: (date?: string) => (date ? request<TodayResponse>(`/api/today?date=${date}`) : withPhoneCopy('today', () => request<TodayResponse>('/api/today'))),
+  // `lang`: names and relations come back spelled for her (name_display, relation_display).
+  // The phone copy is kept per language, so an offline copy never shows another script.
+  today: (date?: string, lang = 'te') =>
+    date
+      ? request<TodayResponse>(`/api/today?date=${date}&lang=${lang}`)
+      : withPhoneCopy(`today.${lang}`, () => request<TodayResponse>(`/api/today?lang=${lang}`)),
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
-  people: () => withPhoneCopy('people', () => request<PersonRow[]>('/api/beneficiaries')),
+  people: (lang = 'te') => withPhoneCopy(`people.${lang}`, () => request<PersonRow[]>(`/api/beneficiaries?lang=${lang}`)),
   /** Sound-alike search across scripts and learned names ("laxmi", "लक्ष्मी" → both Lakshmis), best first. */
   searchPeople: (q: string) => request<PeopleSearch>(`/api/beneficiaries/search?q=${encodeURIComponent(q)}`),
-  person: (id: number) => request<PersonDetail>(`/api/beneficiaries/${id}`),
+  person: (id: number, lang = 'te') => request<PersonDetail>(`/api/beneficiaries/${id}?lang=${lang}`),
   createPerson: (body: NewPersonBody) => post<BeneficiaryRecord>('/api/beneficiaries', body),
   ask: (transcript: string, language: string, languages: string[]) =>
     post<AskResult>('/api/ask', { transcript, language, languages }),

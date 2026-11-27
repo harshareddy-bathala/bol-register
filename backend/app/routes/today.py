@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from ..db import get_session
+from ..readback import person_display
 from ..models import Beneficiary, DueItem, Visit
 from ..timeutil import today as ist_today
 
@@ -33,6 +34,9 @@ class DueOut(BaseModel):
     category: str
     high_risk: bool
     risk_reasons: list[str]
+    # In the requested language (?lang=): "लक्ष्मी", "सुरेश की पत्नी".
+    name_display: str = ""
+    relation_display: str = ""
 
 
 class VisitedOut(BaseModel):
@@ -49,6 +53,8 @@ class VisitedOut(BaseModel):
     high_risk: bool
     risk_reasons: list[str]
     confirmed: bool
+    name_display: str = ""
+    relation_display: str = ""
 
 
 class TodayOut(BaseModel):
@@ -57,7 +63,11 @@ class TodayOut(BaseModel):
     visited: list[VisitedOut] = []
 
 
-def due_list(session: Session, day: date, exact: bool = False) -> list[DueOut]:
+def _shown(b: Beneficiary, lang: str) -> dict:
+    return person_display(b.name_native, b.name_latin, b.relation_type, b.relation_name_native, b.relation_name, lang)
+
+
+def due_list(session: Session, day: date, exact: bool = False, lang: str = "te") -> list[DueOut]:
     """Open due items up to `day` (Today, incl. overdue), or only those due on `day` (exact)."""
     when = DueItem.due_date == day if exact else DueItem.due_date <= day
     rows = session.exec(
@@ -82,6 +92,7 @@ def due_list(session: Session, day: date, exact: bool = False) -> list[DueOut]:
             category=b.category,
             high_risk=b.high_risk,
             risk_reasons=list(b.risk_reasons or []),
+            **_shown(b, lang),
         )
         for d, b in rows
     ]
@@ -90,12 +101,12 @@ def due_list(session: Session, day: date, exact: bool = False) -> list[DueOut]:
 
 
 @router.get("/today")
-def get_today(date: Optional[date] = None, session: Session = Depends(get_session)) -> TodayOut:
+def get_today(date: Optional[date] = None, lang: str = "te", session: Session = Depends(get_session)) -> TodayOut:
     day = date or ist_today()
-    return TodayOut(date=day, items=due_list(session, day), visited=visited_on(session, day))
+    return TodayOut(date=day, items=due_list(session, day, lang=lang), visited=visited_on(session, day, lang))
 
 
-def visited_on(session: Session, day: date) -> list[VisitedOut]:
+def visited_on(session: Session, day: date, lang: str = "te") -> list[VisitedOut]:
     """One entry per person seen on `day`: her latest visit (its id and confirmed
     state), red if ANY of that day's visits was high risk, with all their reasons.
     Two visits to the same house are one card and one count, not two."""
@@ -114,6 +125,7 @@ def visited_on(session: Session, day: date) -> list[VisitedOut]:
                 relation_type=b.relation_type, relation_name=b.relation_name,
                 relation_name_native=b.relation_name_native, village=b.village,
                 high_risk=v.high_risk, risk_reasons=list(v.risk_reasons or []), confirmed=v.confirmed,
+                **_shown(b, lang),
             )
         elif v.high_risk:
             seen.high_risk = True
@@ -124,5 +136,5 @@ def visited_on(session: Session, day: date) -> list[VisitedOut]:
 
 
 @router.get("/due")
-def get_due(date: Optional[date] = None, session: Session = Depends(get_session)) -> TodayOut:
-    return get_today(date, session)
+def get_due(date: Optional[date] = None, lang: str = "te", session: Session = Depends(get_session)) -> TodayOut:
+    return get_today(date, lang, session)

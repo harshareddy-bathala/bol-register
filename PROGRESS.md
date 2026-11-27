@@ -450,8 +450,9 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
   - Skip keeps the visitor's language; not-found pages; focus management/Escape/live regions; Tamil/Kannada/Malayalam suffix stripping.
 - **Decision:** a transcript in any supported script loads that script's lexicon (replaces "only her chosen languages"). Romanized forms still follow her languages.
 - **Iteration 4 (small):** "Skip to speaking" first Tab stop on Today; browser Back closes the human check; status chip in her language and honest when there is no voice.
+- **Iteration 5:** names and relations in her script everywhere: the server adds `name_display` / `relation_display` (parse candidates and person, today, due, beneficiaries, ask, demo parse; `?lang=` on GET lists), and the app shows "सुरेश की पत्नी" instead of "Suresh की पत्नी". Phone copies are kept per language. 534 pytest.
 - **Not verified:** real iPhone Safari (Playwright WebKit cannot start on this machine), and the hero mic path with a real microphone.
-- Tests: **513 pytest**.
+- Tests: **534 pytest**.
 
 ## Next
 

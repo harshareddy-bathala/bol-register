@@ -29,6 +29,9 @@ export interface DueItem {
   relation_type: RelationType
   relation_name: string
   relation_name_native: string | null
+  /** Server-built, in the requested language ("लक्ष्मी", "सुरेश की पत्नी"); absent in old phone copies. */
+  name_display?: string
+  relation_display?: string
   village: string
   category: 'pregnant' | 'mother' | 'child'
   high_risk: boolean
@@ -68,6 +71,9 @@ export interface PersonValue {
   relation_type?: RelationType
   relation_name?: string
   relation_name_native?: string | null
+  /** Server-built, in the requested language ("लक्ष्मी", "सुरेश की पत्नी"); absent in old phone copies. */
+  name_display?: string
+  relation_display?: string
 }
 
 export interface Fields {
@@ -88,6 +94,9 @@ export interface Candidate {
   relation_type: RelationType
   relation_name: string
   relation_name_native: string | null
+  /** Server-built, in the requested language ("लक्ष्मी", "सुरेश की पत्नी"); absent in old phone copies. */
+  name_display?: string
+  relation_display?: string
   village: string
   category: string
   score: number
@@ -133,6 +142,9 @@ export interface VisitedItem {
   relation_type: RelationType
   relation_name: string
   relation_name_native: string | null
+  /** Server-built, in the requested language ("लक्ष्मी", "सुरेश की पत्नी"); absent in old phone copies. */
+  name_display?: string
+  relation_display?: string
   village: string
   high_risk: boolean
   risk_reasons: string[]
@@ -193,6 +205,9 @@ export interface BeneficiaryRecord {
   relation_type: RelationType
   relation_name: string
   relation_name_native: string | null
+  /** Server-built, in the requested language ("लक्ष्मी", "सुरेश की पत्नी"); absent in old phone copies. */
+  name_display?: string
+  relation_display?: string
   village: string
   age: number | null
   category: string

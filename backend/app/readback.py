@@ -56,6 +56,18 @@ def relation_text(rel_type: str, rel_native: str | None, rel_latin: str, lang: s
     return tpl.format(n=in_script(rel_native, rel_latin, lang, relation=True))
 
 
+def person_display(name_native: str | None, name_latin: str | None, rel_type: str | None,
+                   rel_native: str | None, rel_latin: str | None, lang: str) -> dict:
+    """Server-built display strings in her language, e.g. for Hindi:
+    {"name_display": "लक्ष्मी", "relation_display": "सुरेश की पत्नी"}."""
+    lang = lang_of(lang)
+    has_rel = bool(rel_type) and bool(rel_latin or rel_native)
+    return {
+        "name_display": in_script(name_native, name_latin, lang) or "",
+        "relation_display": relation_text(rel_type or "", rel_native, rel_latin or "", lang) if has_rel else "",
+    }
+
+
 def _num(v: float) -> str:
     return str(int(v)) if float(v).is_integer() else str(v)
 

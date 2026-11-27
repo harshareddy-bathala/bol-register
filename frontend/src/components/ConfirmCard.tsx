@@ -148,16 +148,16 @@ export default function ConfirmCard(p: Props) {
               {person?.name_native ? (
                 <>
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[26px] font-semibold leading-snug text-ink">{nameIn(lang, person.name_native, person.name_latin)[0]}</span>
-                    <span className="text-[13px] text-mute">{nameIn(lang, person.name_native, person.name_latin)[1]}</span>
+                    <span className="text-[26px] font-semibold leading-snug text-ink">{nameIn(lang, person.name_native, person.name_latin, person.name_display)[0]}</span>
+                    <span className="text-[13px] text-mute">{nameIn(lang, person.name_native, person.name_latin, person.name_display)[1]}</span>
                     {person.new && <span className="rounded-full bg-ink px-2 py-0.5 text-[12px] font-medium text-paper">{t('new_badge')}</span>}
                   </span>
-                  <span className="mt-1 block text-[14px] text-ink-2">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</span>
+                  <span className="mt-1 block text-[14px] text-ink-2">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native, person.relation_display)}</span>
                 </>
               ) : (
                 <span className="text-[26px] font-semibold leading-snug text-ink">
                   {draft.beneficiary_candidates[0]
-                    ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin)[0]
+                    ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin, draft.beneficiary_candidates[0].name_display)[0]
                     : askingName ? t('field.person') : '?'}{' '}
                   <span className="text-wait">?</span>
                 </span>
@@ -202,7 +202,7 @@ export default function ConfirmCard(p: Props) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[17px] font-semibold text-ink">
-                        {nameIn(lang, c.name_native, c.name_latin)[0]} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native)}
+                        {nameIn(lang, c.name_native, c.name_latin, c.name_display)[0]} · {relationText(lang, c.relation_type, c.relation_name, c.relation_name_native, c.relation_display)}
                       </span>
                       <span className="block text-[13.5px] text-mute">{c.village}</span>
                     </span>
@@ -224,7 +224,7 @@ export default function ConfirmCard(p: Props) {
         </div>
 
         {/* Always-visible footer: Yes, and Correct = hold (or tap) to speak */}
-        {saved && <SavedOverlay lang={lang} risk={risk} riskText={draft.risk_text || t('tell_anm')} registers={p.registers} learned={p.learned} name={person ? nameIn(lang, person.name_native ?? '', person.name_latin ?? '')[0] : undefined} />}
+        {saved && <SavedOverlay lang={lang} risk={risk} riskText={draft.risk_text || t('tell_anm')} registers={p.registers} learned={p.learned} name={person ? nameIn(lang, person.name_native ?? '', person.name_latin ?? '', person.name_display)[0] : undefined} />}
         {saved ? null : (
           <div className="border-t border-line bg-surface p-3">
             <div className={`grid gap-2.5 ${choosing ? 'grid-cols-1' : 'grid-cols-2'}`}>

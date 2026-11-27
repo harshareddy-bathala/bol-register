@@ -50,20 +50,24 @@ class ParseResult:
         return dict(self.__dict__)
 
 
-def _candidate(p: Person, score: int) -> dict:
+def _display(p: Person, lang: str) -> dict:
+    return rb.person_display(p.name_native, p.name_latin, p.relation_type, p.relation_name_native, p.relation_name, lang)
+
+
+def _candidate(p: Person, score: int, lang: str) -> dict:
     return {
         "id": p.id, "name_native": p.name_native, "name_latin": p.name_latin,
         "relation_type": p.relation_type, "relation_name": p.relation_name,
         "relation_name_native": p.relation_name_native, "village": p.village,
-        "category": p.category, "score": score,
+        "category": p.category, "score": score, **_display(p, lang),
     }
 
 
-def _person_value(p: Person) -> dict:
+def _person_value(p: Person, lang: str) -> dict:
     return {
         "beneficiary_id": p.id, "name_native": p.name_native, "name_latin": p.name_latin,
         "relation_type": p.relation_type, "relation_name": p.relation_name,
-        "relation_name_native": p.relation_name_native,
+        "relation_name_native": p.relation_name_native, **_display(p, lang),
     }
 
 
@@ -140,10 +144,10 @@ def _apply_person(
     cands = name.candidates
     if chosen is not None:
         cands = [(chosen, 100)]
-    res.beneficiary_candidates = [_candidate(p, s) for p, s in cands]
+    res.beneficiary_candidates = [_candidate(p, s, lang) for p, s in cands]
     if len(cands) == 1:
         p, s = cands[0]
-        out["person"] = Field(_person_value(p), name.spoken or "", s / 100).to_dict()
+        out["person"] = Field(_person_value(p, lang), name.spoken or "", s / 100).to_dict()
         return None
     if name.status == "ambiguous":
         out["person"] = Field(None, name.spoken or "", 0.5).to_dict()
@@ -219,7 +223,7 @@ def _correction(res, fields, issues, ctx, lang, chosen, people) -> ParseResult:
     res.fields = merged
     res.changed_fields = changed
     if chosen:
-        res.beneficiary_candidates = [_candidate(chosen, 100)]
+        res.beneficiary_candidates = [_candidate(chosen, 100, lang)]
     _finish(res, merged, lang, only=changed)
     return res
 
@@ -229,9 +233,10 @@ def _add_relation(value: dict, tokens: list, relation, lang: str) -> str | None:
     if relation is None:
         return None
     rel_tok = clean_spoken_name(tokens[relation.name_token])  # ராஜுவின் -> ராஜு
+    text = rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)
     value.update(relation_type=relation.relation_type, relation_name=display_latin(rel_tok),
-                 relation_name_native=rel_tok)
-    return rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)
+                 relation_name_native=rel_tok, relation_display=text)
+    return text
 
 
 def _new_person(res: ParseResult, text: str, tokens, start: int, lang: str, base: dict | None = None) -> ParseResult:

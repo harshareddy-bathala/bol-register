@@ -208,6 +208,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 
 - `GET /api/health` → `{status, providers: {stt, tts, extractor}, keys: {sarvam: bool, llm: bool}}`
 - `GET /api/profile`, `PUT /api/profile`
+- (Added 28 Nov per chat) Person rows and parse candidates carry `name_display` / `relation_display` in the requested language (`?lang=` on GET lists; the parse request's `language`).
 - `GET /api/beneficiaries` (each row also carries `last_visit`, `pregnancy_month`, `next_due`, `next_due_kind` for the People list), `POST /api/beneficiaries`, `GET /api/beneficiaries/{id}` (with visits and due items)
 - `GET /api/today?date=YYYY-MM-DD` and `GET /api/due?date=` → due list, high risk first
 - `POST /api/parse` `{transcript, language, languages, context?}` → intent, candidates, fields (value/source_text/confidence), issues, readback text

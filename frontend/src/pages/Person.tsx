@@ -37,7 +37,7 @@ export default function Person() {
   const { t, lang } = useT()
   // "/app/person/abc" never reaches the server; a 404 (or 422) is "not found", not a network error.
   const { data, error } = useFetch(() =>
-    /^\d+$/.test(id ?? '') ? api.person(Number(id)) : Promise.reject(new ApiError(404, 'not_found')),
+    /^\d+$/.test(id ?? '') ? api.person(Number(id), lang) : Promise.reject(new ApiError(404, 'not_found')),
   )
   const notFound = error instanceof ApiError && (error.status === 404 || error.status === 422)
   const b = data?.beneficiary
@@ -66,11 +66,11 @@ export default function Person() {
           <>
             <section className="lg:sticky lg:top-24 lg:self-start">
               <h1 className="text-[34px] font-semibold leading-[1.3] text-ink" style={{ viewTransitionName: "person-name" }}>
-                {nameIn(lang, b.name_native, b.name_latin)[0]}
+                {nameIn(lang, b.name_native, b.name_latin, b.name_display)[0]}
               </h1>
-              {nameIn(lang, b.name_native, b.name_latin)[1] && <p className="mt-1 text-[15px] text-mute">{nameIn(lang, b.name_native, b.name_latin)[1]}</p>}
+              {nameIn(lang, b.name_native, b.name_latin, b.name_display)[1] && <p className="mt-1 text-[15px] text-mute">{nameIn(lang, b.name_native, b.name_latin, b.name_display)[1]}</p>}
               <p className="mt-2 text-[16px] text-ink-2">
-                {[relationText(lang, b.relation_type, b.relation_name, b.relation_name_native), b.village].filter(Boolean).join(' · ')}
+                {[relationText(lang, b.relation_type, b.relation_name, b.relation_name_native, b.relation_display), b.village].filter(Boolean).join(' · ')}
               </p>
 
               {b.high_risk && (

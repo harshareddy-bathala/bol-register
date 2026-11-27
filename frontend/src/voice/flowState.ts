@@ -65,6 +65,7 @@ export function withPerson(draft: ParseResult, c: Candidate): ParseResult {
         value: {
           beneficiary_id: c.id, name_native: c.name_native, name_latin: c.name_latin,
           relation_type: c.relation_type, relation_name: c.relation_name, relation_name_native: c.relation_name_native,
+          name_display: c.name_display, relation_display: c.relation_display,
         },
         source_text: spoken,
         confidence: 1,

@@ -25,7 +25,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\s̀-ͯ]
 
 export default function People() {
   const { t, lang } = useT()
-  const { data, loading, error, reload } = useFetch(api.people)
+  const { data, loading, error, reload } = useFetch(() => api.people(lang))
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   // The server matches by sound across scripts ("laxmi" finds లక్ష్మి); the
@@ -54,7 +54,7 @@ export default function People() {
       if (filter === 'risk' && !p.high_risk) return false
       if (filter !== 'all' && filter !== 'risk' && p.category !== filter) return false
       if (!query) return true
-      return sound.includes(p.id) || [p.name_native, p.name_latin, p.relation_name, p.relation_name_native ?? ''].some((s) => norm(s).includes(query))
+      return sound.includes(p.id) || [p.name_native, p.name_latin, p.relation_name, p.relation_name_native ?? '', p.name_display ?? '', p.relation_display ?? ''].some((s) => norm(s).includes(query))
     })
     const byVillage = new Map<string, PersonRow[]>()
     for (const p of rows) byVillage.set(p.village, [...(byVillage.get(p.village) ?? []), p])
@@ -129,8 +129,8 @@ export default function People() {
 
 function Row({ p }: { p: PersonRow }) {
   const { t, lang } = useT()
-  const [name, also] = nameIn(lang, p.name_native, p.name_latin)
-  const relation = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native)
+  const [name, also] = nameIn(lang, p.name_native, p.name_latin, p.name_display)
+  const relation = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native, p.relation_display)
   const state = p.category === 'pregnant' && p.pregnancy_month ? t('months_n', { n: p.pregnancy_month }) : p.category !== 'other' ? t(`cat.${p.category}`) : ''
   return (
     <PersonCard

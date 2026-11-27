@@ -39,7 +39,7 @@ import { useVoiceFlow } from '../voice/useVoiceFlow'
 
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
-  const { data, error, loading, reload } = useFetch(() => api.today())
+  const { data, error, loading, reload } = useFetch(() => api.today(undefined, lang))
   const languages = profile?.languages ?? [lang]
   const pending = usePending()
   const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })

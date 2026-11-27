@@ -46,9 +46,9 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
         return {"intent": intent, "day": None, "date": today, "answer_text": incentive_text(c, lang),
                 "items": [], "claim": c}
     if intent == "ask_today":
-        day, items = "today", due_list(session, today)
+        day, items = "today", due_list(session, today, lang=lang)
     elif intent == "ask_tomorrow":
-        day, items = "tomorrow", due_list(session, today + timedelta(days=1), exact=True)
+        day, items = "tomorrow", due_list(session, today + timedelta(days=1), exact=True, lang=lang)
     else:
         return {"intent": "unclear", "day": None, "date": None, "answer_text": help_text(lang), "items": []}
     items.sort(key=lambda i: (not i.high_risk, not i.overdue, i.name_latin))

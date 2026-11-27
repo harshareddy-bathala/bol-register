@@ -8,9 +8,9 @@ import Tag from './Tag'
 // A visit saved today: red if high risk ("Tell the ANM"), amber if not confirmed.
 export default function VisitedCard({ item }: { item: VisitedItem }) {
   const { t, lang } = useT()
-  const [name, also] = nameIn(lang, item.name_native, item.name_latin)
+  const [name, also] = nameIn(lang, item.name_native, item.name_latin, item.name_display)
   const tone = item.high_risk ? 'risk' : !item.confirmed ? 'wait' : 'done'
-  const relation = relationText(lang, item.relation_type, item.relation_name, item.relation_name_native)
+  const relation = relationText(lang, item.relation_type, item.relation_name, item.relation_name_native, item.relation_display)
   return (
     <PersonCard
       to={`/app/person/${item.beneficiary_id}`}
