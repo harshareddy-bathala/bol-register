@@ -13,9 +13,9 @@ primary_region = "sin"
 [http_service]
   internal_port = 8000
   force_https = true            # the microphone only works on https
-  auto_stop_machines = "stop"   # sleeps when idle; wakes in a few seconds on the next request
+  auto_stop_machines = "off"    # always on for judging (was "stop": slept when idle)
   auto_start_machines = true
-  min_machines_running = 0      # set to 1 on demo day to avoid the wake-up delay
+  min_machines_running = 1      # demo day: no wake-up delay for judges
 
   [[http_service.checks]]
     grace_period = "10s"

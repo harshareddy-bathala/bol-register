@@ -421,9 +421,9 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - the spoken onboarding
   - the word-by-word read-back caption
   - the orb's smoothness
-- On demo day: `min_machines_running = 1` in fly.toml + `fly deploy --ha=false --remote-only`, so nobody waits for a wake-up.
+- **Done 27 Nov:** the live machine is always on (`auto_stop_machines = "off"`, `min_machines_running = 1` in fly.toml; Fly reports `autostop: false`). After judging, set them back to `"stop"` / `0` to save cost.
 - Optional: `fly secrets set SARVAM_API_KEY=…` on the live app (public traffic then uses your Sarvam credits).
-- Optional: native-speaker review of the ta/kn/ml text.
+- Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
 ## Known issues
 
