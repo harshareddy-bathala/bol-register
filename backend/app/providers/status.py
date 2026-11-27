@@ -1,19 +1,24 @@
 """Which provider is active for each capability.
 
 Each capability (SpeechToText, TextToSpeech, VisitExtractor) has a no-key
-default. Keyed providers (Sarvam, LLM) are added in M5 behind the same
-interfaces; until then this reports the defaults plus which keys exist.
+default. A keyed provider is reported as active only when its key is set
+AND its integration exists, so the status chip never claims a provider
+that is not actually doing the work.
 """
 
 from ..config import llm_key_set, sarvam_key_set
 
+# Flipped to True in M5 when the Sarvam / LLM integrations land.
+IMPLEMENTED = {"sarvam": False, "llm": False}
+
 
 def active_providers() -> dict[str, str]:
-    sarvam = sarvam_key_set()
+    sarvam = sarvam_key_set() and IMPLEMENTED["sarvam"]
+    llm = llm_key_set() and IMPLEMENTED["llm"]
     return {
         "stt": "sarvam" if sarvam else "browser",
         "tts": "sarvam" if sarvam else "browser",
-        "extractor": "llm" if llm_key_set() else "rules",
+        "extractor": "llm" if llm else "rules",
     }
 
 

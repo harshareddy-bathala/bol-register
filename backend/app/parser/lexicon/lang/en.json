@@ -1,0 +1,351 @@
+{
+ "_comment": "Lexicon for language 'en'. Sections mirror each other across languages; the parser merges the files for the ASHA's chosen languages (English is always on).",
+ "numbers": {
+  "values": {
+   "zero": 0,
+   "one": 1,
+   "two": 2,
+   "three": 3,
+   "four": 4,
+   "five": 5,
+   "six": 6,
+   "seven": 7,
+   "eight": 8,
+   "nine": 9,
+   "ten": 10,
+   "eleven": 11,
+   "twelve": 12,
+   "thirteen": 13,
+   "fourteen": 14,
+   "fifteen": 15,
+   "sixteen": 16,
+   "seventeen": 17,
+   "eighteen": 18,
+   "nineteen": 19,
+   "twenty": 20,
+   "thirty": 30,
+   "forty": 40,
+   "fourty": 40,
+   "fifty": 50,
+   "sixty": 60,
+   "seventy": 70,
+   "eighty": 80,
+   "ninety": 90
+  },
+  "ordinals": {
+   "first": 1,
+   "second": 2,
+   "third": 3,
+   "fourth": 4,
+   "fifth": 5,
+   "sixth": 6,
+   "seventh": 7,
+   "eighth": 8,
+   "ninth": 9,
+   "tenth": 10,
+   "eleventh": 11,
+   "twelfth": 12,
+   "fifteenth": 15,
+   "twentieth": 20,
+   "thirtieth": 30
+  },
+  "ordinal_markers": [
+   "th",
+   "st",
+   "nd",
+   "rd"
+  ],
+  "hundred_multipliers": [
+   "hundred"
+  ],
+  "point_words": [
+   "point"
+  ],
+  "joiners": [
+   "and"
+  ]
+ },
+ "terms": {
+  "bp": [
+   "bp",
+   "b p",
+   "blood pressure",
+   "pressure"
+  ],
+  "bp_separator": [
+   "by",
+   "over",
+   "upon",
+   "slash",
+   "/"
+  ],
+  "month": [
+   "month",
+   "months"
+  ],
+  "pregnancy": [
+   "pregnant",
+   "pregnancy"
+  ],
+  "newborn": [
+   "baby weight",
+   "feeding",
+   "breastfeeding",
+   "breast feeding",
+   "newborn"
+  ],
+  "weight": [
+   "weight"
+  ],
+  "kg": [
+   "kg",
+   "kgs",
+   "kilo",
+   "kilos",
+   "kilogram",
+   "kilograms"
+  ],
+  "hb": [
+   "hb",
+   "h b",
+   "hemoglobin",
+   "haemoglobin"
+  ],
+  "tablet": [
+   "tablets",
+   "tablet",
+   "tabs",
+   "pills"
+  ],
+  "given": [
+   "given",
+   "gave",
+   "give"
+  ],
+  "negation": [
+   "not given",
+   "not taken",
+   "no",
+   "not",
+   "refused",
+   "did not take",
+   "didn t take",
+   "didnt take"
+  ],
+  "next": [
+   "next"
+  ],
+  "checkup": [
+   "checkup",
+   "check up",
+   "visit"
+  ],
+  "date_word": [
+   "date"
+  ],
+  "tomorrow": [
+   "tomorrow"
+  ],
+  "day_after": [
+   "day after tomorrow"
+  ],
+  "next_week": [
+   "next week"
+  ],
+  "today": [
+   "today"
+  ],
+  "question": [
+   "who",
+   "whose",
+   "which",
+   "whom"
+  ],
+  "danger_negator": [
+   "no",
+   "not",
+   "none",
+   "nil"
+  ],
+  "fillers": [
+   "ji",
+   "sir",
+   "madam",
+   "please"
+  ]
+ },
+ "medicines": {
+  "IFA": [
+   "iron",
+   "ifa",
+   "iron folic",
+   "iron folic acid",
+   "folic acid",
+   "red tablets"
+  ],
+  "Calcium": [
+   "calcium",
+   "calcium tablets"
+  ],
+  "Td": [
+   "td",
+   "tt",
+   "td injection",
+   "tt injection",
+   "tetanus"
+  ]
+ },
+ "danger_signs": {
+  "bleeding": [
+   "bleeding",
+   "blood coming"
+  ],
+  "swelling": [
+   "swelling",
+   "swollen",
+   "swelling in legs"
+  ],
+  "severe_headache": [
+   "severe headache",
+   "headache",
+   "bad headache"
+  ],
+  "blurred_vision": [
+   "blurred vision",
+   "blurry vision",
+   "cannot see clearly"
+  ],
+  "fits": [
+   "fits",
+   "seizure",
+   "seizures",
+   "convulsions"
+  ],
+  "reduced_fetal_movement": [
+   "reduced fetal movement",
+   "baby moving less",
+   "baby not moving",
+   "less movement",
+   "less fetal movement"
+  ]
+ },
+ "intents": {
+  "yes": [
+   "yes",
+   "yeah",
+   "yep",
+   "yes ma am",
+   "correct",
+   "right",
+   "ok",
+   "okay"
+  ],
+  "no": [
+   "no",
+   "nope",
+   "wrong",
+   "not correct"
+  ],
+  "new_person": [
+   "new name",
+   "new person",
+   "new lady",
+   "new woman",
+   "new"
+  ],
+  "relation": {
+   "wife_of": [
+    "wife",
+    "w o"
+   ],
+   "daughter_of": [
+    "daughter"
+   ],
+   "mother_of": [
+    "mother"
+   ]
+  },
+  "relation_link": [
+   "s",
+   "of"
+  ]
+ },
+ "names": {
+  "stopwords": [
+   "is",
+   "was",
+   "has",
+   "had",
+   "she",
+   "her",
+   "he",
+   "the",
+   "a",
+   "an",
+   "to",
+   "at",
+   "on",
+   "in",
+   "for",
+   "and",
+   "i",
+   "we",
+   "with",
+   "today",
+   "visit",
+   "visited",
+   "went",
+   "lady",
+   "mrs",
+   "smt",
+   "of",
+   "s",
+   "it",
+   "are",
+   "also"
+  ]
+ },
+ "months": {
+  "1": [
+   "january",
+   "jan"
+  ],
+  "2": [
+   "february",
+   "feb"
+  ],
+  "3": [
+   "march"
+  ],
+  "4": [
+   "april"
+  ],
+  "5": [
+   "may"
+  ],
+  "6": [
+   "june"
+  ],
+  "7": [
+   "july"
+  ],
+  "8": [
+   "august"
+  ],
+  "9": [
+   "september",
+   "sept"
+  ],
+  "10": [
+   "october"
+  ],
+  "11": [
+   "november",
+   "nov"
+  ],
+  "12": [
+   "december",
+   "dec"
+  ]
+ }
+}

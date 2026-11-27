@@ -11,21 +11,22 @@ from sqlmodel import Session, delete, select
 
 from .models import AshaProfile, Beneficiary, CorrectionLog, DueItem, Visit
 from .parser.names import phonetic_key
+from .risk import risk_reasons
 from .timeutil import today as ist_today, utcnow
 
-# (key, name_native, name_latin, relation_type, relation_name, village, age,
-#  category, current pregnancy month or None)
+# (key, name_native, name_latin, relation_type, relation_name,
+#  relation_name_native, village, age, category, current pregnancy month or None)
 PEOPLE = [
-    ("lakshmi_r", "లక్ష్మి", "Lakshmi", "wife_of", "Ramesh", "Rapthadu", 24, "pregnant", 8),
-    ("lakshmi_s", "లక్ష్మి", "Lakshmi", "wife_of", "Suresh", "Gonipeta", 27, "pregnant", 5),
-    ("padma", "పద్మ", "Padma", "wife_of", "Venkatesh", "Rapthadu", 22, "pregnant", 3),
-    ("sunitha", "సునీత", "Sunitha", "wife_of", "Ravi", "Rapthadu", 25, "pregnant", 4),
-    ("kavitha", "కవిత", "Kavitha", "wife_of", "Srinivas", "Gonipeta", 29, "pregnant", 6),
-    ("anitha", "అనిత", "Anitha", "wife_of", "Naresh", "Bandameedapalli", 23, "pregnant", 7),
-    ("saritha", "సరిత", "Saritha", "wife_of", "Mahesh", "Rapthadu", 26, "pregnant", 9),
-    ("rekha", "रेखा", "Rekha", "wife_of", "Rajesh", "Bandameedapalli", 24, "pregnant", 5),
-    ("renuka", "రేణుక", "Renuka", "wife_of", "Prasad", "Rapthadu", 28, "mother", None),
-    ("divya", "దివ్య", "Divya", "daughter_of", "Swapna", "Gonipeta", 1, "child", None),
+    ("lakshmi_r", "లక్ష్మి", "Lakshmi", "wife_of", "Ramesh", "రమేష్", "Rapthadu", 24, "pregnant", 8),
+    ("lakshmi_s", "లక్ష్మి", "Lakshmi", "wife_of", "Suresh", "సురేష్", "Gonipeta", 27, "pregnant", 5),
+    ("padma", "పద్మ", "Padma", "wife_of", "Venkatesh", "వెంకటేష్", "Rapthadu", 22, "pregnant", 3),
+    ("sunitha", "సునీత", "Sunitha", "wife_of", "Ravi", "రవి", "Rapthadu", 25, "pregnant", 4),
+    ("kavitha", "కవిత", "Kavitha", "wife_of", "Srinivas", "శ్రీనివాస్", "Gonipeta", 29, "pregnant", 6),
+    ("anitha", "అనిత", "Anitha", "wife_of", "Naresh", "నరేష్", "Bandameedapalli", 23, "pregnant", 7),
+    ("saritha", "సరిత", "Saritha", "wife_of", "Mahesh", "మహేష్", "Rapthadu", 26, "pregnant", 9),
+    ("rekha", "रेखा", "Rekha", "wife_of", "Rajesh", "राजेश", "Bandameedapalli", 24, "pregnant", 5),
+    ("renuka", "రేణుక", "Renuka", "wife_of", "Prasad", "ప్రసాద్", "Rapthadu", 28, "mother", None),
+    ("divya", "దివ్య", "Divya", "daughter_of", "Swapna", "స్వప్న", "Gonipeta", 1, "child", None),
 ]
 
 # Past visits: (person key, days ago, type, language, month, bp_sys, bp_dia,
@@ -71,15 +72,6 @@ DUE = [
 ]
 
 
-def _risk_reasons(bp_sys, bp_dia, danger_signs) -> list[str]:
-    # Mirrors the prototype rule in CLAUDE.md section 8 (risk.py owns it from M1).
-    reasons = []
-    if (bp_sys or 0) >= 140 or (bp_dia or 0) >= 90:
-        reasons.append("bp_high")
-    reasons.extend(danger_signs)
-    return reasons
-
-
 def seed(session: Session, today: date | None = None) -> None:
     today = today or ist_today()
     now = utcnow()
@@ -93,7 +85,7 @@ def seed(session: Session, today: date | None = None) -> None:
     )
 
     ids: dict[str, Beneficiary] = {}
-    for key, native, latin, rel_type, rel_name, village, age, cat, month in PEOPLE:
+    for key, native, latin, rel_type, rel_name, rel_native, village, age, cat, month in PEOPLE:
         # Registered at month 2 of pregnancy, or 90 days ago otherwise.
         reg_days = (month - 2) * 30 + 10 if month else 90
         b = Beneficiary(
@@ -102,6 +94,7 @@ def seed(session: Session, today: date | None = None) -> None:
             phonetic_key=phonetic_key(latin),
             relation_type=rel_type,
             relation_name=rel_name,
+            relation_name_native=rel_native,
             village=village,
             age=age,
             category=cat,
@@ -114,7 +107,7 @@ def seed(session: Session, today: date | None = None) -> None:
 
     for key, ago, vtype, lang, month, sys_, dia, wt, meds, signs in VISITS:
         b = ids[key]
-        reasons = _risk_reasons(sys_, dia, signs)
+        reasons = risk_reasons(sys_, dia, signs)
         vdate = today - timedelta(days=ago)
         session.add(
             Visit(

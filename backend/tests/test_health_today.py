@@ -19,7 +19,11 @@ def test_health_with_keys(client, monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "m")
     body = client.get("/api/health").json()
     assert body["keys"] == {"sarvam": True, "llm": True}
-    assert body["providers"]["extractor"] == "llm"
+    # Keyed providers only become active once their integration exists (M5).
+    from app.providers.status import IMPLEMENTED
+
+    expected = "llm" if IMPLEMENTED["llm"] else "rules"
+    assert body["providers"]["extractor"] == expected
 
 
 def test_blank_key_counts_as_unset(client, monkeypatch):

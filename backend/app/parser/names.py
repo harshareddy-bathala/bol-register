@@ -1,56 +1,202 @@
-"""Name normalisation for matching (CLAUDE.md 7.4).
+"""Name matching against known beneficiaries (CLAUDE.md 7.4).
 
-M0: phonetic_key() so seeded beneficiaries have keys.
-M1 adds candidate scoring with rapidfuzz and relation-name disambiguation.
+Names are transliterated to Latin, reduced to a phonetic key and compared
+with rapidfuzz. Lakshmi, Laxmi, Lakshmee, లక్ష్మి and लक्ष्मी share one key.
+A relation phrase ("రమేష్ భార్య", "रमेश की पत्नी", "wife of Ramesh")
+picks between namesakes.
 """
 
+from __future__ import annotations
+
 import re
+from dataclasses import dataclass, field
+from functools import lru_cache
 
 from indic_transliteration import sanscript
 from indic_transliteration.sanscript import transliterate
+from rapidfuzz import fuzz
+
+from .numbers import is_number_word, lex as number_lex
+from .text import PhraseSet, Token, active_languages, load, normalise_word, phrases
 
 _TELUGU = re.compile(r"[ఀ-౿]")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+_DEV_CONSONANT = re.compile(r"[क-हक़-य़]$")
 
-# Applied in order. Collapses spelling variants so that
-# Lakshmi, Laxmi, Lakshmee and లక్ష్మి all give the same key.
+MATCH_THRESHOLD = 80  # minimum rapidfuzz ratio to call it the same name
+CLEAR_MARGIN = 10  # the best must beat the next by this much to be "clear"
+
+# Applied in order. Collapses spelling variants of the same sound.
 _RULES: list[tuple[str, str]] = [
-    ("ksh", "ks"),
-    ("x", "ks"),
-    ("aa", "a"),
-    ("ee", "i"),
-    ("ii", "i"),
-    ("oo", "u"),
-    ("uu", "u"),
-    ("w", "v"),
-    ("th", "t"),
-    ("dh", "d"),
-    ("bh", "b"),
-    ("kh", "k"),
-    ("gh", "g"),
-    ("ph", "f"),
-    ("sh", "s"),
-    ("z", "j"),
-    ("y", "i"),
+    ("ksh", "ks"), ("x", "ks"), ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"),
+    ("w", "v"), ("th", "t"), ("dh", "d"), ("bh", "b"), ("kh", "k"), ("gh", "g"), ("ph", "f"),
+    ("sh", "s"), ("z", "j"), ("y", "i"),
 ]
 
 
 def to_latin(text: str) -> str:
-    """Transliterate Telugu or Devanagari to plain lowercase Latin."""
+    """Transliterate Telugu or Devanagari to plain lowercase Latin letters."""
+    src = text
     if _TELUGU.search(text):
         text = transliterate(text, sanscript.TELUGU, sanscript.ITRANS)
     elif _DEVANAGARI.search(text):
         text = transliterate(text, sanscript.DEVANAGARI, sanscript.ITRANS)
-    return text.lower()
+        if text.endswith("a") and _DEV_CONSONANT.search(src):
+            text = text[:-1]  # Hindi drops the final schwa: रमेश = Ramesh
+    text = text.replace("è", "e").replace("ò", "o")  # Telugu short e/o in ITRANS
+    return re.sub(r"[^a-z]", "", text.lower())
 
 
 def phonetic_key(name: str) -> str:
     s = to_latin(name)
-    s = re.sub(r"[^a-z]", "", s)
     for old, new in _RULES:
         s = s.replace(old, new)
     s = re.sub(r"(.)\1+", r"\1", s)  # double letters -> single
-    # A trailing short 'a' is often dropped in speech (Ramesha / Ramesh).
     if len(s) > 3 and s.endswith("a"):
-        s = s[:-1]
+        s = s[:-1]  # Ramesha / Ramesh, Sujatha / సుజాత
     return s
+
+
+def display_latin(native: str) -> str:
+    """A readable Latin spelling for a newly spoken name."""
+    s = to_latin(native)
+    return s[:1].upper() + s[1:]
+
+
+@dataclass
+class Person:
+    """A known beneficiary, as the parser sees it."""
+
+    id: int
+    name_native: str
+    name_latin: str
+    phonetic_key: str
+    relation_type: str
+    relation_name: str
+    relation_name_native: str | None = None
+    village: str = ""
+    category: str = ""
+
+
+@dataclass
+class Relation:
+    relation_type: str
+    name_token: int  # index of the relation's name (e.g. Ramesh)
+    i: int
+    j: int
+
+
+@dataclass
+class NameResult:
+    status: str  # matched | ambiguous | unknown | missing
+    candidates: list[tuple[Person, int]] = field(default_factory=list)
+    token: int | None = None
+    spoken: str | None = None
+    relation: Relation | None = None
+
+
+def known_words() -> frozenset[str]:
+    """Every word the lexicons know, so it is never mistaken for a name."""
+    return _known_words(active_languages())
+
+
+@lru_cache(maxsize=None)
+def _known_words(_langs: tuple[str, ...]) -> frozenset[str]:
+    words: set[str] = set()
+    for name in ("terms", "medicines", "danger_signs", "months"):
+        words |= phrases(name).words
+    intents = load("intents")
+    words |= phrases("intents", "yes", "no", "new_person").words
+    words |= {normalise_word(w) for ws in intents.get("relation", {}).values() for w in ws}
+    words |= {normalise_word(w) for w in intents.get("relation_link", [])}
+    words |= {normalise_word(w) for w in load("names").get("stopwords", [])}
+    words |= number_lex().vocab
+    return frozenset(words)
+
+
+def is_name_like(tok: Token) -> bool:
+    return len(tok.norm) >= 2 and not tok.is_digit and tok.norm not in known_words() and not is_number_word(tok)
+
+
+def strip_suffixes(word: str) -> list[str]:
+    """The word plus versions without case suffixes (లక్ష్మికి -> లక్ష్మి)."""
+    data = load("names")
+    out = [word]
+    for suf in sorted(data.get("suffixes", []) + data.get("latin_suffixes", []), key=len, reverse=True):
+        suf = normalise_word(suf)
+        if word.endswith(suf) and len(word) - len(suf) >= 2:
+            out.append(word[: -len(suf)])
+    return out
+
+
+_DISPLAY_SUFFIXES = ("గారికి", "గారిని", "గారు", "గారి", "కి", "కు")
+
+
+def clean_spoken_name(tok: Token) -> str:
+    """Spoken name without a dative/honorific suffix, for showing and saving."""
+    text = tok.text
+    for suf in _DISPLAY_SUFFIXES:
+        if text.endswith(suf) and len(text) - len(suf) >= 2:
+            return text[: -len(suf)]
+    return text
+
+
+def score(word: str, key: str) -> int:
+    return max(int(fuzz.ratio(phonetic_key(v), key)) for v in strip_suffixes(word))
+
+
+def find_relation(tokens: list[Token], used: set[int]) -> Relation | None:
+    rel_words = _relation_phrases()
+    links = {normalise_word(w) for w in load("intents").get("relation_link", [])}
+    for m in rel_words.find_all(tokens, skip=used):
+        # "wife of Ramesh"
+        if m.j + 1 < len(tokens) and tokens[m.j].norm == "of" and is_name_like(tokens[m.j + 1]):
+            return Relation(m.concept, m.j + 1, m.i, m.j + 2)
+        # "రమేష్ భార్య", "रमेश की पत्नी", "Ramesh's wife"
+        k = m.i - 1
+        while k >= 0 and tokens[k].norm in links:
+            k -= 1
+        if k >= 0 and is_name_like(tokens[k]):
+            return Relation(m.concept, k, k, m.j)
+    return None
+
+
+def _relation_phrases() -> PhraseSet:
+    return _relation_set(active_languages())
+
+
+@lru_cache(maxsize=None)
+def _relation_set(_langs: tuple[str, ...]) -> PhraseSet:
+    return PhraseSet(load("intents").get("relation", {}))
+
+
+def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> NameResult:
+    relation = find_relation(tokens, used)
+    skip = set(used)
+    if relation:
+        skip.add(relation.name_token)
+
+    for idx, tok in enumerate(tokens):
+        if idx in skip or not is_name_like(tok):
+            continue
+        scored = sorted(((p, score(tok.norm, p.phonetic_key)) for p in people), key=lambda x: -x[1])
+        if not scored or scored[0][1] < MATCH_THRESHOLD:
+            continue
+        best = scored[0][1]
+        cands = [(p, s) for p, s in scored if s >= max(MATCH_THRESHOLD, best - CLEAR_MARGIN + 1)]
+        if relation:
+            rel_key = phonetic_key(tokens[relation.name_token].norm)
+            rel_type = relation.relation_type
+            narrowed = [
+                (p, s) for p, s in cands
+                if fuzz.ratio(phonetic_key(p.relation_name), rel_key) >= MATCH_THRESHOLD and p.relation_type == rel_type
+            ]
+            cands = narrowed or cands
+        status = "matched" if len(cands) == 1 else "ambiguous"
+        return NameResult(status, cands, idx, tok.text, relation)
+
+    # Nobody known. If the sentence starts with a name-like word, it is a new person.
+    for idx in range(min(2, len(tokens))):
+        if idx not in skip and is_name_like(tokens[idx]):
+            return NameResult("unknown", [], idx, clean_spoken_name(tokens[idx]), relation)
+    return NameResult("missing", relation=relation)

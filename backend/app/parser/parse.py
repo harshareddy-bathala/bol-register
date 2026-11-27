@@ -1,0 +1,234 @@
+"""The rule-based VisitExtractor: transcript -> {intent, candidates, fields, issues, readback}.
+
+Pure function of its inputs (transcript, languages, today, known people,
+optional context), so it is easy to test and to swap for the LLM extractor.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from .. import readback as rb
+from ..risk import risk_reasons
+from .extract import extract, validate
+from .fields import VISIT_FIELDS, Field, issue
+from .intents import detect
+from .names import NameResult, Person, display_latin, find_relation, is_name_like, match_person
+from .text import original, prepare, span_text, tokenize, using_languages
+
+
+@dataclass
+class Context:
+    """What the app already knows when the ASHA answers a question."""
+
+    fields: dict[str, Any] | None = None  # fields on the open confirm card (API shape)
+    beneficiary_id: int | None = None  # person already chosen
+    expect: str | None = None  # field we just asked for, e.g. "bp"
+
+
+@dataclass
+class ParseResult:
+    intent: str
+    language: str
+    fields: dict[str, Any] = field(default_factory=dict)
+    beneficiary_candidates: list[dict] = field(default_factory=list)
+    issues: list[dict] = field(default_factory=list)
+    changed_fields: list[str] = field(default_factory=list)
+    visit_type: str | None = None
+    high_risk: bool = False
+    risk_reasons: list[str] = field(default_factory=list)
+    readback: str = ""  # full card read-back ("... సరేనా?")
+    prompt: str = ""  # what to say first when something needs an answer
+    risk_text: str = ""
+    extractor: str = "rules"
+
+    def to_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+def _candidate(p: Person, score: int) -> dict:
+    return {
+        "id": p.id, "name_native": p.name_native, "name_latin": p.name_latin,
+        "relation_type": p.relation_type, "relation_name": p.relation_name,
+        "relation_name_native": p.relation_name_native, "village": p.village,
+        "category": p.category, "score": score,
+    }
+
+
+def _person_value(p: Person) -> dict:
+    return {
+        "beneficiary_id": p.id, "name_native": p.name_native, "name_latin": p.name_latin,
+        "relation_type": p.relation_type, "relation_name": p.relation_name,
+        "relation_name_native": p.relation_name_native,
+    }
+
+
+def parse(
+    transcript: str,
+    language: str,
+    people: list[Person],
+    today: date,
+    languages: list[str] | None = None,
+    context: Context | None = None,
+) -> ParseResult:
+    lang = rb.lang_of(language)
+    ctx = context or Context()
+    with using_languages([lang] + list(languages or [])):
+        return _parse(transcript, lang, people, today, ctx)
+
+
+def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: Context) -> ParseResult:
+    text = original(transcript)  # spans (source_text) are cut from this
+    tokens = tokenize(prepare(transcript), text)
+    guess = detect(tokens)
+    res = ParseResult(intent=guess.intent, language=lang)
+
+    if guess.intent == "empty":
+        res.intent = "unclear"
+        res.issues = [issue("empty_transcript", None)]
+        res.prompt = rb.message("empty", lang)
+        return res
+    if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow"):
+        return res
+    if guess.intent == "confirm_no":
+        res.prompt = rb.message("what_wrong", lang)
+        return res
+    if guess.intent == "new_person":
+        return _new_person(res, text, tokens, guess.start, lang)
+
+    used = set(range(guess.start))
+    fields, issues, used, flags = extract(text, tokens, today, used, ctx.expect)
+    name = match_person(tokens, people, used)
+    by_id = {p.id: p for p in people}
+    chosen = by_id.get(ctx.beneficiary_id) if ctx.beneficiary_id else None
+
+    if ctx.fields is not None and (fields or guess.intent == "maybe_correction"):
+        return _correction(res, fields, issues, ctx, lang, chosen, people)
+
+    if not fields and name.status not in ("matched", "ambiguous"):
+        res.intent = "unclear"
+        res.issues = [issue("no_fields", None)]
+        res.prompt = rb.message("no_fields", lang)
+        return res
+
+    res.intent = "visit"
+    out = {k: v.to_dict() for k, v in fields.items()}
+    person_issue = _apply_person(res, out, name, chosen, lang)
+    if not fields:
+        issues.append(issue("no_fields", None))
+    res.fields = out
+    res.issues = ([person_issue] if person_issue else []) + issues
+    res.visit_type = _visit_type(flags, out, res, by_id)
+    _finish(res, out, lang)
+    return res
+
+
+def _apply_person(res: ParseResult, out: dict, name: NameResult, chosen: Person | None, lang: str) -> dict | None:
+    """Fill fields['person'] and candidates; return the person issue, if any."""
+    cands = name.candidates
+    if chosen is not None:
+        cands = [(chosen, 100)]
+    res.beneficiary_candidates = [_candidate(p, s) for p, s in cands]
+    if len(cands) == 1:
+        p, s = cands[0]
+        out["person"] = Field(_person_value(p), name.spoken or "", s / 100).to_dict()
+        return None
+    if name.status == "ambiguous":
+        out["person"] = Field(None, name.spoken or "", 0.5).to_dict()
+        p = cands[0][0]
+        rel = rb.relation_text(p.relation_type, p.relation_name_native, p.relation_name, lang)
+        res.prompt = rb.ambiguous_question(rb.in_script(p.name_native, p.name_latin, lang), rel, lang)
+        return issue("ambiguous_person", "person")
+    if name.status == "unknown":
+        value = {"new": True, "name_native": name.spoken, "name_latin": display_latin(name.spoken or "")}
+        out["person"] = Field(value, name.spoken or "", 0.6).to_dict()
+        res.prompt = rb.message("unknown_person", lang, name=name.spoken)
+        return issue("unknown_person", "person")
+    res.prompt = rb.message("missing_name", lang)
+    return issue("missing_name", "person")
+
+
+def _visit_type(flags: dict, out: dict, res: ParseResult, by_id: dict[int, Person]) -> str:
+    if flags["newborn"]:
+        return "newborn"
+    if flags["pregnancy"]:
+        return "anc"
+    person = (out.get("person") or {}).get("value") or {}
+    category = getattr(by_id.get(person.get("beneficiary_id")), "category", None)
+    return {"pregnant": "anc", "mother": "pnc", "child": "newborn"}.get(category, "general")
+
+
+def _finish(res: ParseResult, out: dict, lang: str, only: list[str] | None = None) -> None:
+    """Risk flags, read-back and the first re-ask prompt."""
+    bp = (out.get("bp") or {}).get("value") or {}
+    bp_ok = not any(i["field"] == "bp" for i in res.issues)
+    signs = (out.get("danger_signs") or {}).get("value") or []
+    res.risk_reasons = risk_reasons(bp.get("sys") if bp_ok else None, bp.get("dia") if bp_ok else None, signs)
+    res.high_risk = bool(res.risk_reasons)
+    res.risk_text = rb.message("risk", lang) if res.high_risk else ""
+
+    person = (out.get("person") or {}).get("value") or {}
+    if not person and res.beneficiary_candidates:  # ambiguous: namesakes share the name
+        person = res.beneficiary_candidates[0]
+    pname = rb.in_script(person.get("name_native"), person.get("name_latin"), lang) or None
+    res.readback = rb.summary(out, pname, lang, only)
+    if not res.prompt:
+        field_issue = next((i for i in res.issues if i["field"] and i["field"] != "person"), None)
+        if field_issue:
+            res.prompt = rb.reask(field_issue["field"], lang)
+
+
+def _correction(res, fields, issues, ctx, lang, chosen, people) -> ParseResult:
+    """'కాదు, BP నూట నలభై' -> change only BP, keep everything else."""
+    res.intent = "correction"
+    merged = dict(ctx.fields or {})
+    changed = []
+    for name, f in fields.items():
+        new = f.to_dict()
+        if name == "bp":
+            old = (merged.get("bp") or {}).get("value") or {}
+            if new["value"].get("dia") is None and old.get("dia") is not None:
+                new["value"]["dia"] = old["dia"]  # "BP నూట నలభై" keeps the old diastolic
+        merged[name] = new
+        changed.append(name)
+    if not changed:
+        res.prompt = rb.message("what_wrong", lang)
+        res.fields = merged
+        return res
+
+    # Re-validate the merged card; only the changed fields matter for issues now.
+    revalidated = validate({k: Field(**merged[k]) for k in changed if k in VISIT_FIELDS}, partial_bp_ok=False)
+    res.issues = [i for i in issues if i["code"] != "bp_incomplete"] + [
+        i for i in revalidated if i not in issues
+    ]
+    res.fields = merged
+    res.changed_fields = changed
+    if chosen:
+        res.beneficiary_candidates = [_candidate(chosen, 100)]
+    _finish(res, merged, lang, only=changed)
+    return res
+
+
+def _new_person(res: ParseResult, text: str, tokens, start: int, lang: str) -> ParseResult:
+    """'కొత్త పేరు, సుజాత, రాజు భార్య' -> new beneficiary read-back."""
+    relation = find_relation(tokens, set())
+    skip = {relation.name_token} if relation else set()
+    idx = next((k for k in range(start, len(tokens)) if k not in skip and is_name_like(tokens[k])), None)
+    if idx is None:
+        res.issues = [issue("missing_name", "person")]
+        res.prompt = rb.message("missing_name", lang)
+        return res
+    native = tokens[idx].text
+    value: dict[str, Any] = {"new": True, "name_native": native, "name_latin": display_latin(native)}
+    rel_text = None
+    if relation:
+        rel_tok = tokens[relation.name_token].text
+        value.update(relation_type=relation.relation_type, relation_name=display_latin(rel_tok),
+                     relation_name_native=rel_tok)
+        rel_text = rb.relation_text(relation.relation_type, rel_tok, display_latin(rel_tok), lang)
+    end = max(idx + 1, relation.j if relation else 0)
+    res.fields = {"person": Field(value, span_text(text, tokens, start, end), 0.8).to_dict()}
+    res.readback = rb.new_person_readback(rb.in_script(native, value["name_latin"], lang), rel_text, lang)
+    return res

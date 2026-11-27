@@ -27,6 +27,7 @@ class Beneficiary(SQLModel, table=True):
     phonetic_key: str = Field(index=True)
     relation_type: str  # wife_of | daughter_of | mother_of
     relation_name: str
+    relation_name_native: Optional[str] = None  # e.g. రమేష్, for read-backs in the ASHA's script
     village: str
     age: Optional[int] = None
     category: str  # pregnant | mother | child

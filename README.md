@@ -89,7 +89,7 @@ cd frontend && npm install && npm run dev
 
 ## Testing on a phone
 
-Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link (coming soon), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
+Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link (Vercel, coming in M6), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
 
 ## Known limitations (M0)
 
@@ -105,6 +105,6 @@ Browsers only allow the microphone on `https://` or `localhost`. To test on a ph
 
 ## Team
 
-_To be added._
+**taumoeba** (solo): Bathala Harshavardhan Reddy
 
 The code was written during the hackathon with AI-assisted coding (Claude Code) and Wispr Flow dictation.

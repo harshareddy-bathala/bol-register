@@ -90,12 +90,13 @@ PROGRESS.md
 
 - ASHA worker: rural woman, school-level education, low-cost Android phone, weak signal, speaks with hands busy at a doorstep with noise around (children, TV, traffic, livestock). Speaks her regional language with a rural accent and mixes in English words (BP, checkup, tablets, months).
 - ANM nurse: supervises several ASHAs, uses the web dashboard on a laptop or tablet.
-- Languages for the prototype: Telugu (primary demo), Hindi, English. Structure everything so a new language is just new lexicon + i18n JSON files. On the language picker, also show other Indian languages as "coming soon".
+- Languages for the prototype: Telugu (primary demo), Hindi, English, with full rule-based parser support. Structure everything so a new language is just new lexicon + i18n JSON files.
+- (Changed 27 Nov, per chat) Onboarding offers multiple Indian languages, not "coming soon". The ASHA picks her most-spoken languages in order (up to 3), and the app recognises those first: speech recognition uses her first language, then the next; the parser loads only her languages' lexicons (`parser/lexicon/lang/<code>.json`) plus English, which is always on. How deep the support goes for languages beyond te/hi/en is recorded in PROGRESS.md.
 
 ## 6. Data model (SQLite)
 
 - `asha_profile`: id, name, languages (ordered list, main first), village, phc, created_at. One seeded profile; onboarding can edit it.
-- `beneficiary`: id, name_native, name_latin, phonetic_key, relation_type (`wife_of`, `daughter_of`, `mother_of`), relation_name, village, age, category (`pregnant`, `mother`, `child`), pregnancy_month_at_registration (nullable), registered_on, high_risk (bool), risk_reasons (json), created_at.
+- `beneficiary`: id, name_native, name_latin, phonetic_key, relation_type (`wife_of`, `daughter_of`, `mother_of`), relation_name, relation_name_native (nullable, for read-backs in her script), village, age, category (`pregnant`, `mother`, `child`), pregnancy_month_at_registration (nullable), registered_on, high_risk (bool), risk_reasons (json), created_at.
 - `visit`: id, beneficiary_id, visit_date, visit_type (`anc`, `pnc`, `newborn`, `immunisation`, `general`), language, transcript, stt_provider, extractor, pregnancy_month, bp_sys, bp_dia, weight_kg, medicines (json list of `{name, quantity, given}`), danger_signs (json list), next_visit_date, notes, high_risk, risk_reasons (json), confirmed (bool), confirmed_at, created_at.
 - `due_item`: id, beneficiary_id, due_date, kind, source (`spoken` | `seed`), done.
 - `correction_log`: id, visit_id, field, old_value, new_value, created_at.
@@ -109,7 +110,7 @@ Output: `{intent, beneficiary_candidates, fields, issues, readback}`.
 
 Important: browser speech recognition in `te-IN` often writes English words in Telugu script, and `hi-IN` writes them in Devanagari. The lexicons MUST include these forms, e.g. బీపీ / BP / बीपी, ఎయిట్ (eight), మంత్స్ (months), బై (by), ఓవర్ (over), నెక్స్ట్ (next), చెకప్ (checkup), టాబ్లెట్స్ (tablets), ఐరన్ (iron), आयरन, चेकअप, अगला.
 
-Keep all word lists in JSON files under `parser/lexicon/` so they are easy to extend without code changes.
+Keep all word lists in JSON files under `parser/lexicon/lang/<code>.json` (one file per language, same sections in each: numbers, terms, medicines, danger_signs, intents, names, months) so they are easy to extend without code changes.
 
 7.1 Numbers (`numbers.py`), handle in all three languages, native script and romanized:
 - Telugu units and tens, e.g. ఒకటి 1, రెండు 2, మూడు 3, నాలుగు 4, ఐదు 5, ఆరు 6, ఏడు 7, ఎనిమిది 8, తొమ్మిది 9, పది 10, ఇరవై 20, ముప్పై 30, నలభై 40, యాభై 50, అరవై 60, డెబ్బై 70, ఎనభై 80, తొంభై 90, వంద / నూరు 100, and the combining form నూట / నూటా (as in నూట ముప్పై = 130, నూట నలభై = 140). Include the teens and common spelling variants. Compounds like ఇరవై ఐదు = 25.

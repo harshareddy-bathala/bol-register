@@ -7,8 +7,8 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 | M | Scope | Est. h | Status |
 |---|---|---|---|
 | M0 | Skeleton, seed, Today screen, status chip, Docker, repo | 3 | **Done** (27 Nov) |
-| M1 | Parser + `/api/parse` + readback + risk, 50+ tests | 7 | Next |
-| M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | |
+| M1 | Parser + `/api/parse` + readback + risk, 50+ tests | 7 | **Done** (27 Nov) |
+| M2 | Voice loop: hold-to-talk, samples, confirm card, TTS, save | 6 | Next |
 | M3 | Corrections and every section 10 error case | 5 | |
 | M4 | Ask, risk end to end, ANM dashboard, print, CSV, reset | 5 | |
 | M5 | Sarvam STT/TTS + LLM extractor with fallback | 4 | |
@@ -33,17 +33,40 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - `.env.example`, `.gitignore`, `.dockerignore`, README quick start.
 - Tests: 11 pytest smoke tests (health with and without keys, blank key = unset, profile, today counts and order, tomorrow, the two Lakshmis, 404 for unknown API, phonetic key).
 
-## Next (M1)
+## Done (M1, 27 Nov 2026)
 
-- `parser/numbers.py`, `dates.py`, `intents.py`, `extract.py`, finish `names.py` (rapidfuzz scoring, relation disambiguation), `lexicon/*.json`.
-- `readback.py`, `risk.py` (move `_risk_reasons` out of seed.py), `POST /api/parse`.
-- `tests/test_parser.py` with 50+ cases (section 7.6).
+- Parser modules in `backend/app/parser/`:
+  - `text.py`: tokenizer that keeps character spans, phrase matcher, language-aware lexicon loader.
+  - `numbers.py`, `dates.py`, `names.py`, `intents.py`, `extract.py`, `medicines.py`.
+  - `parse.py`: orchestrator; pure function, easy to swap for the LLM extractor.
+- Lexicons: one file per language in `lexicon/lang/{te,hi,en}.json`. The parser merges only the ASHA's languages plus English.
+- `readback.py`: te/hi/en templates for read-back, re-ask prompts, ambiguity and unknown-person questions, the risk sentence and the new-person read-back.
+- `risk.py`: prototype thresholds with the clinician-review comment. Seed now uses it.
+- `POST /api/parse` `{transcript, language, languages, context?: {fields, beneficiary_id, expect}}` returns:
+  - `{intent, fields{value,source_text,confidence}, beneficiary_candidates, issues[{code,field}], changed_fields, visit_type, high_risk, risk_reasons, readback, prompt, risk_text, extractor}`
+  - `readback` is the full card sentence. `prompt` is what to say first when something needs an answer (ambiguous person, re-ask, "ఏది తప్పు?").
+- Corrections: with `context.fields`, "కాదు, BP నూట నలభై" changes only BP. A systolic-only answer keeps the old diastolic, and the read-back covers only the changed field ("BP 140/90. సరేనా?").
+- `context.expect` lets a re-ask answer skip the keyword: "నూట ఇరవై బై ఎనభై" after "BP మళ్ళీ చెప్పండి".
+- New `beneficiary.relation_name_native` column, so read-backs say "రమేష్ భార్య". `db.init_db` adds missing nullable columns on startup, so old demo DBs keep working.
+- Status chip honesty: a key only switches the chip to Sarvam/LLM once that integration exists (`providers/status.py: IMPLEMENTED`, flipped in M5).
+- Tests: **153 passing**:
+  - 142 in `test_parser.py`: golden te/hi/en, every date form, every danger sign, negation, BP forms and issues, months, numbers, intents, new person, corrections, garbage, the language filter, and the API.
+  - 11 M0 smoke tests.
+
+## Next (M2)
+
+- `src/voice/` state machine (idle → listening → processing → confirming → awaiting_answer → saved, plus asking_field / choosing_person / retry / error).
+- Hold-to-talk with Web Speech API, level meter, restart on early end.
+- Samples panel, "Type instead", confirm card, browser TTS read-back.
+- `POST /api/visits` (save + risk + due item), Today refresh.
 
 ## Known issues
 
 - Seed relation names are Latin only, so Telugu cards read "Suresh భార్య". Consider adding a `relation_name_native` display field or transliterating in M6.
 - Starlette prints a deprecation warning that TestClient wants `httpx2`; harmless for now.
 - The mic button is disabled until M2.
+- **Spec conflict, waiting for a decision:** section 8 says high risk when systolic ≥ 140 **or diastolic ≥ 90**. So the golden visit (130/90) is already high risk, while acceptance test 4 implies it only becomes high risk after the correction to 140/90. The code follows section 8 for now.
+- Parser support for languages beyond te/hi/en depends on the scope decision below.
 
 ## Decisions
 
@@ -55,4 +78,11 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **LLM "key set"** means `LLM_API_KEY` and `LLM_MODEL` are both non-empty. A whitespace-only key counts as unset.
 - **TypeScript 7.0.2** (the native compiler; matches the current create-vite template). `tsc -b` passes.
 - **Uvicorn runs with `--no-access-log`** so no request paths or health data end up in logs.
+- **Live deployment (M6): Vercel.** FastAPI + static build run natively. Vercel's filesystem is ephemeral, so the live link will use Postgres (Neon via the Vercel Marketplace) through an optional `DATABASE_URL`; Docker/local stay SQLite. The local `vercel` CLI shim currently fails (installed under a different Node version than the active one, node@26.13.1); fix with `npm i -g vercel`.
+- **Team:** taumoeba (solo), Bathala Harshavardhan Reddy.
+- **Per-language lexicons** (`lexicon/lang/<code>.json`), selected by the ASHA's languages. English is always on because ASHAs mix English words in. Romanized Telugu/Hindi live in their language's file.
+- **Next-visit date** = the next occurrence strictly after today (saying "27th" on the 27th means next month). "కల్/कल" followed by "से/నుండి/since" is not treated as a date ("since yesterday").
+- **A danger sign followed by a negator** ("వాపు లేదు", "no bleeding", "सूजन नहीं") is not recorded.
+- **Medicines**: the verb after a group of medicines decides given/not given; otherwise the verb before ("refused iron"); otherwise given, with lower confidence.
+- **Visit type**: newborn words → newborn, pregnancy words or month → anc, otherwise from the person's category (pregnant→anc, mother→pnc, child→newborn), else general.
 - **Status chip text** stays English (it is a technical indicator for judges).

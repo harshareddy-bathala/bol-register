@@ -1,0 +1,52 @@
+"""POST /api/parse — transcript -> structured visit draft (nothing is saved here).
+
+Privacy: transcripts are never logged.
+"""
+
+from typing import Any, Optional
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlmodel import Session, select
+
+from ..db import get_session
+from ..models import Beneficiary
+from ..parser.names import Person
+from ..parser.parse import Context, parse
+from ..timeutil import today as ist_today
+
+router = APIRouter(prefix="/api", tags=["parse"])
+
+
+class ParseContext(BaseModel):
+    fields: Optional[dict[str, Any]] = None
+    beneficiary_id: Optional[int] = None
+    expect: Optional[str] = None
+
+
+class ParseIn(BaseModel):
+    transcript: str = Field(default="", max_length=2000)
+    language: str = "te"
+    languages: list[str] = Field(default_factory=list, max_length=5)
+    context: Optional[ParseContext] = None
+
+
+def people_from_db(session: Session) -> list[Person]:
+    return [
+        Person(
+            id=b.id, name_native=b.name_native, name_latin=b.name_latin, phonetic_key=b.phonetic_key,
+            relation_type=b.relation_type, relation_name=b.relation_name,
+            relation_name_native=b.relation_name_native, village=b.village, category=b.category,
+        )
+        for b in session.exec(select(Beneficiary)).all()
+    ]
+
+
+@router.post("/parse")
+def post_parse(body: ParseIn, session: Session = Depends(get_session)) -> dict:
+    ctx = Context(**body.context.model_dump()) if body.context else None
+    result = parse(
+        body.transcript, body.language, people_from_db(session), ist_today(),
+        languages=body.languages, context=ctx,
+    )
+    return result.to_dict()
