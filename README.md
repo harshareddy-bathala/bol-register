@@ -37,8 +37,8 @@ Copy `.env.example` to `.env` (or export the variables in your shell) and fill i
 
 | Variable | What it improves |
 |---|---|
-| `SARVAM_API_KEY` | Sarvam Saaras v3 speech-to-text (code-mix) and Bulbul v3 read-back voice |
-| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | An OpenAI-compatible LLM extracts visit fields; it falls back to the built-in parser on any failure |
+| `SARVAM_API_KEY` | One key, three upgrades: Sarvam **Saaras v4** speech-to-text (code-mix, 23 Indian languages), **Bulbul** read-back voice, and the **sarvam-105b** LLM that extracts visit fields as strict JSON. Each falls back to the built-in mode on any error. New Sarvam accounts get free credits. |
+| `SARVAM_LLM_MODEL` | Optional; a different Sarvam chat model for the extractor (default `sarvam-105b`) |
 
 If a key is missing or a keyed provider fails, the app falls back to the no-key mode and says so in the status chip.
 

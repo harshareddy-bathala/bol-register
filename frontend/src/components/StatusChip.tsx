@@ -5,7 +5,7 @@ import { useFetch } from '../api/useFetch'
 
 export function chipText(h: Health): string {
   const voice = h.providers.stt === 'sarvam' ? 'Sarvam' : 'browser'
-  const parser = h.providers.extractor === 'llm' ? 'LLM' : 'built-in'
+  const parser = h.providers.extractor === 'llm' ? 'Sarvam LLM' : 'built-in'
   return `Voice: ${voice} · Parser: ${parser}`
 }
 
@@ -26,7 +26,7 @@ export default function StatusChip() {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${tone}`}
-      title={data ? `Keys — Sarvam: ${data.keys.sarvam ? 'set' : 'not set'}, LLM: ${data.keys.llm ? 'set' : 'not set'}` : undefined}
+      title={data ? `Sarvam key: ${data.keys.sarvam ? 'set' : 'not set'}` : undefined}
       data-testid="status-chip"
     >
       <span className={`h-2 w-2 rounded-full ${error ? 'bg-amber-700' : 'bg-emerald-400'}`} aria-hidden />

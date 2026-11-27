@@ -33,5 +33,10 @@ def sarvam_key_set() -> bool:
 
 
 def llm_key_set() -> bool:
-    # The LLM extractor needs a key and a model; base URL may default later.
-    return bool(_env("LLM_API_KEY")) and bool(_env("LLM_MODEL"))
+    # One key for everything: the LLM extractor uses Sarvam's chat model too.
+    return sarvam_key_set()
+
+
+def sarvam_llm_model() -> str:
+    """Sarvam chat model for the visit extractor (overridable, rarely needed)."""
+    return _env("SARVAM_LLM_MODEL") or "sarvam-105b"

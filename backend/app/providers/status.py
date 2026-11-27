@@ -23,4 +23,5 @@ def active_providers() -> dict[str, str]:
 
 
 def keys() -> dict[str, bool]:
+    # "llm" mirrors "sarvam": the LLM extractor runs on Sarvam with the same key.
     return {"sarvam": sarvam_key_set(), "llm": llm_key_set()}

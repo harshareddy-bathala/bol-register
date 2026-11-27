@@ -31,9 +31,9 @@ Consequences for you:
 
 | Part | No keys (default, what judges see) | With keys (optional, better quality) |
 |---|---|---|
-| Speech to text | Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`), lang `te-IN`, `hi-IN` or `en-IN` | Sarvam Saaras v3 (server side), code-mix mode, via `SARVAM_API_KEY` |
-| Understanding the visit | Our own rule-based parser (Python, section 7) | An LLM returning strict JSON via an OpenAI-compatible API (`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`), validated by the same checks. If the LLM fails, fall back to the rule-based parser |
-| Read-back voice | Browser `speechSynthesis`, choosing a voice whose lang matches; if none exists, show the text large on screen + play a short tone | Sarvam Bulbul v3 TTS (server side) |
+| Speech to text | Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`), lang from her first language (`te-IN`, `ta-IN`, `kn-IN`, `ml-IN`, `hi-IN`, `en-IN`) | Sarvam Saaras v4 (`saaras:v4`, server side), code-mix mode, via `SARVAM_API_KEY` |
+| Understanding the visit | Our own rule-based parser (Python, section 7) | Sarvam's LLM (`sarvam-105b`, `response_format` json_schema) via the same `SARVAM_API_KEY`, validated by the same checks. If the LLM fails, fall back to the rule-based parser. (Changed 27 Nov per chat: Sarvam only, no separate LLM key.) |
+| Read-back voice | Browser `speechSynthesis`, choosing a voice whose lang matches; if none exists, show the text large on screen + play a short tone | Sarvam Bulbul TTS (server side) |
 
 Put each capability behind a small interface/provider so modes can be swapped: `SpeechToText`, `TextToSpeech`, `VisitExtractor`. Show the active mode in a small status chip in the app header, e.g. "Voice: browser · Parser: built-in" or "Voice: Sarvam · Parser: LLM".
 
@@ -47,7 +47,7 @@ If the browser has no speech recognition (e.g. Firefox), show: "Voice needs Chro
 
 ## 4. Stack and repo layout
 
-- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`.
+- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat).
 - Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide.
 - One Docker image, multi-stage: Node stage builds the frontend; Python stage serves the API and the built static files from FastAPI. One service in `docker-compose.yml`, port 8000, with a named volume for the SQLite file.
 - App URL: http://localhost:8000. ASHA app at `/`, ANM dashboard at `/anm`.

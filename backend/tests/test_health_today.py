@@ -14,9 +14,7 @@ def test_health_no_keys(client):
 
 
 def test_health_with_keys(client, monkeypatch):
-    monkeypatch.setenv("SARVAM_API_KEY", "x")
-    monkeypatch.setenv("LLM_API_KEY", "y")
-    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("SARVAM_API_KEY", "x")  # one key covers STT, TTS and the LLM
     body = client.get("/api/health").json()
     assert body["keys"] == {"sarvam": True, "llm": True}
     # Keyed providers only become active once their integration exists (M5).

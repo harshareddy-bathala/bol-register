@@ -88,7 +88,9 @@ Deadline: Mon 30 Nov 2026, 23:59 IST.
 - **DB path:** `DATABASE_PATH` env (Docker `/data/bol-register.db`). Seed only when empty.
 - **ORM:** SQLModel; JSON lists use `sa_column=Column(JSON)`.
 - **Risk reasons** are stored as codes (`bp_high`, `swelling`, …) and translated in i18n.
-- **LLM "key set"** means `LLM_API_KEY` and `LLM_MODEL` are both non-empty. A whitespace-only key counts as unset.
+- **Sarvam only (decided 27 Nov):** one `SARVAM_API_KEY` drives speech-to-text (`saaras:v4`), TTS (`bulbul:v3` / `bulbul:v4-flash`) and the LLM extractor (`sarvam-105b`, `response_format` json_schema, `reasoning_effort` kept low for latency). The generic `LLM_API_KEY/BASE_URL/MODEL` settings are removed; optional `SARVAM_LLM_MODEL` overrides the chat model. A whitespace-only key counts as unset.
+- **Official SDK** `sarvamai==0.1.49` added. I checked its method names against the docs: `chat.completions`, `speech_to_text.transcribe`, `text_to_speech.convert`, `text.translate`. Sync STT is limited to 30 s of audio, TTS to 2,500 chars, and the rate limit is 60 req/min.
+- **Register language:** visits are stored as language-neutral structured data (numbers, codes like `IFA`/`bp_high`, ISO dates), plus the verbatim transcript and names in both native script and Latin. Nothing is machine-translated before saving. Each viewer sees it rendered in their language (ASHA in hers, ANM dashboard and CSV in English). If free-text notes are added later, the original is kept and an optional English translation (Sarvam translate) goes in a separate, labelled field.
 - **TypeScript 7.0.2** (the native compiler; matches the current create-vite template). `tsc -b` passes.
 - **Uvicorn runs with `--no-access-log`** so no request paths or health data end up in logs.
 - **Live deployment (M6): Vercel.** FastAPI + static build run natively. Vercel's filesystem is ephemeral, so the live link will use Postgres (Neon via the Vercel Marketplace) through an optional `DATABASE_URL`; Docker/local stay SQLite. The local `vercel` CLI shim currently fails (installed under a different Node version than the active one, node@26.13.1); fix with `npm i -g vercel`.

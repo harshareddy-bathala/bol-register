@@ -9,7 +9,7 @@ from app import db
 @pytest.fixture()
 def client(monkeypatch):
     # Fresh in-memory DB per test; no keys set.
-    for key in ("SARVAM_API_KEY", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"):
+    for key in ("SARVAM_API_KEY", "SARVAM_LLM_MODEL"):
         monkeypatch.delenv(key, raising=False)
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
