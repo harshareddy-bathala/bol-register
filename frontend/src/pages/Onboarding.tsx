@@ -14,7 +14,7 @@ import { clearLocalProfile, localProfile, saveLocalProfile } from '../lib/profil
 import StepHead from '../components/onboarding/StepHead'
 import Welcome from '../components/onboarding/Welcome'
 import Button from '../components/ui/Button'
-import { isLang, LANG_NAMES, SUPPORTED, tr } from '../i18n'
+import { isLang, LangProvider, LANG_NAMES, SUPPORTED, tr } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { COACH_KEY } from '../components/Coach'
 import { useSpeak } from '../voice/useSpeak'
@@ -80,6 +80,12 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
     if (!on) void voice.speak(LANG_NAMES[code], code)
   }
 
+  // A first run starts with the language she is reading ticked (one tap to change).
+  const start = () => {
+    if (!langs.length) setLangs([uiLang])
+    setStep(1)
+  }
+
   // "Use the sample ASHA": the seeded profile (te, hi, en) from the server.
   const skip = () => {
     voice.stop()
@@ -142,12 +148,12 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-6 pt-4">
-        {step === 0 && <Welcome lang={lang} onStart={() => setStep(1)} />}
+        {step === 0 && <Welcome lang={lang} onStart={start} />}
 
         {step === 1 && (
           <section aria-labelledby="ob-langs">
             {head('ob-langs', t('ob_langs'), t('ob_langs_hint'))}
-            <LanguagesStep langs={langs} onToggle={toggle} label={t('ob_langs')} />
+            <LanguagesStep langs={langs} onToggle={toggle} label={t('ob_langs')} first={uiLang} />
             <Button size="lg" className="mt-7 w-full" disabled={!langs.length} onClick={() => setStep(2)} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="ob-next">
               {t('ob_next')}
             </Button>
@@ -193,7 +199,10 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
           </button>
         )}
       </main>
-      <Footer />
+      {/* The footer speaks the language on screen, not the saved profile's. */}
+      <LangProvider lang={isLang(lang) ? lang : 'en'}>
+        <Footer />
+      </LangProvider>
     </div>
   )
 }

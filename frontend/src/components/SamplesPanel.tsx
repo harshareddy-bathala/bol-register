@@ -26,7 +26,7 @@ export function SamplesList({ onPick, disabled, languages }: ListProps) {
           >
             <span className="flex items-center gap-2 text-[12.5px] font-medium text-mute">
               <span className="rounded-full border border-line px-2 py-0.5 text-ink-2">{LANG_NAMES[s.lang]}</span>
-              {t(`sample.${s.id}`)}
+              {!s.langOnly && t(`sample.${s.id}`)}
             </span>
             <span className="mt-1.5 block text-[15px] leading-snug text-ink" lang={s.lang}>
               {s.text}

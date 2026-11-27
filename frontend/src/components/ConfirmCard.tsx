@@ -114,14 +114,14 @@ export default function ConfirmCard(p: Props) {
               {person?.name_native ? (
                 <>
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[26px] font-semibold leading-tight text-ink">{nameIn(lang, person.name_native, person.name_latin)[0]}</span>
+                    <span className="text-[26px] font-semibold leading-snug text-ink">{nameIn(lang, person.name_native, person.name_latin)[0]}</span>
                     <span className="text-[13px] text-mute">{nameIn(lang, person.name_native, person.name_latin)[1]}</span>
                     {person.new && <span className="rounded-full bg-ink px-2 py-0.5 text-[12px] font-medium text-paper">{t('new_badge')}</span>}
                   </span>
-                  <span className="block text-[14px] text-ink-2">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</span>
+                  <span className="mt-1 block text-[14px] text-ink-2">{relationText(lang, person.relation_type, person.relation_name, person.relation_name_native)}</span>
                 </>
               ) : (
-                <span className="text-[26px] font-semibold leading-tight text-ink">
+                <span className="text-[26px] font-semibold leading-snug text-ink">
                   {draft.beneficiary_candidates[0]
                     ? nameIn(lang, draft.beneficiary_candidates[0].name_native, draft.beneficiary_candidates[0].name_latin)[0]
                     : askingName ? t('field.person') : '?'}{' '}

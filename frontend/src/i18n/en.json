@@ -205,12 +205,13 @@
     "relation-te": "Telugu, says whose wife (high risk)",
     "te-script-english": "English words in Telugu script",
     "hindi": "Hindi",
-    "english": "English, medicine not given",
+    "english": "Medicine not given",
     "tamil": "Tamil",
     "kannada": "Kannada",
     "malayalam": "Malayalam",
     "romanized": "Telugu in English letters",
     "unknown-te": "New name → add her by voice",
     "garbled": "Noisy / garbled"
-  }
+  },
+  "claim_shared": "Sample register — shared demo data"
 }

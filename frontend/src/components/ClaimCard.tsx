@@ -3,10 +3,14 @@
 // Rates are sample rates (backend/app/templates/incentive.json), and the card says so.
 import type { Claim } from '../api/types'
 import { useT } from '../i18n'
+import { localProfile } from '../lib/profile'
 import { RupeeIcon } from './icons'
 
 export default function ClaimCard({ claim, compact = false }: { claim: Claim; compact?: boolean }) {
   const { t } = useT()
+  // With her own profile in this browser, the visits still come from the shared
+  // demo register: say so, so it never reads as her personal claim.
+  const shared = !!localProfile()
   return (
     <div className="rounded-[22px] border border-line bg-surface p-4" data-testid="claim-card">
       <div className="flex items-center gap-3">
@@ -15,6 +19,7 @@ export default function ClaimCard({ claim, compact = false }: { claim: Claim; co
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-small text-mute">{t('claim_title')}</p>
+          {shared && <p className="text-micro text-mute" data-testid="claim-shared">{t('claim_shared')}</p>}
           <p className="nums text-[26px] font-semibold leading-tight text-ink" data-testid="claim-total">
             {t('claim_rupees', { n: claim.total.toLocaleString('en-IN') })}
           </p>

@@ -77,7 +77,7 @@ export default function HeroDemo({ lang, setLang, onPick }: Props) {
         <MorphText>{`${CAPTION[stage]} · ${LANG_ENGLISH[lang]}`}</MorphText>
       </p>
       {/* What she says / what the app reads back, in English, for visitors who do not read the script. */}
-      <p className="z-10 mt-1.5 min-h-[3lh] max-w-[340px] text-center text-caption leading-snug text-ink-2" data-testid="hero-gloss">
+      <p className="z-10 mt-3 min-h-[3lh] max-w-[360px] text-center text-[15px] leading-snug text-ink-2" data-testid="hero-gloss">
         {glossFor(lang, stage)}
       </p>
 

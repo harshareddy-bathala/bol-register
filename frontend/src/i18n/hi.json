@@ -205,12 +205,13 @@
     "relation-te": "तेलुगु, किसकी पत्नी बताकर (हाई रिस्क)",
     "te-script-english": "तेलुगु लिपि में English शब्द",
     "hindi": "हिंदी",
-    "english": "English, दवा नहीं दी",
+    "english": "दवा नहीं दी",
     "tamil": "तमिल",
     "kannada": "कन्नड़",
     "malayalam": "मलयालम",
     "romanized": "English अक्षरों में तेलुगु",
     "unknown-te": "नया नाम → बोलकर जोड़ें",
     "garbled": "शोर / अस्पष्ट"
-  }
+  },
+  "claim_shared": "नमूना रजिस्टर — सबका साझा डेमो डेटा"
 }

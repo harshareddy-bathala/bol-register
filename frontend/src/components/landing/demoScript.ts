@@ -41,35 +41,17 @@ export const RISK_LINE: Record<DemoLang, string> = {
   en: 'This is high risk. Tell the ANM today.',
 }
 
-/** English glosses of each demo sentence (what she says) and read-back, for visitors. */
-const GLOSS: Record<DemoLang, { said: string; readback: string } | null> = {
-  te: {
-    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
-    readback: 'Lakshmi, eight months, BP 130/90, iron tablets given, next checkup {date}. Okay?',
-  },
-  hi: {
-    said: 'Lakshmi, eight months, BP 130 by 90, gave the iron tablet, next checkup on the 20th',
-    readback: 'Lakshmi, eight months, BP 130/90, iron tablet given, next checkup {date}. All right?',
-  },
-  ta: {
-    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
-    readback: 'Lakshmi, eight months, BP 130/90, iron tablets were given, next checkup {date}. Correct?',
-  },
-  kn: {
-    said: 'Lakshmi is eight months along, BP 130 by 90, I gave iron tablets, next checkup on the 20th',
-    readback: 'Lakshmi, eight months, BP 130/90, iron tablets have been given, next checkup {date}. Correct?',
-  },
-  ml: {
-    said: 'Lakshmi, eight months, BP 130 by 90, gave iron tablets, next checkup on the 20th',
-    readback: 'Lakshmi, eight months, BP 130/90, iron tablets given, next checkup {date}. Is that right?',
-  },
-  en: null, // already English
+/** English gloss of the demo (what she says, what the app reads back). Every
+ *  language says the same golden visit, so one consistent wording serves all. */
+const GLOSS = {
+  said: 'Lakshmi, eight months, BP 130 by 90, gave iron tablets, next checkup on the 20th',
+  readback: 'Lakshmi, eight months, BP 130/90, gave iron tablets, next checkup {date}. Is that right?',
 }
 
 /** The English line under the hero phone for this stage ('' when there is nothing to gloss). */
 export function glossFor(lang: DemoLang, stage: 'idle' | 'listen' | 'think' | 'card' | 'answer' | 'saved'): string {
-  const g = GLOSS[lang]
-  if (!g || stage === 'idle') return ''
+  const g = GLOSS
+  if (lang === 'en' || stage === 'idle') return '' // English needs no gloss
   if (stage === 'listen' || stage === 'think') return `She says: “${g.said}”`
   if (stage === 'saved') return `“${RISK_LINE.en}”`
   const date = nextTwentieth().toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })

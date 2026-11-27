@@ -8,12 +8,22 @@ import Orb from '../motion/Orb'
 import Button from '../ui/Button'
 
 export default function Welcome({ lang, onStart }: { lang: string; onStart: () => void }) {
-  const [i, setI] = useState(0)
+  // "Hello" starts in the visitor's language and stays there ~3 s before cycling.
+  const start = Math.max(0, SUPPORTED.indexOf(lang as never))
+  const [i, setI] = useState(start)
   useEffect(() => {
+    setI(start)
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const id = window.setInterval(() => setI((n) => (n + 1) % SUPPORTED.length), 1800)
-    return () => clearInterval(id)
-  }, [])
+    let id = 0
+    const first = window.setTimeout(() => {
+      setI((n) => (n + 1) % SUPPORTED.length)
+      id = window.setInterval(() => setI((n) => (n + 1) % SUPPORTED.length), 1800)
+    }, 3000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(id)
+    }
+  }, [start])
   const hello = SUPPORTED[i]
   return (
     <section className="flex flex-1 flex-col items-center justify-center text-center" aria-labelledby="ob-welcome">

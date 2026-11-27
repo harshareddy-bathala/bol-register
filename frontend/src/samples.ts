@@ -3,7 +3,8 @@
 export interface Sample {
   id: string
   lang: string
-  label: string // short English hint for judges
+  label: string // short English hint for judges (shown: i18n `sample.<id>`)
+  langOnly?: boolean // the label is just the language name, which the chip already shows
   text: string
 }
 
@@ -21,7 +22,7 @@ export const SAMPLES: Sample[] = [
     text: 'పద్మకి త్రీ మంత్స్, బీపీ నూట పది బై డెబ్బై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, నెక్స్ట్ చెకప్ రేపు',
   },
   {
-    id: 'hindi', lang: 'hi', label: 'Hindi',
+    id: 'hindi', lang: 'hi', label: 'Hindi', langOnly: true,
     text: 'रेखा को पांच महीने, बीपी एक सौ बीस बटा अस्सी, कैल्शियम की गोली दी, अगली जांच बीस तारीख',
   },
   {
@@ -29,15 +30,15 @@ export const SAMPLES: Sample[] = [
     text: 'Kavitha 6 months, BP 118 over 76, iron tablets not given, next visit on the 15th',
   },
   {
-    id: 'tamil', lang: 'ta', label: 'Tamil',
+    id: 'tamil', lang: 'ta', label: 'Tamil', langOnly: true,
     text: 'அனிதாவுக்கு ஏழு மாதம், பிபி 110/70, அயர்ன் மாத்திரை கொடுத்தேன், அடுத்த செக்கப் நாளைக்கு',
   },
   {
-    id: 'kannada', lang: 'kn', label: 'Kannada',
+    id: 'kannada', lang: 'kn', label: 'Kannada', langOnly: true,
     text: 'ಸರಿತಗೆ ಒಂಬತ್ತು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಇಪ್ಪತ್ತು ಬೈ ಎಂಬತ್ತು, ಕ್ಯಾಲ್ಸಿಯಂ ಮಾತ್ರೆ ಕೊಟ್ಟೆ, ಮುಂದಿನ ವಾರ',
   },
   {
-    id: 'malayalam', lang: 'ml', label: 'Malayalam',
+    id: 'malayalam', lang: 'ml', label: 'Malayalam', langOnly: true,
     text: 'സുനിതക്ക് നാല് മാസം, ബിപി നൂറ്റി പത്ത് ബൈ എഴുപത്, അയൺ ഗുളിക കൊടുത്തു, അടുത്ത ചെക്കപ്പ് നാളെ',
   },
   {

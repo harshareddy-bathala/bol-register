@@ -7,12 +7,14 @@ interface Props {
   langs: string[]
   onToggle: (code: string) => void
   label: string
+  first?: string // the visitor's language, listed first
 }
 
-export default function LanguagesStep({ langs, onToggle, label }: Props) {
+export default function LanguagesStep({ langs, onToggle, label, first }: Props) {
+  const order = first && SUPPORTED.includes(first as never) ? [first, ...SUPPORTED.filter((c) => c !== first)] : SUPPORTED
   return (
     <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label={label}>
-      {SUPPORTED.map((code) => {
+      {order.map((code) => {
         const rank = langs.indexOf(code)
         const on = rank >= 0
         return (

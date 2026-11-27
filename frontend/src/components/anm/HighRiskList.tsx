@@ -19,7 +19,7 @@ export default function HighRiskList({ rows, onOpen }: { rows: HighRiskRow[]; on
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
-            <li key={r.beneficiary_id} className="flex flex-col rounded-[24px] border border-risk-line bg-risk-bg p-5" data-testid="high-risk-row">
+            <li key={r.beneficiary_id} className="flex min-w-0 flex-col rounded-[24px] border border-risk-line bg-risk-bg p-5" data-testid="high-risk-row">
               <div className="flex items-start gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-risk-fill text-on-risk">
                   <AlertIcon className="h-5 w-5" />
@@ -35,7 +35,7 @@ export default function HighRiskList({ rows, onOpen }: { rows: HighRiskRow[]; on
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {r.risk_reasons.map((x) => <Tag key={x} tone="risk-soft">{en(`risk.${x}`)}</Tag>)}
               </div>
-              <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+              <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
                 <p className="text-[12.5px] leading-relaxed text-ink-2">
                   Last visit {dateText(r.last_visit_date) || '—'}
                   {r.next_due && <><br />Next due {dateText(r.next_due)}</>}
