@@ -329,6 +329,19 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - Removed: TwoMinutes, HerDay, HowItWorks, Scenarios.
   - Checks: axe clean on 10 screens, acceptance 8/8, no page errors.
 
+- **Theme (27 Nov, per chat):** light is the default, whatever the system setting. A moon/sun toggle sits in the landing, app and ANM footers. The choice is stored in `localStorage['bol-register.theme']`, applied before first paint by a tiny inline script in `index.html`, and dark tokens live under `:root[data-theme='dark']`. Print stays light.
+- **Phase 3, voice-guided onboarding (done, 27 Nov):** `pages/Onboarding.tsx` is now a shell plus `components/onboarding/*`. The steps:
+  - Welcome: "Namaste" morphs through six scripts; one line on what the app does.
+  - Languages: tapping a tile says its name in that language.
+  - Mic check (new): hold the orb and say anything. The live level and the words show, then "I heard you". Without speech support it explains the samples.
+  - Name and village: type, or tap the small orb and say it.
+  - Practice: say the sentence (her words go to Today as a spoken visit via sessionStorage) or use the sample.
+  - The orb speaks every step's line in her language, with a replay button. Progress bar, back and skip on every step.
+  - New `HoldOrb`: hold to talk, or a short tap listens 4.5 s; Space/Enter work.
+  - **Coach marks** (`components/Coach.tsx`): after the practice run, three one-time spotlight hints on Today (orb, due cards, samples). Elements opt in with `data-coach`. Shown only after the full onboarding (`bol-register.coached = pending`), never after "skip", so the e2e flows are unaffected.
+  - 16 new i18n keys in all six languages (key parity checked).
+  - `e2e/m6.py` updated (welcome, mic step, coach). Checks: axe clean on 13 screens incl. welcome, mic step and coach; acceptance 8/8; flow.py passes; no page errors.
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).

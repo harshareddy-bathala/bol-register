@@ -1,16 +1,23 @@
-// First run (CLAUDE.md 5 and 11.1): pick up to 3 languages in order (main first),
-// name and village, then one practice run. Skippable to the seeded sample profile.
-// The screen switches to her first language as soon as she picks it.
-import { Rise } from 'cube-motion/react'
-import { useState } from 'react'
+// First run (CLAUDE.md 5 and 11.1), voice-guided: welcome → her languages (up
+// to 3, in order) → a mic check that teaches hold-to-talk → name and village
+// (spoken or typed) → one practice visit. The orb speaks each step's line in her
+// language; a replay button repeats it. Skippable to the seeded sample profile.
+import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import Footer from '../components/Footer'
 import { ArrowIcon, BackIcon } from '../components/icons'
-import Orb from '../components/motion/Orb'
+import AboutStep from '../components/onboarding/AboutStep'
+import LanguagesStep from '../components/onboarding/LanguagesStep'
+import MicStep from '../components/onboarding/MicStep'
+import PracticeStep, { PRACTICE_SAID_KEY } from '../components/onboarding/PracticeStep'
+import StepHead from '../components/onboarding/StepHead'
+import Welcome from '../components/onboarding/Welcome'
+import Button from '../components/ui/Button'
+import { isLang, LANG_NAMES, SUPPORTED, tr } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
-import { LANG_NAMES, SUPPORTED, tr } from '../i18n'
-import { PRACTICE } from '../samples'
+import { COACH_KEY } from '../components/Coach'
+import { useSpeak } from '../voice/useSpeak'
 
 export const ONBOARDED_KEY = 'bol-register.onboarded'
 
@@ -22,30 +29,61 @@ export function isOnboarded(): boolean {
   }
 }
 
-function markOnboarded() {
+function store(key: string, value: string) {
   try {
-    window.localStorage.setItem(ONBOARDED_KEY, '1')
+    window.localStorage.setItem(key, value)
   } catch {
     /* ignore */
   }
 }
 
+/** The browser's language if we support it, else Telugu (the primary demo). */
+function guessLang(): string {
+  const code = (navigator.language || '').slice(0, 2)
+  return isLang(code) ? code : 'te'
+}
+
+type Step = 0 | 1 | 2 | 3 | 4
+const LAST: Step = 4
+
 export default function Onboarding({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
   const navigate = useMorphNavigate()
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const voice = useSpeak()
+  const [step, setStep] = useState<Step>(0)
   const [langs, setLangs] = useState<string[]>(() => profile?.languages.filter((l) => SUPPORTED.includes(l as never)) ?? [])
   const [name, setName] = useState(profile?.name ?? '')
   const [village, setVillage] = useState(profile?.village ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  const lang = langs[0] ?? 'te'
+  const lang = langs[0] ?? guessLang()
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
 
-  const toggle = (code: string) =>
-    setLangs((xs) => (xs.includes(code) ? xs.filter((x) => x !== code) : xs.length < 3 ? [...xs, code] : xs))
+  // What the orb says on each step (the same words as on screen).
+  const lines: Record<Step, string> = {
+    0: '',
+    1: `${t('ob_langs')} ${t('ob_langs_hint')}`,
+    2: `${t('ob_mic_title')}. ${t('ob_mic_hint')}`,
+    3: `${t('ob_you_title')}. ${t('ob_name')}, ${t('ob_village')}.`,
+    4: `${t('ob_practice_title')}. ${t('ob_practice_hint')}`,
+  }
+  const say = () => void voice.speak(lines[step], lang)
+
+  // Speak each step as it opens (after the first tap, so audio is allowed).
+  useEffect(() => {
+    if (step > 0) say()
+    return () => voice.stop()
+  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = (code: string) => {
+    const on = langs.includes(code)
+    if (!on && langs.length >= 3) return
+    setLangs((xs) => (on ? xs.filter((x) => x !== code) : [...xs, code]))
+    if (!on) void voice.speak(LANG_NAMES[code], code)
+  }
 
   const skip = () => {
-    markOnboarded()
+    voice.stop()
+    store(ONBOARDED_KEY, '1')
     navigate('/app')
   }
 
@@ -54,9 +92,10 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
     setError(false)
     try {
       await api.saveProfile({ name: name.trim(), languages: langs, village: village.trim() })
-      markOnboarded()
+      store(ONBOARDED_KEY, '1')
+      store(COACH_KEY, 'pending') // show the three Today hints once, after the practice run
       onSaved()
-      setStep(3)
+      setStep(4)
     } catch {
       setError(true)
     } finally {
@@ -64,110 +103,86 @@ export default function Onboarding({ profile, onSaved }: { profile: Profile | nu
     }
   }
 
-  const field =
-    'mt-2 min-h-14 w-full rounded-2xl border border-line-strong bg-surface px-4 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink'
-  const primary =
-    'press flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[17px] font-semibold text-paper disabled:opacity-35'
-  const secondary = 'press flex min-h-14 items-center gap-2 rounded-full border border-line-strong px-5 text-[17px] text-ink'
+  const practice = (said?: string) => {
+    voice.stop()
+    try {
+      if (said) window.sessionStorage.setItem(PRACTICE_SAID_KEY, said)
+    } catch {
+      /* the sample sentence is used instead */
+    }
+    navigate('/app?practice=1')
+  }
+
+  const head = (id: string, title: string, hint?: string) => (
+    <StepHead id={id} title={title} hint={hint} speaking={voice.speaking} onReplay={say} replayLabel={t('ob_replay')} />
+  )
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper" lang={lang}>
-      <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pb-2 pt-5" style={{ paddingTop: 'max(20px, env(safe-area-inset-top, 0px))' }}>
-        <h1 className="font-display text-[22px] leading-none text-ink">{t('ob_title')}</h1>
-        <div className="flex items-center gap-1.5" role="img" aria-label={`${step} / 3`}>
-          {[1, 2, 3].map((n) => (
-            <span key={n} className={`h-1.5 rounded-full transition-all duration-300 ${n <= step ? 'w-6 bg-ink' : 'w-3 bg-line-strong'}`} />
-          ))}
-        </div>
+      <header className="mx-auto flex w-full max-w-md items-center gap-3 px-5 pb-2" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+        {step > 0 && step < LAST ? (
+          <button type="button" onClick={() => setStep((s) => (s - 1) as Step)} aria-label={t('ob_back')} className="press -ml-2 grid h-12 w-12 place-items-center rounded-full hover:bg-sunk">
+            <BackIcon className="h-5 w-5" />
+          </button>
+        ) : (
+          <span className="font-display text-[22px] leading-none text-ink">Bol-Register</span>
+        )}
+        {step > 0 && (
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={LAST} aria-valuenow={step} aria-label={`${step} / ${LAST}`}>
+            <div className="h-full origin-left rounded-full bg-ink transition-transform duration-500" style={{ transform: `scaleX(${step / LAST})` }} />
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-6 pt-4">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-6 pt-4">
+        {step === 0 && <Welcome lang={lang} onStart={() => setStep(1)} />}
+
         {step === 1 && (
-          <Rise as="section" key="s1" aria-labelledby="ob-langs">
-            <Orb state="rest" size={56} />
-            <h2 id="ob-langs" className="font-display mt-5 text-[32px] leading-[1.1] text-ink">{t('ob_langs')}</h2>
-            <p className="mt-2 text-[15px] text-ink-2">{t('ob_langs_hint')}</p>
-            <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label={t('ob_langs')}>
-              {SUPPORTED.map((code) => {
-                const rank = langs.indexOf(code)
-                const on = rank >= 0
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => toggle(code)}
-                    aria-pressed={on}
-                    data-testid={`lang-${code}`}
-                    lang={code}
-                    className={`press relative flex min-h-[84px] flex-col justify-end rounded-[20px] border p-4 text-left ${
-                      on ? 'border-ink bg-ink text-paper' : 'border-line bg-surface text-ink hover:border-line-strong'
-                    }`}
-                  >
-                    <span className="text-[24px] font-semibold leading-none">{LANG_NAMES[code]}</span>
-                    {on && (
-                      <span className="nums absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-paper text-[13px] font-semibold text-ink">
-                        {rank + 1}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-7 flex gap-3">
-              <button type="button" className={primary} disabled={!langs.length} onClick={() => setStep(2)} data-testid="ob-next">
-                {t('ob_next')} <ArrowIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </Rise>
+          <section aria-labelledby="ob-langs">
+            {head('ob-langs', t('ob_langs'), t('ob_langs_hint'))}
+            <LanguagesStep langs={langs} onToggle={toggle} label={t('ob_langs')} />
+            <Button size="lg" className="mt-7 w-full" disabled={!langs.length} onClick={() => setStep(2)} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="ob-next">
+              {t('ob_next')}
+            </Button>
+          </section>
         )}
 
         {step === 2 && (
-          <Rise
-            as="form"
-            key="s2"
-            onSubmit={(e: { preventDefault: () => void }) => {
+          <section aria-labelledby="ob-mic-title">
+            {head('ob-mic-title', t('ob_mic_title'), t('ob_mic_hint'))}
+            <MicStep lang={lang} onHeard={() => undefined} />
+            <Button size="lg" className="mt-8 w-full" onClick={() => setStep(3)} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="ob-mic-next">
+              {t('ob_next')}
+            </Button>
+          </section>
+        )}
+
+        {step === 3 && (
+          <form
+            aria-labelledby="ob-you"
+            onSubmit={(e) => {
               e.preventDefault()
               void save()
             }}
           >
-            <label className="block text-[15px] font-medium text-ink-2">
-              {t('ob_name')}
-              <input className={field} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" data-testid="ob-name" />
-            </label>
-            <label className="mt-5 block text-[15px] font-medium text-ink-2">
-              {t('ob_village')}
-              <input className={field} value={village} onChange={(e) => setVillage(e.target.value)} required maxLength={80} data-testid="ob-village" />
-            </label>
+            {head('ob-you', t('ob_you_title'))}
+            <AboutStep lang={lang} name={name} village={village} setName={setName} setVillage={setVillage} />
             {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait" role="alert">{t('network_error')}</p>}
-            <div className="mt-7 flex gap-3">
-              <button type="button" className={secondary} onClick={() => setStep(1)}>
-                <BackIcon className="h-5 w-5" /> {t('ob_back')}
-              </button>
-              <button type="submit" className={primary} disabled={busy || !name.trim() || !village.trim()} data-testid="ob-save">
-                {busy ? t('ob_saving') : t('ob_next')} {!busy && <ArrowIcon className="h-5 w-5" />}
-              </button>
-            </div>
-          </Rise>
+            <Button type="submit" size="lg" className="mt-8 w-full" disabled={busy || !name.trim() || !village.trim()} iconEnd={!busy && <ArrowIcon className="h-5 w-5" />} data-testid="ob-save">
+              {busy ? t('ob_saving') : t('ob_next')}
+            </Button>
+          </form>
         )}
 
-        {step === 3 && (
-          <Rise as="section" key="s3" aria-labelledby="ob-practice">
-            <Orb state="speaking" size={56} />
-            <h2 id="ob-practice" className="font-display mt-5 text-[32px] leading-[1.1] text-ink">{t('ob_practice_title')}</h2>
-            <p className="mt-2 text-[15px] text-ink-2">{t('ob_practice_hint')}</p>
-            <blockquote className="mt-6 rounded-[24px] border border-line bg-surface p-5 text-[19px] leading-relaxed text-ink" lang={lang}>
-              “{PRACTICE[lang] ?? PRACTICE.en}”
-            </blockquote>
-            <div className="mt-7 flex gap-3">
-              <button type="button" className={primary} onClick={() => navigate('/app?practice=1')} data-testid="ob-practice">
-                {t('ob_practice_btn')} <ArrowIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </Rise>
+        {step === 4 && (
+          <section aria-labelledby="ob-practice">
+            {head('ob-practice', t('ob_practice_title'), t('ob_practice_hint'))}
+            <PracticeStep lang={lang} onGo={practice} />
+          </section>
         )}
 
-        {step < 3 && (
-          <button type="button" onClick={skip} className="mt-6 min-h-12 w-full text-[15px] text-mute underline-offset-4 hover:underline" data-testid="ob-skip">
+        {step < LAST && (
+          <button type="button" onClick={skip} className="mt-6 min-h-12 w-full text-small text-mute underline-offset-4 hover:underline" data-testid="ob-skip">
             {t('ob_skip')}
           </button>
         )}

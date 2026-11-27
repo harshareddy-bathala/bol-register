@@ -1,0 +1,91 @@
+// A hold-to-talk orb for onboarding: hold and speak (or tap once and speak for
+// a few seconds). The halo follows the mic level and the words appear as they
+// are heard. Space/Enter work like a press for keyboard users.
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { tr } from '../../i18n'
+import { speechSupported } from '../../voice/speech'
+import { useLevelMeter } from '../../voice/useLevelMeter'
+import { useRecognizer } from '../../voice/useRecognizer'
+import Orb from '../motion/Orb'
+
+interface Props {
+  lang: string
+  onText: (text: string) => void
+  label: string
+  size?: number
+  showText?: boolean
+  testId?: string
+}
+
+const TAP_MS = 400 // shorter than this is a tap: listen for a few seconds instead
+const TAP_LISTEN_MS = 4500
+
+export default function HoldOrb({ lang, onText, label, size = 120, showText = true, testId }: Props) {
+  const rec = useRecognizer()
+  const meter = useLevelMeter()
+  const [on, setOn] = useState(false)
+  const pressedAt = useRef(0)
+  const supported = speechSupported()
+
+  const press = () => {
+    if (on || !supported) return
+    pressedAt.current = Date.now()
+    setOn(true)
+    void meter.start()
+    void rec.hold(lang).then((text) => {
+      meter.stop()
+      setOn(false)
+      onText(text.trim())
+    })
+  }
+  const release = () => {
+    if (!on) return
+    if (Date.now() - pressedAt.current < TAP_MS) window.setTimeout(rec.release, TAP_LISTEN_MS)
+    else rec.release()
+  }
+
+  const down = (e: PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    press()
+  }
+  const key = (e: KeyboardEvent<HTMLButtonElement>, isDown: boolean) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return
+    e.preventDefault()
+    if (isDown && !e.repeat) press()
+    if (!isDown) release()
+  }
+
+  const problem = !supported ? 'no_speech_browser' : rec.error === 'not-allowed' || rec.error === 'audio-capture' ? 'mic_blocked' : null
+
+  return (
+    <div className="flex flex-col items-center">
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={on}
+        disabled={!supported}
+        data-testid={testId}
+        onPointerDown={down}
+        onPointerUp={(e) => { e.preventDefault(); release() }}
+        onPointerCancel={release}
+        onKeyDown={(e) => key(e, true)}
+        onKeyUp={(e) => key(e, false)}
+        onContextMenu={(e) => e.preventDefault()}
+        className="touch-none select-none rounded-full disabled:cursor-not-allowed"
+      >
+        <Orb state={!supported ? 'disabled' : on ? 'listening' : 'rest'} level={meter.level} size={size} />
+      </button>
+      {showText && (
+        <p className="mt-4 min-h-[3em] max-w-xs text-center text-body text-ink" aria-live="polite">
+          {on ? rec.interim || <span className="text-mute">{tr(lang, 'listening')}</span> : <span className="text-small text-mute">{label}</span>}
+        </p>
+      )}
+      {problem && (
+        <p className="mt-2 max-w-xs rounded-2xl border border-wait-line bg-wait-bg px-4 py-3 text-center text-small text-wait" role="status">
+          {tr(lang, problem)}
+        </p>
+      )}
+    </div>
+  )
+}

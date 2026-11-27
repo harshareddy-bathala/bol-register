@@ -25,6 +25,8 @@ import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { useMedia } from '../lib/useMedia'
 import { PRACTICE } from '../samples'
+import Coach from '../components/Coach'
+import { PRACTICE_SAID_KEY } from '../components/onboarding/PracticeStep'
 import { usePending } from '../voice/pending'
 import { useProviders } from '../voice/providers'
 import { speechSupported } from '../voice/speech'
@@ -59,7 +61,15 @@ export default function Today({ profile }: { profile: Profile | null }) {
     if (!practice || !profile) return
     setParams({}, { replace: true })
     const l = profile.languages[0] ?? 'te'
-    flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
+    let said: string | null = null
+    try {
+      said = window.sessionStorage.getItem(PRACTICE_SAID_KEY)
+      window.sessionStorage.removeItem(PRACTICE_SAID_KEY)
+    } catch {
+      /* use the sample */
+    }
+    if (said) flow.submit(said, 'voice', l)
+    else flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
   }, [practice]) // eslint-disable-line react-hooks/exhaustive-deps
   useRetryPending({
     items: pending.items, online: pending.online, phase: st.phase, remove: pending.remove, add: pending.add,
@@ -91,7 +101,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
       onPress={flow.pressMic}
       onRelease={flow.releaseMic}
       notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
-      left={variant === 'dock' && <DockTool icon={<ListIcon className="h-5 w-5" />} label={t('try_sample')} onClick={() => setSamplesOpen(true)} />}
+      left={variant === 'dock' && <DockTool icon={<ListIcon className="h-5 w-5" />} label={t('try_sample')} onClick={() => setSamplesOpen(true)} coach="samples" />}
       right={variant === 'dock' && <DockTool icon={<ChatIcon className="h-5 w-5" />} label={t('ask_title')} onClick={() => go('/app/ask')} />}
     />
   )
@@ -185,7 +195,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
                       <p className="text-[16px] text-ink-2">{t('nothing_due')}</p>
                     </div>
                   ) : (
-                    <Rise as="ul" targets="children" className="flex flex-col gap-2.5" data-testid="due-list">
+                    <Rise as="ul" targets="children" className="flex flex-col gap-2.5" data-testid="due-list" data-coach="cards">
                       {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
                     </Rise>
                   )}
@@ -211,7 +221,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           <aside className="pt-5">
             <div className="sticky top-24 flex flex-col gap-4">
               <div className="rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{!cardOpen ? mic('panel') : <div className="h-[200px]" />}</div>
-              <div className="rounded-[28px] border border-line bg-surface p-5">
+              <div className="rounded-[28px] border border-line bg-surface p-5" data-coach="samples">
                 <h2 className="font-display text-[22px] text-ink">{t('try_sample')}</h2>
                 <div className="mt-1 max-h-[42vh] overflow-y-auto pr-1">
                   <SamplesList disabled={busy} onPick={pickSample} />
@@ -249,6 +259,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
       )}
 
       {!desktop && !cardOpen && mic('dock')}
+      <Coach ready={!!data && !cardOpen && !samplesOpen && st.phase === 'idle' && !practice} />
       {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} />}
     </div>
   )

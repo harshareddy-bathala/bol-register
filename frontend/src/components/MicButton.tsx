@@ -66,6 +66,7 @@ export default function MicButton(p: Props) {
           aria-label={p.label}
           aria-pressed={p.listening}
           data-testid="mic-button"
+          data-coach="orb"
           onPointerDown={down}
           onPointerUp={up}
           onPointerCancel={up}
@@ -100,12 +101,13 @@ export default function MicButton(p: Props) {
 }
 
 /** A small round tool beside the orb (samples, ask). */
-export function DockTool({ icon, label, onClick, testId }: { icon: ReactNode; label: string; onClick: () => void; testId?: string }) {
+export function DockTool({ icon, label, onClick, testId, coach }: { icon: ReactNode; label: string; onClick: () => void; testId?: string; coach?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={testId}
+      data-coach={coach}
       className="press flex min-h-12 max-w-[120px] flex-col items-center gap-1 rounded-2xl px-2 py-1 text-ink-2"
     >
       <span className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink">{icon}</span>

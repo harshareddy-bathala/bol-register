@@ -136,5 +136,21 @@
     "offline": "You're offline. Connect and try again.",
     "retry": "Try again",
     "note": "Self-hosted check. No tracking, no third party."
-  }
+  },
+  "ob_hello": "Namaste",
+  "ob_welcome_line": "Say your home visits in your own language. The app writes the register.",
+  "ob_start": "Let's start",
+  "ob_mic_title": "Let's check the microphone",
+  "ob_mic_hint": "Hold the circle and say anything, like your name.",
+  "ob_mic_heard": "I heard you",
+  "ob_mic_skip": "Not now",
+  "ob_you_title": "About you",
+  "ob_say_it": "Say it",
+  "ob_practice_say": "Hold and say this sentence",
+  "ob_practice_sample": "Use the sample",
+  "ob_replay": "Listen again",
+  "coach_orb": "Hold here and say the visit.",
+  "coach_cards": "Today's houses. Red means high risk.",
+  "coach_samples": "No microphone? Try a sample visit here.",
+  "coach_ok": "Got it"
 }

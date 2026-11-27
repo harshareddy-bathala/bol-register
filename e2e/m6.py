@@ -63,6 +63,8 @@ try:
         scan(page, "human-check")
         page.get_by_test_id("human-check-button").click()
         expect(page).to_have_url(f"{BASE}/app/welcome", timeout=30000)
+        scan(page, "onboarding-welcome")
+        page.get_by_test_id("ob-start").click()
         scan(page, "onboarding-1")
         page.get_by_test_id("lang-te").click()  # seeded profile has te first: unselect it,
         page.get_by_test_id("lang-hi").click()
@@ -73,6 +75,9 @@ try:
         log.append("1 picked: " + " | ".join(t.replace("\n", " ") for t in page.locator("[aria-pressed=true]").all_inner_texts()))
         page.screenshot(path=f"{OUT}/m6-1-languages.png")
         page.get_by_test_id("ob-next").click()
+        expect(page.get_by_test_id("ob-mic")).to_be_visible()
+        scan(page, "onboarding-mic")
+        page.get_by_test_id("ob-mic-next").click()
         page.get_by_test_id("ob-name").fill("Meena")
         page.get_by_test_id("ob-village").fill("Hosur")
         scan(page, "onboarding-2")
@@ -96,6 +101,16 @@ try:
         expect(page.get_by_role("heading", level=1)).to_have_text("இன்றைய வீடுகள்")
         log.append("5 Today in Tamil: " + text(page.locator("main"), 160))
         page.screenshot(path=f"{OUT}/m6-4-today-ta.png")
+        # First run after onboarding: three coach marks over Today, shown once.
+        coach = page.get_by_test_id("coach")
+        expect(coach).to_be_visible(timeout=5000)
+        scan(page, "coach")
+        page.screenshot(path=f"{OUT}/m6-5-coach.png")
+        for _ in range(3):
+            if coach.is_visible():
+                page.get_by_test_id("coach-next").click()
+        expect(coach).to_be_hidden()
+        log.append("5b coach marks shown and dismissed")
         scan(page, "today")
 
         # 3. Reload: onboarding does not come back
