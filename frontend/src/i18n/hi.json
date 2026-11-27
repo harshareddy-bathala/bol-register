@@ -1,0 +1,34 @@
+{
+  "today_title": "आज के घर",
+  "due_count": "{n} घर",
+  "overdue": "{n} दिन देर",
+  "high_risk": "हाई रिस्क",
+  "hold_to_speak": "दबाकर बोलें",
+  "voice_soon": "आवाज़ अगले वर्शन में",
+  "nothing_due": "आज किसी के घर नहीं जाना है",
+  "loading": "लोड हो रहा है…",
+  "error_api": "सर्वर से संपर्क नहीं हुआ। फिर कोशिश करें।",
+  "retry": "फिर से",
+  "sample_data": "नमूना डेटा — प्रोटोटाइप",
+  "relation": {
+    "wife_of": "{name} की पत्नी",
+    "daughter_of": "{name} की बेटी",
+    "mother_of": "{name} की माँ"
+  },
+  "kind": {
+    "anc": "गर्भ जांच",
+    "pnc": "प्रसव के बाद जांच",
+    "newborn": "शिशु जांच",
+    "immunisation": "टीका",
+    "general": "मुलाक़ात"
+  },
+  "risk": {
+    "bp_high": "BP ज़्यादा",
+    "bleeding": "खून आना",
+    "swelling": "सूजन",
+    "severe_headache": "तेज़ सिरदर्द",
+    "blurred_vision": "धुंधला दिखना",
+    "fits": "दौरे",
+    "reduced_fetal_movement": "बच्चा कम हिल रहा"
+  }
+}

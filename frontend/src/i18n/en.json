@@ -1,0 +1,34 @@
+{
+  "today_title": "Today's houses",
+  "due_count": "{n} houses",
+  "overdue": "{n} days overdue",
+  "high_risk": "High risk",
+  "hold_to_speak": "Hold and speak",
+  "voice_soon": "Voice arrives in the next build",
+  "nothing_due": "Nobody is due today",
+  "loading": "Loading…",
+  "error_api": "Server not reachable. Please try again.",
+  "retry": "Retry",
+  "sample_data": "Sample data — prototype",
+  "relation": {
+    "wife_of": "wife of {name}",
+    "daughter_of": "daughter of {name}",
+    "mother_of": "mother of {name}"
+  },
+  "kind": {
+    "anc": "Pregnancy checkup",
+    "pnc": "After-delivery checkup",
+    "newborn": "Baby checkup",
+    "immunisation": "Vaccination",
+    "general": "Visit"
+  },
+  "risk": {
+    "bp_high": "High BP",
+    "bleeding": "Bleeding",
+    "swelling": "Swelling",
+    "severe_headache": "Severe headache",
+    "blurred_vision": "Blurred vision",
+    "fits": "Fits",
+    "reduced_fetal_movement": "Baby moving less"
+  }
+}

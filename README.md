@@ -1,0 +1,110 @@
+# Bol-Register
+
+**Speak the visit. The register writes itself.**
+
+Bol-Register is a voice-first register for ASHA workers, India's village health workers. After a home visit, the ASHA holds one big button and speaks the visit in her own language, often mixed with English: *"లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ"*. The app turns that into a structured register entry, reads it back to her in Telugu, and saves it only when she says "అవును" (yes). It also tells her whose houses are due today, puts high-risk mothers on top in red, and gives her supervising ANM nurse a dashboard with a visits table, a high-risk list, printable register pages and CSV export.
+
+Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
+
+> **Status:** M0 skeleton. The Today screen, seeded data, provider status chip and one-command Docker start all work. The voice loop, parser and ANM dashboard are in progress (see [PROGRESS.md](PROGRESS.md)).
+
+## Quick start (no keys needed)
+
+```bash
+git clone https://github.com/harshareddy-bathala/bol-register.git
+cd bol-register
+docker compose up --build
+```
+
+Then open **http://localhost:8000** (ASHA app). The ANM dashboard is at http://localhost:8000/anm.
+
+That's all. The app works fully with **no API keys**: browser speech and a built-in rule-based parser. The header chip shows the active mode: `Voice: browser · Parser: built-in`.
+
+To start over with fresh sample data: `docker compose down -v && docker compose up --build`.
+
+## Which browser
+
+- **Chrome or Edge** for voice (they have the Web Speech API).
+- The "Try a sample" panel and "Type instead" work in every browser, Firefox included.
+
+## Optional keys (better quality, never required)
+
+Copy `.env.example` to `.env` (or export the variables in your shell) and fill in what you have:
+
+| Variable | What it improves |
+|---|---|
+| `SARVAM_API_KEY` | Sarvam Saaras v3 speech-to-text (code-mix) and Bulbul v3 read-back voice |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | An OpenAI-compatible LLM extracts visit fields; it falls back to the built-in parser on any failure |
+
+If a key is missing or a keyed provider fails, the app falls back to the no-key mode and says so in the status chip.
+
+## Architecture
+
+```
+ Phone / browser (React + Vite + Tailwind)
+   ├─ Web Speech API (STT, te-IN / hi-IN / en-IN)   ← no-key default
+   ├─ speechSynthesis (read-back)                    ← no-key default
+   └─ fetch /api/*
+          │
+ FastAPI (one container, port 8000)
+   ├─ /api/health, /api/today, /api/profile, ...
+   ├─ rule-based parser (numbers, dates, names, intents; JSON lexicons)
+   ├─ providers: SpeechToText / TextToSpeech / VisitExtractor (Sarvam, LLM when keyed)
+   ├─ risk rules
+   ├─ serves the built React app (SPA fallback)
+   └─ SQLite on a named Docker volume (/data/bol-register.db)
+```
+
+## Folder guide
+
+```
+backend/app/main.py        FastAPI app + static serving
+backend/app/routes/        API routers (health, profile, today, ...)
+backend/app/models.py      SQLite tables (SQLModel)
+backend/app/seed.py        fake sample data, dates relative to today (IST)
+backend/app/parser/        rule-based parser + lexicons
+backend/app/providers/     STT / TTS / LLM providers with no-key behaviour
+backend/tests/             pytest
+frontend/src/pages/        screens (Today, Anm, ...)
+frontend/src/components/   shared UI (Header, StatusChip, DueCard, MicButton)
+frontend/src/i18n/         te.json, hi.json, en.json: every UI string
+Dockerfile                 multi-stage: Node builds the UI, Python serves API + UI
+docker-compose.yml         one service, port 8000, named volume, optional keys
+```
+
+## Running tests and dev servers
+
+```bash
+# Backend tests (Python 3.12)
+cd backend
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+
+# Backend dev server
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# Frontend dev server (proxies /api to :8000)
+cd frontend && npm install && npm run dev
+```
+
+## Testing on a phone
+
+Browsers only allow the microphone on `https://` or `localhost`. To test on a phone, use the live link (coming soon), or run a tunnel such as `cloudflared tunnel --url http://localhost:8000` and open the https URL it prints.
+
+## Known limitations (M0)
+
+- Voice capture, the parser, the confirm/read-back flow and the ANM dashboard are still being built.
+- Relation names in seed data are shown in Latin script.
+
+## Privacy and safety
+
+- **All data is fake sample data.** No real people.
+- Browser speech recognition (Chrome/Edge) may send audio to the browser vendor's servers. A production version would use India-hosted speech providers.
+- No location tracking, no analytics, and no health data in notifications or logs (the server runs with access logs off).
+- **Risk thresholds are for this prototype only** (BP ≥ 140/90 or any danger sign). They must be reviewed against MoHFW guidance by a clinician before any real use. The app never diagnoses or suggests medicines; it only records and flags.
+
+## Team
+
+_To be added._
+
+The code was written during the hackathon with AI-assisted coding (Claude Code) and Wispr Flow dictation.

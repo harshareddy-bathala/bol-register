@@ -1,0 +1,37 @@
+"""Runtime configuration from environment variables.
+
+All keys are optional. The app must work fully with none of them set
+(no-key mode is the default experience).
+"""
+
+import os
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def _env(name: str) -> str:
+    """Return an env var stripped of whitespace, or '' when unset."""
+    return (os.environ.get(name) or "").strip()
+
+
+def database_path() -> Path:
+    # In Docker this is /data/bol-register.db (named volume).
+    # Locally it defaults to backend/bol-register.db (gitignored).
+    raw = _env("DATABASE_PATH")
+    return Path(raw) if raw else BACKEND_DIR / "bol-register.db"
+
+
+def static_dir() -> Path:
+    # Built frontend files. In Docker: /app/static. Locally: frontend/dist.
+    raw = _env("STATIC_DIR")
+    return Path(raw) if raw else BACKEND_DIR.parent / "frontend" / "dist"
+
+
+def sarvam_key_set() -> bool:
+    return bool(_env("SARVAM_API_KEY"))
+
+
+def llm_key_set() -> bool:
+    # The LLM extractor needs a key and a model; base URL may default later.
+    return bool(_env("LLM_API_KEY")) and bool(_env("LLM_MODEL"))

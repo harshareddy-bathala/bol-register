@@ -1,0 +1,82 @@
+"""SQLite tables (CLAUDE.md section 6). JSON fields use a JSON column."""
+
+from datetime import date, datetime
+from typing import Optional
+
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, SQLModel
+
+from .timeutil import utcnow
+
+
+class AshaProfile(SQLModel, table=True):
+    __tablename__ = "asha_profile"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    languages: list[str] = Field(default_factory=list, sa_column=Column(JSON))  # main first
+    village: str
+    phc: str
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Beneficiary(SQLModel, table=True):
+    __tablename__ = "beneficiary"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name_native: str
+    name_latin: str
+    phonetic_key: str = Field(index=True)
+    relation_type: str  # wife_of | daughter_of | mother_of
+    relation_name: str
+    village: str
+    age: Optional[int] = None
+    category: str  # pregnant | mother | child
+    pregnancy_month_at_registration: Optional[int] = None
+    registered_on: date
+    high_risk: bool = False
+    risk_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Visit(SQLModel, table=True):
+    __tablename__ = "visit"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    beneficiary_id: int = Field(foreign_key="beneficiary.id", index=True)
+    visit_date: date
+    visit_type: str  # anc | pnc | newborn | immunisation | general
+    language: str
+    transcript: str = ""
+    stt_provider: str = "browser"
+    extractor: str = "rules"
+    pregnancy_month: Optional[int] = None
+    bp_sys: Optional[int] = None
+    bp_dia: Optional[int] = None
+    weight_kg: Optional[float] = None
+    medicines: list[dict] = Field(default_factory=list, sa_column=Column(JSON))  # {name, quantity, given}
+    danger_signs: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    next_visit_date: Optional[date] = None
+    notes: str = ""
+    high_risk: bool = False
+    risk_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    confirmed: bool = False
+    confirmed_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class DueItem(SQLModel, table=True):
+    __tablename__ = "due_item"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    beneficiary_id: int = Field(foreign_key="beneficiary.id", index=True)
+    due_date: date = Field(index=True)
+    kind: str  # anc | pnc | newborn | immunisation | general
+    source: str = "seed"  # spoken | seed
+    done: bool = False
+
+
+class CorrectionLog(SQLModel, table=True):
+    __tablename__ = "correction_log"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    visit_id: int = Field(foreign_key="visit.id", index=True)
+    field: str
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    created_at: datetime = Field(default_factory=utcnow)

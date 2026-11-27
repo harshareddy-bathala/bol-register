@@ -1,0 +1,19 @@
+import { useCallback, useEffect, useState } from 'react'
+
+type State<T> = { data: T | null; error: Error | null; loading: boolean }
+
+/** Run an async loader on mount; `reload()` runs it again. */
+export function useFetch<T>(loader: () => Promise<T>) {
+  const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true })
+
+  const reload = useCallback(() => {
+    setState((s) => ({ ...s, loading: true, error: null }))
+    loader()
+      .then((data) => setState({ data, error: null, loading: false }))
+      .catch((error: Error) => setState({ data: null, error, loading: false }))
+    // The loader is a stable module function in every caller.
+  }, [])
+
+  useEffect(reload, [reload])
+  return { ...state, reload }
+}

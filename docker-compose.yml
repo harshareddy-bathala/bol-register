@@ -1,0 +1,26 @@
+# One command: `docker compose up --build` → http://localhost:8000
+# Works with NO keys. Optional keys are read from your shell or a .env file
+# if present; a missing .env is fine (no env_file on purpose).
+services:
+  app:
+    build: .
+    image: bol-register:local
+    ports:
+      - "8000:8000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    volumes:
+      - bol-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  bol-data:
