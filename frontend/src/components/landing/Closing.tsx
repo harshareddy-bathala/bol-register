@@ -7,7 +7,7 @@ const PATH = ['Open the app', 'Tap a sample', 'Say yes']
 
 export default function Closing({ onApp, onAnm }: { onApp: () => void; onAnm: () => void }) {
   return (
-    <section className="border-t border-line bg-surface">
+    <section data-pausable className="border-t border-line bg-surface">
       <div className="mx-auto flex max-w-[1240px] flex-col items-center px-[max(5vw,16px)] py-28 text-center md:py-36">
         <div className="sd-grow"><Orb state="rest" size={136} /></div>
         <h2 className="font-display mt-10 max-w-3xl text-section">Try it in two minutes.</h2>

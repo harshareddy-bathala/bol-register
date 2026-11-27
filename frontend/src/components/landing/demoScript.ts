@@ -49,7 +49,17 @@ export function nextTwentieth(): Date {
   return new Date(d.getFullYear(), d.getMonth() + (d.getDate() >= 20 ? 1 : 0), 20)
 }
 
+const cache = new Map<string, ReturnType<typeof build>>()
+
+/** The demo text for a language (cached: date formatting is not free on a slow phone). */
 export function demoFor(lang: DemoLang) {
+  const key = `${lang}:${new Date().toDateString()}`
+  let hit = cache.get(key)
+  if (!hit) cache.set(key, (hit = build(lang)))
+  return hit
+}
+
+function build(lang: DemoLang) {
   const next = nextTwentieth()
   const month = next.toLocaleDateString(locale(lang), { month: 'long' })
   const date = lang === 'en' ? `20 ${month}` : `${month} 20`

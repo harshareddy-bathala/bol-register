@@ -12,7 +12,7 @@ const ITEMS = [
 
 export default function ForAnm({ onOpen }: { onOpen: () => void }) {
   return (
-    <section id="anm" className="scroll-mt-20 overflow-hidden bg-ink text-paper">
+    <section data-pausable id="anm" className="scroll-mt-20 overflow-hidden bg-ink text-paper">
       <div className="mx-auto max-w-[1240px] px-[max(5vw,16px)] py-24 md:py-32">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-caption font-medium uppercase tracking-[0.12em] text-paper/60">For the ANM nurse</p>

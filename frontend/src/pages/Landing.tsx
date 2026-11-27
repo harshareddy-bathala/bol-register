@@ -22,6 +22,7 @@ import Button from '../components/ui/Button'
 import { LANG_LABEL, type DemoLang } from '../components/landing/demoScript'
 import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
+import { usePauseOffscreen } from '../lib/usePauseOffscreen'
 export default function Landing() {
   const { lang } = useT()
   const [params] = useSearchParams()
@@ -29,6 +30,7 @@ export default function Landing() {
   const [checkFor, setCheckFor] = useState<string | null>(null)
   const [checkLang, setCheckLang] = useState('en')
   const [heroLang, setHeroLang] = useState<DemoLang>('te')
+  usePauseOffscreen()
 
   // From this English page the check is in English; when the app sent her here
   // (cookie expired), it is in her language.
@@ -59,7 +61,7 @@ export default function Landing() {
 
       <main>
         {/* Hero */}
-        <section className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
+        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-24">
           <Rise targets="children" className="min-w-0">
             <p className="text-small text-ink-2">
               <LangCycle name={LANG_LABEL[heroLang]} />

@@ -79,7 +79,9 @@ export default function AnmRegisterPrint() {
           </section>
 
           <h2 className="mb-2 mt-6 text-base font-semibold">Visits</h2>
-          <table className="w-full border-collapse text-xs" data-testid="register-visits">
+          {/* On a phone the A4 table scrolls sideways on its own; on paper it is full width. */}
+          <div className="-mx-1 overflow-x-auto px-1 print:mx-0 print:overflow-visible print:px-0" tabIndex={0} role="region" aria-label="Visits table">
+          <table className="w-full min-w-[680px] border-collapse text-xs print:min-w-0" data-testid="register-visits">
             <thead>
               <tr className="bg-sunk print:bg-white">
                 {['#', 'Date', 'Type', 'Month', 'BP', 'Weight (kg)', 'Medicines', 'Danger signs', 'Next date', 'High risk', 'Confirmed', 'ANM sign'].map((h) => (
@@ -109,6 +111,7 @@ export default function AnmRegisterPrint() {
               )}
             </tbody>
           </table>
+          </div>
           <p className="mt-4 text-[10px] text-mute">
             Fake sample data generated for a hackathon prototype. Risk flags use prototype thresholds (BP ≥ 140/90 or any danger sign)
             and must be reviewed by a clinician against MoHFW guidance before any real use.

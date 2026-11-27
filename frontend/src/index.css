@@ -343,6 +343,11 @@ body {
 .marquee {
   animation: marquee 40s linear infinite;
 }
+/* Off-screen landing sections (usePauseOffscreen) stop their loops. */
+[data-paused] .orb *,
+[data-paused] .marquee {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .marquee { animation: none; }
 }

@@ -23,7 +23,6 @@ export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (
   const [picked, setPicked] = useState(false)
   const [stage, setStage] = useState<Stage>(reduce ? 'card' : 'idle')
   const [words, setWords] = useState(0)
-  const [level, setLevel] = useState(0)
   const [lap, setLap] = useState(0)
   const n = demoFor(lang).words.length
 
@@ -48,13 +47,6 @@ export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (
     return () => timers.forEach(clearTimeout)
   }, [lap, lang, picked, n, reduce, setLang])
 
-  // A believable mic level while listening.
-  useEffect(() => {
-    if (stage !== 'listen' && stage !== 'answer') return setLevel(0)
-    const id = window.setInterval(() => setLevel((l) => l * 0.4 + (Math.random() < 0.2 ? 0.1 : 0.35 + Math.random() * 0.65) * 0.6), 110)
-    return () => clearInterval(id)
-  }, [stage])
-
   const choose = (l: DemoLang) => {
     setPicked(true)
     setLang(() => l)
@@ -70,7 +62,7 @@ export default function HeroDemo({ lang, setLang }: { lang: DemoLang; setLang: (
       </div>
 
       <PhoneFrame label={`A visit recorded by voice in ${LANG_ENGLISH[lang]}: the app hears it, reads it back, and saves it on yes`} className="z-10">
-        <MiniApp lang={lang} stage={stage} words={words} level={level} />
+        <MiniApp lang={lang} stage={stage} words={words} live />
       </PhoneFrame>
 
       <p className="z-10 mt-5 flex items-center gap-2 text-caption text-mute" aria-live="off">

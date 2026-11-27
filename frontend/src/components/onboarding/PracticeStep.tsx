@@ -6,8 +6,6 @@ import { PlayIcon } from '../icons'
 import Button from '../ui/Button'
 import HoldOrb from './HoldOrb'
 
-export const PRACTICE_SAID_KEY = 'bol-register.practice-said'
-
 export default function PracticeStep({ lang, onGo }: { lang: string; onGo: (said?: string) => void }) {
   return (
     <div className="mt-6 flex flex-col">

@@ -7,7 +7,7 @@ const TEXT = 'All day she walks from house to house. At night, from memory, she 
 export default function Statement() {
   const words = TEXT.split(' ')
   return (
-    <section className="mx-auto max-w-[1100px] px-[max(5vw,16px)] py-28 md:py-40" style={{ viewTimelineName: '--statement' } as CSSProperties}>
+    <section data-pausable className="mx-auto max-w-[1100px] px-[max(5vw,16px)] py-28 md:py-40" style={{ viewTimelineName: '--statement' } as CSSProperties}>
       <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">An ASHA worker’s day</p>
       <p className="font-display mt-6 text-[clamp(34px,5.6vw,72px)] leading-[1.08] tracking-[-0.01em] text-ink">
         {words.map((w, i) => {

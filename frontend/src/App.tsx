@@ -6,15 +6,17 @@ import type { Profile } from './api/types'
 import { useFetch } from './api/useFetch'
 import RequireHuman from './components/RequireHuman'
 import { isLang, LangProvider } from './i18n'
-import Ask from './pages/Ask'
-import Onboarding, { isOnboarded } from './pages/Onboarding'
-import People from './pages/People'
-import Person from './pages/Person'
+import { isOnboarded } from './lib/firstRun'
 import Today from './pages/Today'
 
 // The landing page and the ANM dashboard are their own chunks, so an ASHA's
 // phone only downloads the app she uses.
 const Landing = lazy(() => import('./pages/Landing'))
+// Today is the screen she opens all day; the rest of the app loads on first use.
+const Onboarding = lazy(() => import('./pages/Onboarding'))
+const Ask = lazy(() => import('./pages/Ask'))
+const People = lazy(() => import('./pages/People'))
+const Person = lazy(() => import('./pages/Person'))
 const Anm = lazy(() => import('./pages/Anm'))
 const AnmRegisterPrint = lazy(() => import('./pages/AnmRegisterPrint'))
 

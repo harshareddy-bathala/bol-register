@@ -3,7 +3,7 @@
 // words write in, the confirm sheet rises with the read-back, "yes" saves, and
 // Lakshmi's card turns red at the top of the list. All UI text is the app's own
 // i18n, so switching language switches the whole screen.
-import type { ReactNode } from 'react'
+import { memo, useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../../i18n'
 import { plain } from '../format'
 import { AlertIcon, CalendarIcon, CheckIcon, ChevronIcon, HeartIcon, KindIcon, MicIcon, PersonIcon, PillIcon, PregnantIcon } from '../icons'
@@ -16,11 +16,25 @@ interface Props {
   lang: DemoLang
   stage: Stage
   words?: number // how many spoken words have arrived (listen); default all
-  level?: number
   crop?: boolean
+  /** Animate the mic level (the hero only; still elsewhere, to spare slow phones). */
+  live?: boolean
 }
 
-export default function MiniApp({ lang, stage, words, level = 0, crop }: Props) {
+/** A believable mic level, owned here so only the orb re-renders as it moves. */
+function DemoOrb({ state, size, tone, icon, live }: { state: OrbState; size: number; tone?: 'risk'; icon?: null; live?: boolean }) {
+  const [level, setLevel] = useState(0.45)
+  useEffect(() => {
+    if (state !== 'listening' || !live) return setLevel(0.45)
+    const id = window.setInterval(() => setLevel((l) => l * 0.4 + (Math.random() < 0.2 ? 0.1 : 0.35 + Math.random() * 0.65) * 0.6), 120)
+    return () => clearInterval(id)
+  }, [state, live])
+  return <Orb state={state} size={size} level={level} tone={tone} icon={icon} />
+}
+
+export default memo(MiniApp)
+
+function MiniApp({ lang, stage, words, crop, live }: Props) {
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
   const demo = demoFor(lang)
   const heard = demo.words.slice(0, words ?? demo.words.length).join(' ')
@@ -68,7 +82,7 @@ export default function MiniApp({ lang, stage, words, level = 0, crop }: Props) 
 
       {/* Mic dock */}
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-gradient-to-t from-paper via-paper to-transparent pb-5 pt-8">
-        <Orb state={orb} size={66} level={level} />
+        <DemoOrb state={orb} size={66} live={live} />
         <span className="mt-2 text-[11px] font-medium text-ink-2">{label}</span>
       </div>
 
@@ -84,7 +98,7 @@ export default function MiniApp({ lang, stage, words, level = 0, crop }: Props) 
           <span className="truncate">{demo.risk}</span>
         </div>
         <div className="flex gap-2.5 px-3.5 pt-3">
-          <Orb state={stage === 'card' ? 'speaking' : 'listening'} size={30} level={level} tone="risk" icon={null} />
+          <DemoOrb state={stage === 'card' ? 'speaking' : 'listening'} size={30} tone="risk" icon={null} live={live} />
           <p className="line-clamp-4 text-[11.5px] leading-snug text-ink">{demo.readback}</p>
         </div>
         <ul className="mt-2 divide-y divide-line px-3.5">

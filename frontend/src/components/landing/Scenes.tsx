@@ -56,7 +56,7 @@ export default function Scenes() {
   )
 
   return (
-    <section
+    <section data-pausable
       id="recovery"
       ref={section}
       className="scroll-mt-20 border-y border-line bg-sunk"

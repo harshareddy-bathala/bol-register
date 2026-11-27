@@ -10,7 +10,8 @@ import { ArrowIcon, BackIcon } from '../components/icons'
 import AboutStep from '../components/onboarding/AboutStep'
 import LanguagesStep from '../components/onboarding/LanguagesStep'
 import MicStep from '../components/onboarding/MicStep'
-import PracticeStep, { PRACTICE_SAID_KEY } from '../components/onboarding/PracticeStep'
+import PracticeStep from '../components/onboarding/PracticeStep'
+import { ONBOARDED_KEY, PRACTICE_SAID_KEY } from '../lib/firstRun'
 import StepHead from '../components/onboarding/StepHead'
 import Welcome from '../components/onboarding/Welcome'
 import Button from '../components/ui/Button'
@@ -18,16 +19,6 @@ import { isLang, LANG_NAMES, SUPPORTED, tr } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { COACH_KEY } from '../components/Coach'
 import { useSpeak } from '../voice/useSpeak'
-
-export const ONBOARDED_KEY = 'bol-register.onboarded'
-
-export function isOnboarded(): boolean {
-  try {
-    return window.localStorage.getItem(ONBOARDED_KEY) === '1'
-  } catch {
-    return true // storage blocked: never trap her on this screen
-  }
-}
 
 function store(key: string, value: string) {
   try {
