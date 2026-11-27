@@ -27,7 +27,7 @@ async function sarvamAudio(text: string, lang: string): Promise<Blob | null> {
 
 export type SpeakResult = 'spoken' | 'no_voice'
 
-function pickVoice(lang: string): SpeechSynthesisVoice | null {
+export function pickVoice(lang: string): SpeechSynthesisVoice | null {
   if (!('speechSynthesis' in window)) return null
   const tag = bcp47(lang).toLowerCase()
   const voices = window.speechSynthesis.getVoices()

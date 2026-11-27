@@ -20,7 +20,7 @@ const SIZES: Record<Size, string> = {
 }
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra = '') {
-  return `press inline-flex items-center justify-center rounded-full disabled:opacity-35 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`
+  return `press inline-flex items-center justify-center whitespace-nowrap rounded-full disabled:opacity-35 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -301,6 +301,25 @@ Seven phases, with a pause for review after each: 1 foundations · 2 landing · 
   - `e2e/shots.py`: screenshots of every screen (390/1440 px, light/dark, read-only) for design review.
   - Acceptance 8/8 on a local server.
 
+- **Phase 2, landing page (done, 27 Nov):**
+  - Split into one file per section (`components/landing/*`).
+  - Phone menu sheet. The sheet sits outside the blurred header: `backdrop-filter` makes the header the containing block for `position: fixed`.
+  - Hero: a drawn phone (`PhoneFrame`) runs a faithful mini Today screen (`MiniApp`, the app's own i18n). The loop goes listen → think → confirm sheet with the real read-back → yes → red card on top. Each lap moves to the next language; six language pills pick one.
+  - New sections:
+    - "Try it in two minutes" (replaces the facts strip)
+    - "The problem" (her day, no invented statistics)
+    - How it works as a scroll story with a sticky phone (cropped phones on mobile)
+    - "When it goes wrong": 7 interactive scenes with the app's real Telugu lines and English glosses
+    - ANM dashboard miniature
+    - language tiles that read the sample aloud (or say there is no voice)
+  - Read-backs per language in `landing/demoScript.ts` were captured from `POST /api/parse`.
+  - Checks:
+    - axe clean on all 10 screens
+    - acceptance 8/8
+    - menu, tabs, language pick and reduced motion checked
+    - no page errors
+    - Landing chunk 15 KB gz
+
 ## Next
 
 - Test hold-to-talk and the orb's smoothness on a real Android phone at https://bol-register.fly.dev (the one thing not yet verified).
