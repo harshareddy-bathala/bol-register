@@ -15,7 +15,7 @@ import Footer from '../components/Footer'
 import { formatDate, plain } from '../components/format'
 import Header from '../components/Header'
 import AppNav from '../components/AppNav'
-import { ListIcon, QuestionIcon } from '../components/icons'
+import { ListIcon, QuestionIcon, RupeeIcon } from '../components/icons'
 import MicButton from '../components/MicButton'
 import TodaySummary from '../components/TodaySummary'
 import Chip from '../components/ui/Chip'
@@ -134,6 +134,10 @@ export default function Today({ profile }: { profile: Profile | null }) {
               <QuestionIcon className="h-4 w-4" />
               {plain(t('ask_tomorrow_q'))}
             </Chip>
+            <Chip disabled={busy} onClick={() => flow.submit(t('ask_incentive_q'), 'sample', lang)} data-testid="ask-incentive">
+              <RupeeIcon className="h-4 w-4" />
+              {plain(t('ask_incentive_q'))}
+            </Chip>
           </div>
 
           <div className="mt-5">
@@ -236,6 +240,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           listening={st.phase === 'listening'}
           speaking={flow.speaking}
           said={flow.said}
+          registers={st.saved?.registers_updated}
           level={flow.level}
           interim={flow.interim}
           onPress={flow.pressMic}

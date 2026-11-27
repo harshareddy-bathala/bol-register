@@ -37,9 +37,24 @@ function rangeFor(days: number | null): Pick<AnmFilters, 'from' | 'to'> {
 }
 const PRESETS: [string, number | null][] = [['All', null], ['Today', 1], ['7 days', 7], ['30 days', 30]]
 
+// Registers the ASHA used to keep on paper, rebuilt from the same visits.
+type RegisterKey = 'all' | 'anc' | 'medicines' | 'pnc' | 'immunisation'
+const REGISTERS: [RegisterKey, string][] = [
+  ['all', 'All visits'], ['anc', 'ANC register'], ['medicines', 'Medicines (IFA, calcium, Td)'],
+  ['pnc', 'PNC & newborn'], ['immunisation', 'Immunisation'],
+]
+const REGISTER_TEST: Record<RegisterKey, (v: AnmVisit) => boolean> = {
+  all: () => true,
+  anc: (v) => v.visit_type === 'anc' || v.pregnancy_month != null,
+  medicines: (v) => v.medicines.length > 0,
+  pnc: (v) => v.visit_type === 'pnc' || v.visit_type === 'newborn',
+  immunisation: (v) => v.visit_type === 'immunisation',
+}
+
 export default function Anm() {
   const [filters, setFilters] = useState<AnmFilters>({})
   const [query, setQuery] = useState('')
+  const [reg, setReg] = useState<RegisterKey>('all')
   const [visits, setVisits] = useState<AnmVisit[] | null>(null)
   const [risky, setRisky] = useState<HighRiskRow[] | null>(null)
   const [sum, setSum] = useState<AnmSummary | null>(null)
@@ -153,6 +168,14 @@ export default function Anm() {
               </a>
             </div>
 
+            {/* One spoken visit, many registers: each tab is the same visits, filtered */}
+            <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Register" data-testid="register-tabs">
+              {REGISTERS.map(([key, label]) => (
+                <Chip key={key} on={reg === key} onClick={() => setReg(key)}>{label}</Chip>
+              ))}
+            </div>
+            <p className="mt-2 text-caption text-mute">Every register is filled from the same spoken visits. Nothing is written twice.</p>
+
             {/* Filters: one row above the table they scope */}
             <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => e.preventDefault()} aria-label="Filters">
               <label className="min-w-[200px] flex-1">
@@ -190,7 +213,7 @@ export default function Anm() {
             </form>
 
             <div className={`mt-4 transition-opacity ${visits && error ? 'opacity-60' : ''}`}>
-              {visits ? <VisitsTable rows={visits} query={query} onOpen={setLook} /> : !error && <SkeletonCards count={4} label="Loading" />}
+              {visits ? <VisitsTable rows={visits.filter(REGISTER_TEST[reg])} query={query} onOpen={setLook} /> : !error && <SkeletonCards count={4} label="Loading" />}
             </div>
             <p className="mt-3 max-w-3xl text-micro leading-relaxed text-mute">
               Click a name for a quick look and the printable register page. High risk = BP ≥ 140 systolic or ≥ 90 diastolic, or any danger sign

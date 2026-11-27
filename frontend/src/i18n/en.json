@@ -172,5 +172,29 @@
     "mother": "Mothers",
     "child": "Children",
     "other": "Others"
+  },
+  "ask_incentive_q": "My incentive this month?",
+  "claim_title": "This month's claim",
+  "claim_rupees": "₹{n}",
+  "claim_visits": "from {n} confirmed visits",
+  "claim_pending": "{n} not confirmed — not claimed yet",
+  "claim_note": "Sample rates (prototype). Real rates vary by state.",
+  "registers_title": "Said once — filled in {n} registers",
+  "act": {
+    "anc_checkup": "ANC visit with BP",
+    "high_risk_followup": "High-risk mother reported",
+    "ifa_given": "IFA tablets given",
+    "pnc_newborn_visit": "Mother / newborn visit",
+    "immunisation": "Child immunisation"
+  },
+  "reg": {
+    "anc": "ANC register",
+    "pnc": "PNC register",
+    "immunisation": "Immunisation register",
+    "medicines": "Medicines given",
+    "high_risk": "High-risk list (ANM)",
+    "due_list": "Due list",
+    "incentive": "Incentive claim",
+    "person": "Her page"
   }
 }

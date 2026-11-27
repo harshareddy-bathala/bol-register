@@ -140,7 +140,7 @@ export function useVoiceFlow(opts: {
       if (await say(res.person_readback)) await autoListen()
       return
     }
-    if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow') return askQuestion(text, lang)
+    if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow' || res.intent === 'ask_incentive') return askQuestion(text, lang)
     if (res.intent !== 'visit') {
       go('retry')
       await say(t('nothing_open'))
@@ -232,7 +232,7 @@ export function useVoiceFlow(opts: {
       go('saved', { saved, draft: confirmed ? st.draft : null })
       opts.onSaved()
       await say(confirmed ? [t('saved'), saved.high_risk ? st.draft.risk_text : ''].filter(Boolean).join('. ') : t('not_confirmed'))
-      window.setTimeout(() => id === run.current && s.current.phase === 'saved' && reset(), saved.high_risk ? 6000 : 3000)
+      window.setTimeout(() => id === run.current && s.current.phase === 'saved' && reset(), saved.high_risk ? 6000 : 4000)
     } catch (err) {
       if (id !== run.current) return
       const issues = (err instanceof ApiError && (err.detail as { issues?: Issue[] })?.issues) || null

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
 import AppNav from '../components/AppNav'
+import ClaimCard from '../components/ClaimCard'
 import DueCard from '../components/DueCard'
 import Footer from '../components/Footer'
 import { plain } from '../components/format'
@@ -115,6 +116,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
                 <Orb state={tts.speaking && e.at === last ? 'speaking' : busy && e.at === last ? 'thinking' : 'rest'} size={36} icon={null} className="mt-1" />
                 <div className="min-w-0 flex-1 rounded-[22px] rounded-tl-md border border-line bg-surface p-4">
                   <p className="text-[17px] font-semibold leading-snug text-ink">{e.result.answer_text}</p>
+                  {e.result.claim && <div className="mt-3"><ClaimCard claim={e.result.claim} /></div>}
                   {e.result.items.length > 0 && (
                     <ul className="mt-3 flex flex-col gap-2.5">
                       {e.result.items.map((item) => <DueCard key={item.due_id} item={item} />)}
@@ -131,7 +133,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
 
         {desktop && <div className="mt-8 rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{mic('panel')}</div>}
         <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
-          {['ask_tomorrow_q', 'ask_today_q'].map((k) => (
+          {['ask_tomorrow_q', 'ask_today_q', 'ask_incentive_q'].map((k) => (
             <Chip key={k} disabled={busy} onClick={() => void ask(t(k))} data-testid={k}>
               <QuestionIcon className="h-4 w-4 shrink-0" />
               {plain(t(k))}

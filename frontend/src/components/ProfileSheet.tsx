@@ -1,11 +1,13 @@
 // "Me": who is using the app, her languages in order, the voice/parser mode,
-// the theme, and a way to change languages (runs onboarding again).
+// her incentive claim this month, the theme, and a way to change languages (runs onboarding again).
 import { api } from '../api/client'
+import { useEffect } from 'react'
 import { useFetch } from '../api/useFetch'
 import { LANG_NAMES, useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { useTheme } from '../lib/theme'
 import { ArrowIcon, CloseIcon, MoonIcon, SunIcon } from './icons'
+import ClaimCard from './ClaimCard'
 import StatusChip from './StatusChip'
 import Button from './ui/Button'
 import Sheet from './ui/Sheet'
@@ -13,6 +15,10 @@ import Sheet from './ui/Sheet'
 export default function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT()
   const { data: p } = useFetch(api.profile)
+  const { data: claim, reload: reloadClaim } = useFetch(() => api.incentive())
+  useEffect(() => {
+    if (open) reloadClaim() // fresh after visits saved since the sheet was mounted
+  }, [open, reloadClaim])
   const go = useMorphNavigate()
   const { theme, toggle } = useTheme()
   const row = 'flex min-h-14 items-center justify-between gap-3 border-t border-line py-3'
@@ -32,6 +38,7 @@ export default function ProfileSheet({ open, onClose }: { open: boolean; onClose
         </button>
       </div>
       <div className="px-5 pb-5 pt-4">
+        {claim && <div className="mb-4"><ClaimCard claim={claim} /></div>}
         <div className={row}>
           <span className="text-small text-mute">{t('me_langs')}</span>
           <span className="flex flex-wrap justify-end gap-1.5">

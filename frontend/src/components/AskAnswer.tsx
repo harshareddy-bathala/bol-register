@@ -4,6 +4,7 @@ import { Rise } from 'cube-motion/react'
 import type { AskResult } from '../api/types'
 import { useT } from '../i18n'
 import MorphLink from '../lib/MorphLink'
+import ClaimCard from './ClaimCard'
 import DueCard from './DueCard'
 import { ArrowIcon, CloseIcon } from './icons'
 import Orb from './motion/Orb'
@@ -19,6 +20,7 @@ export default function AskAnswer({ result, onClose, speaking }: { result: AskRe
           <CloseIcon className="h-5 w-5" />
         </button>
       </div>
+      {result.claim && <div className="mt-3"><ClaimCard claim={result.claim} /></div>}
       {result.items.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2.5">
           {result.items.map((item) => <DueCard key={item.due_id} item={item} />)}

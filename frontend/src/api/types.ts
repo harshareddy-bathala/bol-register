@@ -99,7 +99,7 @@ export interface Issue {
 }
 
 export type Intent =
-  | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'new_person' | 'person' | 'unclear'
+  | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'new_person' | 'person' | 'unclear'
 
 export interface ParseResult {
   intent: Intent
@@ -153,6 +153,8 @@ export interface SaveVisitResult {
   high_risk: boolean
   risk_reasons: string[]
   due_created: string | null
+  /** Registers this one spoken visit filled (anc, medicines, high_risk, due_list, incentive, person…). */
+  registers_updated?: string[]
 }
 
 export interface VisitRecord {
@@ -207,11 +209,33 @@ export interface PersonDetail {
 // ---- Ask (POST /api/ask) ----
 
 export interface AskResult {
-  intent: 'ask_today' | 'ask_tomorrow' | 'unclear'
+  intent: 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'unclear'
   day: 'today' | 'tomorrow' | null
   date: string | null
   answer_text: string
   items: DueItem[]
+  claim?: Claim
+}
+
+// ---- Monthly incentive claim (GET /api/incentive; sample rates) ----
+
+export interface ClaimLine {
+  code: string
+  label: string
+  rate: number
+  per: 'visit' | 'person_month'
+  count: number
+  amount: number
+  visit_ids: number[]
+}
+
+export interface Claim {
+  month: string
+  lines: ClaimLine[]
+  total: number
+  visits_counted: number
+  unconfirmed: number
+  note: string
 }
 
 // ---- ANM dashboard (English; keep in sync with backend/app/routes/anm.py) ----
@@ -272,7 +296,7 @@ export interface AnmSummary {
   risk_reasons: { code: string; count: number }[]
   due: { overdue: DueBoardItem[]; today: DueBoardItem[]; tomorrow: DueBoardItem[] }
   villages: { village: string; people: number; high_risk: number; visits_30d: number }[]
-  ashas: { name: string; village: string; phc: string; languages: string[]; visits_total: number; visits_7d: number; unconfirmed: number; last_visit: string | null }[]
+  ashas: { name: string; village: string; phc: string; languages: string[]; visits_total: number; visits_7d: number; unconfirmed: number; last_visit: string | null; claim_month: string; claim_total: number }[]
 }
 
 export interface AnmFilters {
