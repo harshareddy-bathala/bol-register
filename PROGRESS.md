@@ -467,8 +467,23 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 - **Landing:** the language marquee is a still row (nothing moves on its own); the sticky phone CTA hides over the closing section and footer, and the navbar's button hides while it shows; a small orb splash only if fonts take over 250 ms. Human check, field tiles and the register page wrap at 200% zoom.
 - `e2e/offline.py` now also checks People offline (never opened) and the fallback with a removed chunk. Acceptance 8/8 + offline pass on a rebuilt image (keyed). **542 pytest.**
 
+## Done (28 Nov 2026, evening): Windows audit fixes, landing gaps, performance
+
+A pre-submission audit on Windows 11 + Docker Desktop (AUDIT.md, kept outside the repo) found one blocker and several point-losers. Fixed:
+- **A1 (blocker): Windows clone did not start.** Git for Windows (`core.autocrlf=true`) checked out `entrypoint.sh` with CRLF, so the container looped on `exec /usr/local/bin/entrypoint.sh: no such file or directory`. Added `.gitattributes` (LF everywhere); the Dockerfile also strips CRs and sets the exec bit. Verified: an `autocrlf=true` clone and an old CRLF checkout both start healthy.
+- **Serving:** GZip (main bundle 451 → 134 KB), `Cache-Control: immutable` on hashed `/assets`, `no-cache` on the page and service worker, a real `robots.txt` (`tests/test_serving.py`).
+- **Landing performance (Lighthouse mobile ~48 → ~87, LCP 6.1 → ~3 s, CLS 0):** `.cv-auto` (content-visibility) on sections below the fold; the page shows once the hero's two Latin fonts are in (not all eight); the hero language chips use the system font until the page is idle, so the five Anek fonts (~630 KB) do not compete with the headline; the hero loop starts after load + idle (`lib/useAfterLoad.ts`). No animation removed or changed.
+- **Landing content (judge's 60 seconds):** the problem with linked sources only (Health Policy and Planning 2025: "more than ten different registers", "a single name … in five registers", delayed payments; New Lines 2026: "working until midnight to complete records"; ~10 lakh ASHAs), who it is for (ASHA + ANM), why voice comes first, the real Telugu example with its meaning in How it works, every hard case in one line, what it runs on (no-key default, optional Sarvam, what happens if it gets costly or stops), pilot targets (goals, not results) and the main risk, "Try it in 30 seconds", demo video and deck links (placeholders in `components/landing/links.ts`), "not for clinical use" in the footer, Open Graph tags with a real 1200×630 hero image.
+- **30-second path:** onboarding's Skip lands on `/app?samples=1`, which opens the samples sheet (phones; desktop shows them already).
+- **Messages:** a flow message in her spoken language gets a small line in the screen's language underneath (`retranslate()` in i18n), so an English screen shows "I couldn't hear clearly, please say it again" under the Telugu.
+- **Polish:** whole-word register headers; 44 px targets (landing chips, Hear it, nav and footer links, ANM tabs, ANM high-risk buttons, name hit areas); the header status chip truncates at 360 px; the human check opened by a deep link is English unless this browser set up a language; "Hear it" accessible name matches its text; acceptance script falls back to Playwright's Chromium and documents `tzdata` on Windows.
+- Verified on Windows: fresh `autocrlf=true` clone, no `.env`, `docker compose build --no-cache` + up → healthy, `/api/stt` and `/api/tts` → 503 `key_not_set`; **546 pytest**; acceptance 8/8, no page errors; screenshots at 360/390/768/1280/1440 compared with the audit (no regressions, no horizontal scroll).
+- Fact check: the PIB page (10.29 lakh ASHAs) could not be fetched from here, so the page says "nearly 10 lakh" (HPP 2025 gives ~9.83 lakh); confirm the PIB figure before quoting it exactly.
+
 ## Next
 
+- Fill in `DEMO_VIDEO_URL` and `DECK_URL` in `frontend/src/components/landing/links.ts` (they show as "(soon)" until then) and the two links at the top of the README.
+- Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
   - hold-to-talk in the tab bar and on Ask
   - the spoken onboarding
@@ -479,6 +494,7 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 
 ## Known issues
 
+- Left as is (audit polish): the confirm sheet's ~150 ms cross-fade shows Today's text through it; ANM chart bars are 17 px wide (desktop chart; the same numbers are in the table).
 - Incentive rates are sample values; per-ASHA attribution of visits does not exist yet (one ASHA per demo).
 - The claim early in a month is small (rolling dates spread the sample visits over the last 70 days).
 - Offline: lazy screens need the service worker's first install online (it precaches every chunk then); before that, the fallback screen shows.

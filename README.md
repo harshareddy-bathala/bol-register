@@ -6,7 +6,8 @@ Bol-Register is a voice-first register for ASHA workers, India's village health 
 
 Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
 
-**Live demo:** https://bol-register.fly.dev (landing page → ASHA app at `/app`, ANM dashboard at `/anm`). Fake sample data. The live link runs **with a Sarvam key** (Saaras speech-to-text, Bulbul voice, Sarvam LLM), so hold-to-talk works in any browser on a phone; the header chip shows `Voice: Sarvam · Parser: Sarvam LLM`. A fresh `docker compose up` runs with **no keys** (browser voice + built-in parser), and the live app falls back to that by itself if Sarvam fails.
+**Live demo:** https://bol-register.fly.dev (landing page at `/` → ASHA app at `/app`, ANM dashboard at `/anm`).
+**Demo video:** _link coming_ · **Pitch deck:** _link coming_ (both are set in `frontend/src/components/landing/links.ts`). Fake sample data. The live link runs **with a Sarvam key** (Saaras speech-to-text, Bulbul voice, Sarvam LLM), so hold-to-talk works in any browser on a phone; the header chip shows `Voice: Sarvam · Parser: Sarvam LLM`. A fresh `docker compose up` runs with **no keys** (browser voice + built-in parser), and the live app falls back to that by itself if Sarvam fails.
 
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 
@@ -37,7 +38,9 @@ cd bol-register
 docker compose up --build
 ```
 
-Then open **http://localhost:8000**. The landing page has two doors: **Open the app** (the ASHA app at `/app`) and **ANM dashboard** (`/anm`). Both go through a one-tap **human check** first ("I'm not a robot", about a second); after that the browser goes straight in until the browser session ends (at most 12 hours).
+No `.env` is needed. It works the same on Linux, macOS and Windows (Docker Desktop): `.gitattributes` keeps every file LF, so Git for Windows' default `core.autocrlf=true` no longer breaks the container's entrypoint.
+
+Then open **http://localhost:8000**. The landing page (`/`) says what this is, the problem, why voice, how it works, what it depends on and the pilot targets, and has two doors: **Try a visit** (the ASHA app at `/app`) and **See the ANM dashboard** (`/anm`). Both go through a one-tap **human check** first ("I'm not a robot", about a second); after that the browser goes straight in until the browser session ends (at most 12 hours).
 
 That's all. The app works fully with **no API keys**: browser speech and a built-in rule-based parser. The header chip shows the active mode: `Voice: browser · Parser: built-in`.
 
@@ -67,9 +70,17 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 - **Chrome or Edge** for voice (they have the Web Speech API).
 - The "Try a sample" panel and "Type instead" work in every browser, Firefox included.
 
+## Try it in 30 seconds
+
+1. Open http://localhost:8000 and tap **Try a visit — 30 s**, then **I'm not a robot**.
+2. Tap **Skip — use the sample ASHA**. Today opens with the samples already showing.
+3. Tap the first sample (Telugu + English, two Lakshmis), pick a Lakshmi, and tap **Yes / అవును**. Or, in Chrome or Edge, hold the orb and speak.
+
+It runs with no keys, on fake sample data only.
+
 ## Try it in 2 minutes
 
-1. Open http://localhost:8000, tap **Open the app**, then **I'm not a robot**. Tap **Skip** on the first-run screen (or pick your languages). Today's houses are listed, with the high-risk mother (red) on top.
+1. Open http://localhost:8000, tap **Try a visit**, then **I'm not a robot**. Tap **Skip** on the first-run screen (or pick your languages). Today's houses are listed, with the high-risk mother (red) on top; after Skip the samples sheet is already open.
 2. Hold the breathing orb (Chrome/Edge) and say, or tap **Try a sample** beside it and pick:
    *"లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ"*
 3. There are two Lakshmis, so the app asks *"రమేష్ భార్య లక్ష్మి ఆ?"*. Say "అవును" or tap the right one.
@@ -170,7 +181,7 @@ fly.toml, render.yaml      hosted deploys of the same image (see DEPLOY.md)
 ## Running tests and dev servers
 
 Final acceptance test (CLAUDE.md section 17, no keys, real Chrome) against a fresh `docker compose up --build`:
-`uv run --with playwright --with altcha python e2e/acceptance.py /tmp/shots`. It runs the 8 acceptance steps in order and prints PASS/FAIL for each.
+`uv run --with playwright --with altcha --with tzdata python e2e/acceptance.py /tmp/shots` (tzdata is needed on Windows; without Chrome installed it uses Playwright's Chromium). It runs the 8 acceptance steps in order and prints PASS/FAIL for each.
 
 More end-to-end checks:
 `uv run --with playwright --with altcha python e2e/flow.py /tmp/shots` (golden sample, save, garbled, Hindi, correction) and
