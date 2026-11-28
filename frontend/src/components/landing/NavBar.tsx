@@ -25,7 +25,7 @@ export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp
     <>
     <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-[max(5vw,16px)] py-2.5" aria-label="Main">
-        <a href="/" className="font-display whitespace-nowrap text-[24px] leading-none">Bol-Register</a>
+        <a href="/" className="font-display inline-flex min-h-11 items-center whitespace-nowrap text-[24px] leading-none">Bol-Register</a>
         <ul className="hidden items-center gap-6 text-small text-ink-2 lg:flex">
           {NAV.map(([href, label]) => (
             <li key={href}>

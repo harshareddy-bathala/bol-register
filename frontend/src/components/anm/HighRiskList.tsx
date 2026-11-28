@@ -41,10 +41,10 @@ export default function HighRiskList({ rows, onOpen }: { rows: HighRiskRow[]; on
                   {r.next_due && <><br />Next due {dateText(r.next_due)}</>}
                 </p>
                 <span className="flex shrink-0 gap-1.5">
-                <button type="button" onClick={() => onOpen(r.beneficiary_id)} className="press inline-flex min-h-10 items-center rounded-full px-3 text-[13.5px] font-medium text-ink hover:bg-surface">
+                <button type="button" onClick={() => onOpen(r.beneficiary_id)} className="press inline-flex min-h-11 items-center rounded-full px-3 text-[13.5px] font-medium text-ink hover:bg-surface">
                   Quick look
                 </button>
-                <Link to={`/anm/register/${r.beneficiary_id}`} className="press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-risk-line bg-surface px-3.5 text-[13.5px] font-medium text-ink hover:border-risk">
+                <Link to={`/anm/register/${r.beneficiary_id}`} className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-risk-line bg-surface px-3.5 text-[13.5px] font-medium text-ink hover:border-risk">
                   Register <ArrowIcon className="h-4 w-4" />
                 </Link>
                 </span>
