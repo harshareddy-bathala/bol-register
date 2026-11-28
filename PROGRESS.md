@@ -480,6 +480,15 @@ A pre-submission audit on Windows 11 + Docker Desktop (AUDIT.md, kept outside th
 - Verified on Windows: fresh `autocrlf=true` clone, no `.env`, `docker compose build --no-cache` + up → healthy, `/api/stt` and `/api/tts` → 503 `key_not_set`; **546 pytest**; acceptance 8/8, no page errors; screenshots at 360/390/768/1280/1440 compared with the audit (no regressions, no horizontal scroll).
 - Fact check: the PIB page (10.29 lakh ASHAs) could not be fetched from here, so the page says "nearly 10 lakh" (HPP 2025 gives ~9.83 lakh); confirm the PIB figure before quoting it exactly.
 
+## Done (28 Nov 2026, night): landing in plain words, illustrations, footer
+
+Per chat: the page felt like a lot of text in one repeated layout (small label, left heading, cards), text looked cut while loading or scrolling, and the footer should rise over the page.
+- **Plain words, varied layouts:** the problem as a ruled strip of three numbers; "Made for two people" with Hairline phone/laptop figures; "Why talk, not type?" as an editorial split; what is saved as chips; the six hard cases as chips in the "noisy doorstep" heading (the separate list is gone); "Free to run. Better with a key." as three illustrated steps (phone, relay, drawer) with Free / With a key pills and a plug for the fallback (replaces four repeating text cards); pilot targets as one ruled strip. Figures load near the screen and play only while on it (`LiveFigure`).
+- **No more half-faded text:** cards used cube-motion's reveal (opacity 0 until well inside the screen). Now `.sd-rise` moves them into place with the scroll (CSS view timelines, transform only), so text is always opaque; reduced motion and other browsers get the still layout. `lib/Reveal.tsx` removed.
+- **Reload keeps the place:** the scroll position is saved on leave and restored after the page draws (sections lay out once at real height via `.cv-off`).
+- **Footer:** the closing section pins at the top while the footer (inverted colours, rounded top corners, bold links, large wordmark) slides over it. Paper focus ring on it.
+- Checked: acceptance 8/8, no page errors; 360–1440 px; dark theme; CLS 0; reload at y=8203 returns to 8203. Lighthouse on this PC was noisy tonight (the previous commit, run side by side, scored 50–65 against 65–74 for this one); measure on the live site after deploy.
+
 ## Next
 
 - Fill in `DEMO_VIDEO_URL` and `DECK_URL` in `frontend/src/components/landing/links.ts` (they show as "(soon)" until then) and the two links at the top of the README.
