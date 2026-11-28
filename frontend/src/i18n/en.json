@@ -48,6 +48,7 @@
   "no_speech_ios": "On iPhone and iPad, voice does not work yet. Try the samples below or type the visit. For voice, use Chrome on an Android phone.",
   "no_speech_ask": "Voice needs Chrome or Edge. Tap a question below or type it.",
   "no_speech_ask_ios": "On iPhone and iPad, voice does not work yet. Tap a question below or type it. For voice, use Chrome on an Android phone.",
+  "no_voice_chip": "Voice doesn't work in this browser",
   "person_not_found": "Person not found",
   "person_not_found_hint": "This person is not in the register.",
   "see_people": "See everyone",

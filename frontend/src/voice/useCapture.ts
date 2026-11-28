@@ -99,7 +99,7 @@ export function useCapture() {
   }, [rec, recorder])
 
   return {
-    hold, release, tapOnce, cancel, once: rec.once, interim: rec.interim, error: rec.error,
+    hold, release, tapOnce, cancel, once: rec.once, interim: rec.interim, error: rec.error, lastError: rec.lastError,
     /** Voice works here: browser recognition, or recording for Sarvam. */
     canListen: () => speechSupported() || keyed.current,
   }

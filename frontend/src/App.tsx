@@ -62,7 +62,8 @@ const gate = (el: React.ReactNode) => <RequireHuman>{el}</RequireHuman>
 export default function App() {
   const { data: profile, reload } = useFetch(api.profile)
   // This browser's own profile is known at once, so her language shows before the fetch.
-  const main = (profile ?? mergeProfile(null))?.languages[0]
+  const own = profile ?? mergeProfile(null)
+  const main = own?.ui ?? own?.languages[0]
   const lang = isLang(main) ? main : 'te'
 
   return (

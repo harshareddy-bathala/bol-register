@@ -57,6 +57,9 @@ const GLOSS = {
   readback: 'Lakshmi, eight months, BP 130/90, gave iron tablets, next checkup {date}. Is that right?',
 }
 
+/** One stage per distinct gloss (listen = think, card = answer), for sizing its box. */
+export const GLOSS_STAGES = ['listen', 'card', 'saved'] as const
+
 /** The English line under the hero phone for this stage ('' when there is nothing to gloss). */
 export function glossFor(lang: DemoLang, stage: 'idle' | 'listen' | 'think' | 'card' | 'answer' | 'saved'): string {
   const g = GLOSS
@@ -67,15 +70,6 @@ export function glossFor(lang: DemoLang, stage: 'idle' | 'listen' | 'think' | 'c
   return `It reads back: “${g.readback.replace('{date}', date)}”`
 }
 
-/** The visitor's browser language if the demo has it, else Telugu (the primary demo). */
-export function visitorDemoLang(): DemoLang {
-  const tags = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language || '']
-  for (const tag of tags) {
-    const code = tag.toLowerCase().split('-')[0]
-    if (code !== 'en' && (DEMO_LANGS as readonly string[]).includes(code)) return code as DemoLang
-  }
-  return 'te'
-}
 
 const locale = (l: DemoLang) => (l === 'en' ? 'en-IN' : `${l}-IN`)
 

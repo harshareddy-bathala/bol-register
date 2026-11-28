@@ -25,7 +25,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     page = ctx.new_page()
-    page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")
+    page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     pass_human_check(page, BASE)

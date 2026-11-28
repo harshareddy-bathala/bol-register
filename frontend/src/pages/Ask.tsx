@@ -20,7 +20,8 @@ import MicButton from '../components/MicButton'
 import Chip from '../components/ui/Chip'
 import { useMedia } from '../lib/useMedia'
 import { speechSupported } from '../voice/speech'
-import { FlowWarnings } from '../components/FlowBanner'
+import { MicBlockedToast, NoVoiceChip, NoVoiceToast } from '../components/FlowBanner'
+import { Toast, ToastLayer } from '../components/Toast'
 import { useLevelMeter } from '../voice/useLevelMeter'
 import { useRecognizer } from '../voice/useRecognizer'
 
@@ -50,15 +51,20 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   const pressedAt = useRef(0)
   const desktop = useMedia('(min-width: 1024px)')
   const speechOk = speechSupported()
+  const [voiceHelp, setVoiceHelp] = useState(false)
+  const [micBlocked, setMicBlocked] = useState(false)
   const press = () => {
     if (busy || listening) return
     tts.stop()
     pressedAt.current = Date.now()
     setListening(true)
+    setMicBlocked(false)
     void meter.start()
     void rec.hold(languages[0] ?? lang).then((text) => {
       meter.stop()
-      setListening(false)
+      setListening(false) // also when the browser refused the mic while she still holds the orb
+      const err = rec.lastError()
+      if (!text.trim() && (err === 'not-allowed' || err === 'audio-capture')) setMicBlocked(true)
       if (text.trim()) void ask(text.trim())
     })
   }
@@ -103,7 +109,11 @@ export default function Ask({ profile }: { profile: Profile | null }) {
       <Header />
       <main className="mx-auto max-w-md px-4 pt-6 lg:max-w-2xl">
         <h1 className="font-display mb-5 text-[36px] leading-tight text-ink">{t('ask_title')}</h1>
-        {!speechOk && <div className="mb-5"><FlowWarnings lang={lang} speechOk={false} micBlocked={false} where="ask" /></div>}
+        {!speechOk && (
+          <div className="mb-4">
+            <NoVoiceChip lang={lang} show open={voiceHelp} onToggle={() => setVoiceHelp((v) => !v)} />
+          </div>
+        )}
 
         {entries.length === 0 && (
           <div className="flex items-center gap-3 rounded-[24px] border border-line bg-surface p-4">
@@ -136,7 +146,6 @@ export default function Ask({ profile }: { profile: Profile | null }) {
         {/* Polite live region: a screen reader hears each new answer (old ones stay quiet). */}
         <p className="sr-only" aria-live="polite" data-testid="ask-live">{announce}</p>
 
-        {error && <p className="mt-4 rounded-2xl border border-wait-line bg-wait-bg p-3.5 text-wait">{t('network_error')}</p>}
 
         {desktop && <div className="mt-8 rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{mic('panel')}</div>}
         <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -153,6 +162,15 @@ export default function Ask({ profile }: { profile: Profile | null }) {
       </main>
       <Footer />
       {!desktop ? <AppNav center={mic('bar')} /> : null}
+      <ToastLayer dock={!desktop}>
+        {error && (
+          <Toast lang={lang} onDismiss={() => setError(false)} testId="ask-error">
+            {t('network_error')}
+          </Toast>
+        )}
+        {micBlocked && <MicBlockedToast lang={lang} onClose={() => setMicBlocked(false)} />}
+        {voiceHelp && <NoVoiceToast lang={lang} where="ask" onClose={() => setVoiceHelp(false)} />}
+      </ToastLayer>
     </div>
   )
 }

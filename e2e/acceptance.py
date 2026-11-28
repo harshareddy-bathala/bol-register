@@ -41,8 +41,7 @@ def next_20th(today):
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
-        # A Telugu phone: "skip" keeps the sample ASHA in the language the visitor reads.
-        page = browser.new_page(viewport={"width": 360, "height": 780}, locale="te-IN")
+        page = browser.new_page(viewport={"width": 360, "height": 780})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()  # the app's "today" is IST
@@ -56,6 +55,10 @@ try:
 
         # 0. First run shows onboarding; skip to the seeded ASHA.
         pass_human_check(page, BASE)
+        # Onboarding starts in English; picking తెలుగు switches the screen, then skip
+        # keeps the sample ASHA (te, hi, en) with the Telugu screens.
+        page.get_by_test_id("ob-start").click()
+        page.get_by_test_id("lang-te").click()
         page.get_by_test_id("ob-skip").click()
 
         # 1. Today shows seeded due visits with high risk on top.

@@ -66,10 +66,10 @@ try:
         scan(page, "onboarding-welcome")
         page.get_by_test_id("ob-start").click()
         scan(page, "onboarding-1")
-        # A first run ticks the visitor's language (English here): untick it,
-        # then pick Tamil first, Telugu second.
-        expect(page.locator("[aria-pressed=true]")).to_have_count(1)
-        page.get_by_test_id("lang-en").click()
+        # A first run starts in English with nothing ticked; the screen switches
+        # to her first pick. Pick Tamil first, Telugu second.
+        expect(page.locator("[aria-pressed=true]")).to_have_count(0)
+        expect(page.get_by_role("heading", level=2)).to_contain_text("languages")
         page.get_by_test_id("lang-ta").click()
         page.get_by_test_id("lang-te").click()
         expect(page.get_by_role("heading", level=2)).to_have_text("நீங்கள் எந்த மொழிகள் பேசுவீர்கள்?")

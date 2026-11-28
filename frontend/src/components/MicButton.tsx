@@ -6,6 +6,7 @@ import { useT } from '../i18n'
 import MorphText from './motion/MorphText'
 import LevelBars from './motion/LevelBars'
 import Orb, { type OrbState } from './motion/Orb'
+import { DOCK_CLEARANCE } from './Toast'
 
 interface Props {
   listening: boolean
@@ -69,12 +70,12 @@ export default function MicButton(p: Props) {
     </button>
   )
 
-  // In the tab bar: the orb is raised out of the bar; what she is saying and
-  // any "say it again" message float just above the bar.
+  // In the tab bar: the orb is raised out of the bar; what she is saying floats
+  // just above the orb (messages use the toast layer at the same height).
   if (p.variant === 'bar') {
     return (
       <>
-        <div className="pointer-events-none fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="pointer-events-none fixed inset-x-0 z-40 px-4" style={{ bottom: DOCK_CLEARANCE }}>
           <div className="mx-auto flex max-w-md flex-col gap-2">
             {p.notice && <div className="pointer-events-auto">{p.notice}</div>}
             {p.listening && (

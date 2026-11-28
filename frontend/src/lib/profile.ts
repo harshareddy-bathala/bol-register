@@ -9,6 +9,8 @@ export interface LocalProfile {
   name: string
   village: string
   languages: string[]
+  /** UI language when it is not her first language (she skipped while reading English). */
+  ui?: string
 }
 
 export function localProfile(): LocalProfile | null {
@@ -17,7 +19,10 @@ export function localProfile(): LocalProfile | null {
     if (!raw) return null
     const p = JSON.parse(raw) as Partial<LocalProfile>
     if (!p || !Array.isArray(p.languages) || !p.languages.length) return null
-    return { name: String(p.name ?? ''), village: String(p.village ?? ''), languages: p.languages.map(String) }
+    return {
+      name: String(p.name ?? ''), village: String(p.village ?? ''), languages: p.languages.map(String),
+      ...(typeof p.ui === 'string' ? { ui: p.ui } : {}),
+    }
   } catch {
     return null // storage blocked or bad JSON: use the sample ASHA
   }

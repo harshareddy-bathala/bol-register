@@ -7,6 +7,8 @@ import { isAppleMobile, speechSupported } from '../../voice/speech'
 import { useLevelMeter } from '../../voice/useLevelMeter'
 import { useRecognizer } from '../../voice/useRecognizer'
 import Orb from '../motion/Orb'
+import { MicBlockedToast } from '../FlowBanner'
+import { ToastLayer } from '../Toast'
 
 interface Props {
   lang: string
@@ -27,10 +29,12 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
   const pressedAt = useRef(0)
   const supported = speechSupported()
 
+  const [blockedOpen, setBlockedOpen] = useState(false)
   const press = () => {
     if (on || !supported) return
     pressedAt.current = Date.now()
     setOn(true)
+    setBlockedOpen(true)
     void meter.start()
     void rec.hold(lang).then((text) => {
       meter.stop()
@@ -76,15 +80,27 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
       >
         <Orb state={!supported ? 'disabled' : on ? 'listening' : 'rest'} level={meter.level} size={size} />
       </button>
-      {showText && (
-        <p className="mt-4 min-h-[3em] max-w-xs text-center text-body text-ink" aria-live="polite">
-          {on ? rec.interim || <span className="text-mute">{tr(lang, 'listening')}</span> : <span className="text-small text-mute">{label}</span>}
-        </p>
-      )}
-      {problem && (
-        <p className="mt-2 max-w-xs rounded-2xl border border-wait-line bg-wait-bg px-4 py-3 text-center text-small text-wait" role="status">
-          {tr(lang, problem)}
-        </p>
+      {showText ? (
+        // One reserved slot for what she says, the hint, or a problem (no voice, mic
+        // blocked), so a message never pushes the "Next" button down.
+        <div className="mt-4 flex min-h-[7.5rem] w-full max-w-xs flex-col items-center text-center" aria-live="polite" data-testid="hold-orb-text">
+          {problem && !on ? (
+            <p className="rounded-2xl border border-wait-line bg-wait-bg px-4 py-3 text-small text-wait" role="status" data-testid="hold-orb-problem">
+              {tr(lang, problem)}
+            </p>
+          ) : (
+            <p className="text-body text-ink">
+              {on ? rec.interim || <span className="text-mute">{tr(lang, 'listening')}</span> : <span className="text-small text-mute">{label}</span>}
+            </p>
+          )}
+        </div>
+      ) : (
+        // A small orb beside a field: a blocked mic is told in the toast layer.
+        problem === 'mic_blocked' && blockedOpen && (
+          <ToastLayer dock={false}>
+            <MicBlockedToast lang={lang} onClose={() => setBlockedOpen(false)} />
+          </ToastLayer>
+        )
       )}
     </div>
   )

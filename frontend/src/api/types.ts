@@ -13,6 +13,8 @@ export interface Profile {
   languages: string[]
   village: string
   phc: string
+  /** This browser's UI language, if not languages[0] (set by Skip). */
+  ui?: string
 }
 
 export type RelationType = 'wife_of' | 'daughter_of' | 'mother_of' | '' // '' = not said yet

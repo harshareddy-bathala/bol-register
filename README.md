@@ -37,7 +37,7 @@ cd bol-register
 docker compose up --build
 ```
 
-Then open **http://localhost:8000**. The landing page has two doors: **Open the app** (the ASHA app at `/app`) and **ANM dashboard** (`/anm`). Both go through a one-tap **human check** first ("I'm not a robot", about a second); after that the browser goes straight in for 7 days.
+Then open **http://localhost:8000**. The landing page has two doors: **Open the app** (the ASHA app at `/app`) and **ANM dashboard** (`/anm`). Both go through a one-tap **human check** first ("I'm not a robot", about a second); after that the browser goes straight in until the browser session ends (at most 12 hours).
 
 That's all. The app works fully with **no API keys**: browser speech and a built-in rule-based parser. The header chip shows the active mode: `Voice: browser · Parser: built-in`.
 

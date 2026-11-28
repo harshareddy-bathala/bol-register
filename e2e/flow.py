@@ -16,7 +16,7 @@ try:
   with sync_playwright() as p:
       browser = p.chromium.launch(channel="chrome", headless=True, args=["--use-fake-ui-for-media-stream"])
       page = browser.new_page(viewport={"width": 360, "height": 780})
-      page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
+      page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding
       errors = []
       page.on("pageerror", lambda e: errors.append(str(e)))
       pass_human_check(page, BASE)  # landing -> human check -> /app

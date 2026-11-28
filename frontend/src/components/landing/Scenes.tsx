@@ -6,6 +6,9 @@ import { useMedia } from '../../lib/useMedia'
 import { ArrowIcon } from '../icons'
 import Orb from '../motion/Orb'
 import { SCENARIOS, sceneLines, type Scenario } from './scenarioData'
+import StableText from './StableText'
+
+const SCENE_LANGS = ['te', 'hi', 'ta']
 import SceneOutcome from './SceneOutcome'
 
 export default function Scenes({ lang = 'te' }: { lang?: string }) {
@@ -78,6 +81,9 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
 
 function SceneCard({ s, n, lang }: { s: Scenario; n: number; lang: string }) {
   const l = sceneLines(s, lang)
+  // All three languages share each box, so a language pick never resizes the card.
+  const all = SCENE_LANGS.map((x) => sceneLines(s, x))
+  const at = SCENE_LANGS.indexOf(l.lang)
   return (
     <article className="flex w-[min(82vw,380px)] shrink-0 snap-center flex-col rounded-[32px] border border-line bg-surface p-6">
       <div className="flex items-center justify-between">
@@ -88,12 +94,12 @@ function SceneCard({ s, n, lang }: { s: Scenario; n: number; lang: string }) {
       <p className="mt-3 min-h-[48px] text-small text-ink-2">{s.line}</p>
       <div className="mt-5 flex flex-1 flex-col gap-3 rounded-[24px] bg-paper p-4" lang={l.lang}>
         <p className={`self-end rounded-[16px] rounded-br-md px-3 py-2 text-[14px] leading-snug ${l.said ? 'bg-ink text-paper' : 'border border-dashed border-line-strong text-mute'}`}>
-          {l.said || s.saidNote}
+          <StableText variants={all.map((x) => x.said || s.saidNote)} langs={SCENE_LANGS} active={at} />
         </p>
         <div className="flex items-start gap-2">
           <Orb state={s.orb} tone={s.tone} size={30} icon={null} />
           <div className="pt-1">
-            <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}>{l.reply}</p>
+            <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}><StableText variants={all.map((x) => x.reply)} langs={SCENE_LANGS} active={at} /></p>
             <p className="mt-0.5 text-[12.5px] text-mute" lang="en">{s.gloss}</p>
           </div>
         </div>

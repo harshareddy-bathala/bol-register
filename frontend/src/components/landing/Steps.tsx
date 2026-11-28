@@ -1,6 +1,7 @@
 // How it works as three stacking cards: each sticks near the top and the next
 // slides over it (tablet). On a wide screen, a plain row of three. One line
-// of text each; the phone screen does the explaining.
+// of text each; the phone screen does the explaining. On a phone, a row to
+// swipe, which keeps the page short.
 import type { DemoLang } from './demoScript'
 import MiniApp, { type Stage } from './MiniApp'
 import PhoneFrame from './PhoneFrame'
@@ -18,17 +19,17 @@ export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">How it works</p>
         <h2 className="font-display mt-3 text-section">Three steps. No forms.</h2>
       </div>
-      <ol className="mt-14 flex flex-col gap-6 lg:grid lg:grid-cols-3">
+      <ol className="mt-14 flex flex-col gap-6 max-sm:-mx-4 max-sm:mt-8 max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 lg:grid lg:grid-cols-3">
         {STEPS.map((s, i) => (
           <li
             key={s.title}
-            className="sd-grow-phone overflow-hidden rounded-[36px] border border-line bg-surface shadow-[0_-24px_48px_-36px_rgb(0_0_0/0.35)] md:sticky lg:static lg:shadow-none"
+            className="sd-grow-phone overflow-hidden rounded-[36px] max-sm:w-[82vw] max-sm:shrink-0 max-sm:snap-center max-sm:rounded-[28px] border border-line bg-surface shadow-[0_-24px_48px_-36px_rgb(0_0_0/0.35)] md:sticky lg:static lg:shadow-none"
             style={{ top: `calc(84px + ${i * 22}px)` }}
           >
-            <div className="grid h-full items-center gap-8 p-6 sm:p-10 md:grid-cols-2 md:p-14 lg:grid-cols-1 lg:content-between lg:p-8">
+            <div className="grid h-full items-center gap-8 p-6 max-sm:gap-5 max-sm:p-5 sm:p-10 md:grid-cols-2 md:p-14 lg:grid-cols-1 lg:content-between lg:p-8">
               <div>
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-[18px] font-semibold text-paper">{i + 1}</span>
-                <h3 className="font-display mt-6 text-[clamp(36px,4.6vw,60px)] leading-none lg:text-[44px]">{s.title}</h3>
+                <h3 className="font-display mt-6 text-[clamp(32px,4.6vw,60px)] max-sm:mt-4 leading-none lg:text-[44px]">{s.title}</h3>
                 <p className="mt-4 max-w-sm text-lead text-ink-2">{s.line}</p>
               </div>
               <PhoneFrame crop label={s.title} className="max-w-[300px] lg:mx-auto lg:max-w-[260px]">

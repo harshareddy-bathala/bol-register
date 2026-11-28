@@ -63,6 +63,10 @@ def test_solve_verify_then_write(guarded):
     r = guarded.post("/api/human/verify", json={"payload": _solved_payload(guarded)})
     assert r.status_code == 200 and r.json() == {"verified": True}
     assert human.COOKIE in r.cookies
+    # A browser-session cookie: no Max-Age or Expires, HttpOnly, SameSite=Lax.
+    header = r.headers["set-cookie"].lower()
+    assert "max-age" not in header and "expires" not in header
+    assert "httponly" in header and "samesite=lax" in header
     assert guarded.get("/api/human/status").json()["verified"] is True
     assert guarded.post("/api/parse", json=PARSE).status_code == 200
 
@@ -98,7 +102,8 @@ def test_cookie_expiry_and_forgery(guarded):
     now = time.time()
     good = human.make_cookie(now)
     assert human.cookie_valid(good, now)
-    assert not human.cookie_valid(good, now + human.COOKIE_DAYS * 86400 + 1)
+    assert human.cookie_valid(good, now + human.COOKIE_HOURS * 3600 - 5)
+    assert not human.cookie_valid(good, now + human.COOKIE_HOURS * 3600 + 1)
     assert not human.cookie_valid("forged")
     assert not human.cookie_valid(good[:-4] + "AAAA")
     guarded.cookies.set(human.COOKIE, "forged")

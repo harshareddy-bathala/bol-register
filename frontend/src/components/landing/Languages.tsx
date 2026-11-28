@@ -3,7 +3,11 @@
 import { SpeakerIcon } from '../icons'
 import Orb from '../motion/Orb'
 import { DEMO_LANGS, LANG_ENGLISH, LANG_LABEL, demoFor, type DemoLang } from './demoScript'
+import StableText from './StableText'
 import { useDemoVoice } from './useDemoVoice'
+
+const noVoiceText = (l: DemoLang) => `No ${LANG_ENGLISH[l]} voice in this browser — here’s the text above.`
+const CAPTIONS = DEMO_LANGS.flatMap((l) => [`A visit, spoken in ${LANG_ENGLISH[l]}`, noVoiceText(l)])
 
 interface Props {
   lang: DemoLang // the visitor's language (her pick, else her browser's)
@@ -56,9 +60,14 @@ export default function Languages({ lang, onChoose }: Props) {
               </button>
             ))}
           </div>
-          <p lang={lang} className="mt-8 min-h-[96px] text-[clamp(20px,2.6vw,26px)] leading-snug text-ink">“{demoFor(lang).said}”</p>
+          {/* Every language's sentence shares one box: picking another never moves the page. */}
+          <p className="mt-8 text-[clamp(20px,2.6vw,26px)] leading-snug text-ink">
+            <StableText variants={DEMO_LANGS.map((l) => `“${demoFor(l).said}”`)} langs={[...DEMO_LANGS]} active={DEMO_LANGS.indexOf(lang)} />
+          </p>
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
-            <p className="text-small text-mute">{noVoice ? `No ${LANG_ENGLISH[lang]} voice in this browser — here’s the text above.` : `A visit, spoken in ${LANG_ENGLISH[lang]}`}</p>
+            <p className="text-small text-mute">
+              <StableText variants={CAPTIONS} active={CAPTIONS.indexOf(noVoice ? noVoiceText(lang) : `A visit, spoken in ${LANG_ENGLISH[lang]}`)} />
+            </p>
             <button
               type="button"
               onClick={play}

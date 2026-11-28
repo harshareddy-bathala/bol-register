@@ -21,7 +21,7 @@ export default function DemoLangChips({ lang, onChoose, className = '' }: Props)
           aria-pressed={l === lang}
           onClick={() => onChoose(l)}
           className={`press min-h-10 rounded-full px-3 text-[13.5px] font-medium lg:px-2 lg:text-[13px] ${
-            l === lang ? 'bg-ink text-paper' : 'border border-line bg-surface text-ink-2 hover:border-ink'
+            l === lang ? 'border border-ink bg-ink text-paper' : 'border border-line bg-surface text-ink-2 hover:border-ink'
           }`}
         >
           {LANG_LABEL[l]}

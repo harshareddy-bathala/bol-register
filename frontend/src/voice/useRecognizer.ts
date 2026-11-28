@@ -9,7 +9,12 @@ export type RecError = 'not-allowed' | 'audio-capture' | 'network' | 'unsupporte
 
 export function useRecognizer() {
   const [interim, setInterim] = useState('')
-  const [error, setError] = useState<RecError>(null)
+  const [error, setErrorState] = useState<RecError>(null)
+  const errorRef = useRef<RecError>(null) // the same, readable right away (no re-render needed)
+  const setError = useCallback((e: RecError) => {
+    errorRef.current = e
+    setErrorState(e)
+  }, [])
   const recRef = useRef<Recognizer | null>(null)
   const heldRef = useRef(false)
   const doneText = useRef('') // text from sessions that already ended (restarts)
@@ -57,6 +62,8 @@ export function useRecognizer() {
         else if (e.error === 'audio-capture') setError('audio-capture')
         else if (e.error === 'network') setError('network')
         // 'no-speech' and 'aborted' are normal: we just return what we have.
+        // A blocked or missing mic will not fix itself: never restart on it, even while held.
+        if (errorRef.current === 'not-allowed' || errorRef.current === 'audio-capture') heldRef.current = false
       }
       rec.onend = () => {
         if (recRef.current !== rec) return
@@ -82,7 +89,7 @@ export function useRecognizer() {
         finish()
       }
     },
-    [finish],
+    [finish, setError],
   )
 
   /** Start listening while the button is held; release() returns the text. */
@@ -135,5 +142,8 @@ export function useRecognizer() {
   /** Lowest confidence the browser reported for the last listen, or null if unknown. */
   const confidence = useCallback(() => lowest.current, [])
 
-  return { hold, release, once, cancel, interim, error, confidence }
+  /** The error of the last listen, read synchronously (e.g. right after hold() resolves). */
+  const lastError = useCallback(() => errorRef.current, [])
+
+  return { hold, release, once, cancel, interim, error, confidence, lastError }
 }

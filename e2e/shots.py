@@ -60,12 +60,12 @@ def run(p, vp_key, scheme):
 
     pass_human_check(page, BASE, "/app")
     if want("onboarding"):
-        page.evaluate("localStorage.removeItem('bol-register.onboarded')")
+        page.evaluate("localStorage.removeItem('bol-register.onboarded'); localStorage.removeItem('bol-register.skipped'); localStorage.removeItem('bol-register.profile')")
         page.goto(BASE + "/app/welcome")
         page.wait_for_timeout(1500)
         shot(page, tag, "onboarding-1")
         page.wait_for_timeout(300)
-    page.evaluate("localStorage.setItem('bol-register.onboarded','1'); localStorage.setItem('bol-register.coached','1')")
+    page.evaluate("localStorage.setItem('bol-register.onboarded','1'); localStorage.setItem('bol-register.skipped','1'); localStorage.setItem('bol-register.coached','1')")
 
     if want("today"):
         page.goto(BASE + "/app")

@@ -10,7 +10,8 @@ import { useFetch } from '../api/useFetch'
 import AskAnswer from '../components/AskAnswer'
 import ConfirmCard from '../components/ConfirmCard'
 import DueCard from '../components/DueCard'
-import { FlowNotice, FlowWarnings } from '../components/FlowBanner'
+import { FlowNotice, NoVoiceChip, NoVoiceToast } from '../components/FlowBanner'
+import { Toast, ToastLayer } from '../components/Toast'
 import Footer from '../components/Footer'
 import { formatDate, plain } from '../components/format'
 import Header from '../components/Header'
@@ -83,6 +84,10 @@ export default function Today({ profile }: { profile: Profile | null }) {
     ...attention.filter((v) => v.high_risk).map((v) => v.beneficiary_id),
   ]).size
   const pickSample = (s: { text: string; lang: string }) => flow.submit(s.text, 'sample', s.lang)
+  // Messages never push the page: they go in the toast layer (see components/Toast.tsx).
+  const [voiceHelp, setVoiceHelp] = useState(false)
+  const [hideLoadError, setHideLoadError] = useState(false)
+  useEffect(() => setHideLoadError(false), [error])
 
   const mic = (variant: 'bar' | 'panel') => (
     <MicButton
@@ -97,7 +102,6 @@ export default function Today({ profile }: { profile: Profile | null }) {
       label={micLabel}
       onPress={flow.pressMic}
       onRelease={flow.releaseMic}
-      notice={<FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />}
     />
   )
 
@@ -118,7 +122,8 @@ export default function Today({ profile }: { profile: Profile | null }) {
 
       <div className="mx-auto max-w-md px-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:px-8">
         <main className="min-w-0 pt-5">
-          <FlowWarnings lang={st.lang} speechOk={speechOk} micBlocked={flow.recError === 'not-allowed'} />
+          {/* Reserved from the first paint (speech support is known at once), so nothing moves. */}
+          {!speechSupported() && <NoVoiceChip lang={lang} show={!speechOk} open={voiceHelp} onToggle={() => setVoiceHelp((v) => !v)} />}
 
           <div className="mt-2">
             {data && (
@@ -157,7 +162,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
             {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} speaking={flow.speaking} />}
 
             {loading && !data && <SkeletonCards count={4} label={t('loading')} />}
-            {error && (
+            {error && !data && (
               <div className="mb-4 rounded-3xl border border-wait-line bg-wait-bg p-4 text-wait">
                 <p>{t('error_api')}</p>
                 <button type="button" onClick={reload} className="press mt-3 min-h-11 rounded-full bg-ink px-5 font-medium text-paper">
@@ -267,6 +272,26 @@ export default function Today({ profile }: { profile: Profile | null }) {
       )}
 
       {!desktop && !cardOpen && <AppNav center={mic('bar')} />}
+      {!cardOpen && (
+        <ToastLayer dock={!desktop}>
+          <FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />
+          {voiceHelp && !speechOk && <NoVoiceToast lang={lang} where="today" onClose={() => setVoiceHelp(false)} />}
+          {error && data && !hideLoadError && (
+            <Toast
+              lang={lang}
+              onDismiss={() => setHideLoadError(true)}
+              testId="load-error"
+              action={
+                <button type="button" onClick={reload} className="press min-h-11 rounded-full bg-ink px-5 text-[15px] font-medium text-paper">
+                  {t('retry')}
+                </button>
+              }
+            >
+              {t('error_api')}
+            </Toast>
+          )}
+        </ToastLayer>
+      )}
       <Coach ready={!!data && !cardOpen && !samplesOpen && st.phase === 'idle' && !practice} />
       {!desktop && <SamplesSheet open={samplesOpen} onClose={() => setSamplesOpen(false)} onPick={pickSample} disabled={busy} languages={languages} />}
     </div>

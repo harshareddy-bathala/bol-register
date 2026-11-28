@@ -19,7 +19,7 @@ export default function Closing({ onApp, onAnm }: { onApp: () => void; onAnm: ()
             </li>
           ))}
         </ol>
-        <div className="mt-10 flex w-full flex-wrap justify-center gap-3 max-sm:flex-col">
+        <div className="mt-10 flex w-full flex-wrap justify-center gap-3 max-sm:flex-col" data-cta-end>
           <Button size="lg" onClick={onApp} iconEnd={<ArrowIcon className="h-5 w-5" />}>Try a visit — 2 min</Button>
           <Button size="lg" variant="secondary" onClick={onAnm}>See the ANM dashboard</Button>
         </div>

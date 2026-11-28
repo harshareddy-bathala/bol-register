@@ -1,9 +1,6 @@
-// What the hero phone's confirm sheet shows: the scripted golden visit, or the
-// real result of a visit the visitor said (or typed) herself (POST /api/demo/parse).
+// What the landing phones' confirm sheet shows: the scripted golden visit.
 import type { ReactNode } from 'react'
-import type { ParseResult } from '../../api/types'
 import { tr } from '../../i18n'
-import { fieldLines, nameIn, relationText } from '../format'
 import { AlertIcon, CalendarIcon, DropIcon, HeartIcon, PersonIcon, PillIcon, PregnantIcon, ScaleIcon } from '../icons'
 import { demoFor, NAMES, type DemoLang } from './demoScript'
 
@@ -43,33 +40,4 @@ export function demoView(lang: DemoLang): CardView {
       { key: 'next_visit_date', icon: ICONS.next_visit_date, label: t('field.next_visit_date'), value: demo.nextDate },
     ],
   }
-}
-
-/** Who the parser thinks it is: the one match, the namesakes, or the name it heard. */
-function personText(r: ParseResult, lang: string): string {
-  const p = r.fields.person?.value
-  if (p?.name_native || p?.name_latin) {
-    const rel = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native, p.relation_display)
-    return [nameIn(lang, p.name_native, p.name_latin, p.name_display)[0], rel].filter(Boolean).join(' · ')
-  }
-  const c = r.beneficiary_candidates
-  if (c.length) {
-    const rels = c.map((x) => relationText(lang, x.relation_type, x.relation_name, x.relation_name_native, x.relation_display)).filter(Boolean)
-    return `${nameIn(lang, c[0].name_native, c[0].name_latin, c[0].name_display)[0]}${rels.length > 1 ? ` · ${rels.join(' / ')}` : ''} ?`
-  }
-  return r.fields.person?.source_text ? `${r.fields.person.source_text} ?` : '?'
-}
-
-/** The real result, shown on the same sheet. */
-export function resultView(r: ParseResult, lang: string): CardView {
-  const t = (k: string) => tr(lang, k)
-  const lines = fieldLines(r.fields, lang)
-  const rows: CardRow[] = lines.map(([key, value]) => ({
-    key, icon: ICONS[key], label: t(`field.${key}`), value,
-    risk: key === 'danger_signs' || (key === 'bp' && r.risk_reasons.includes('bp_high')),
-  }))
-  if (lines.length || r.fields.person) rows.unshift({ key: 'person', icon: <PersonIcon className={I} />, label: t('field.person'), value: personText(r, lang) })
-  // Nothing understood: the app's own "please say it again", never a blank sheet.
-  const readback = r.readback || r.prompt || t('noisy')
-  return { readback, risk: r.high_risk ? r.risk_text || t('high_risk') : null, rows }
 }

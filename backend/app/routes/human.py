@@ -31,8 +31,7 @@ def verify(body: VerifyBody, request: Request, response: Response) -> dict:
         return {"verified": False, "error": "not_verified"}
     response.set_cookie(
         human.COOKIE,
-        human.make_cookie(),
-        max_age=human.COOKIE_DAYS * 86400,
+        human.make_cookie(),  # no max_age/expires: gone when the browser session ends
         httponly=True,
         samesite="lax",
         secure=_secure(request),

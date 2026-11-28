@@ -24,7 +24,9 @@ import altcha
 from . import config
 
 COOKIE = "bol_human"
-COOKIE_DAYS = 7
+# The cookie is a browser-session cookie (no Max-Age), so a new browser session
+# sees the check once; its signed expiry caps how long one cookie is honoured.
+COOKIE_HOURS = 12
 CHALLENGE_TTL = 10 * 60  # seconds a challenge stays solvable
 COST = 5_000  # PBKDF2 iterations per try; ~1 s on a low-cost phone with the widget's workers
 ALGORITHM = "PBKDF2/SHA-256"
@@ -118,7 +120,7 @@ def _mac(text: str) -> str:
 
 
 def make_cookie(now: float | None = None) -> str:
-    exp = int((now or time.time()) + COOKIE_DAYS * 86400)
+    exp = int((now or time.time()) + COOKIE_HOURS * 3600)
     token = f"{exp}.{secrets.token_hex(8)}"
     raw = f"{token}.{_mac(token)}"
     return base64.urlsafe_b64encode(raw.encode()).decode()

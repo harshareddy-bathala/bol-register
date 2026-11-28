@@ -21,7 +21,8 @@ import SiteFooter from '../components/landing/SiteFooter'
 import Statement from '../components/landing/Statement'
 import Steps from '../components/landing/Steps'
 import Button from '../components/ui/Button'
-import { visitorDemoLang, type DemoLang } from '../components/landing/demoScript'
+import type { DemoLang } from '../components/landing/demoScript'
+import StickyCta from '../components/landing/StickyCta'
 import { useT } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { usePauseOffscreen } from '../lib/usePauseOffscreen'
@@ -31,10 +32,11 @@ export default function Landing() {
   const go = useMorphNavigate()
   const [checkFor, setCheckFor] = useState<string | null>(null)
   const [checkLang, setCheckLang] = useState('en')
-  // The hero starts in the visitor's language. The rest of the page (steps, scenes,
-  // languages) follows that language and her picks, but not the hero's automatic cycle.
-  const [heroLang, setHeroLang] = useState<DemoLang>(visitorDemoLang)
-  const [pageLang, setPageLang] = useState<DemoLang>(heroLang)
+  // The page starts in English. The hero phone cycles through every language;
+  // the visitor's pick changes the hero and the rest of the page (steps, scenes,
+  // languages), which never follow the automatic cycle.
+  const [heroLang, setHeroLang] = useState<DemoLang>('en')
+  const [pageLang, setPageLang] = useState<DemoLang>('en')
   const [picked, setPicked] = useState(false)
   const [restart, setRestart] = useState(0)
   const choose = (l: DemoLang) => {
@@ -67,8 +69,22 @@ export default function Landing() {
     document.title = 'Bol-Register — speak the visit'
   }, [])
 
+  // Show the page once its fonts are in (bundled, so this is quick; at most
+  // 1.2 s): text set in a fallback font and then swapped would jump.
+  const [fontsIn, setFontsIn] = useState(false)
+  useEffect(() => {
+    let done = false
+    const show = () => {
+      if (!done) setFontsIn(true)
+      done = true
+    }
+    const cap = window.setTimeout(show, 1200)
+    requestAnimationFrame(() => void document.fonts?.ready.then(show, show))
+    return () => clearTimeout(cap)
+  }, [])
+
   return (
-    <div className="min-h-dvh bg-paper text-ink" lang="en">
+    <div className="min-h-dvh bg-paper text-ink" lang="en" style={fontsIn ? undefined : { visibility: 'hidden' }}>
       <div inert={checkFor !== null}>
       <NavBar onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
 
@@ -77,7 +93,7 @@ export default function Landing() {
         <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 lg:items-start overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
           <Rise targets="children" className="min-w-0 lg:pt-[72px]">
             <h1 className="font-display text-hero tracking-[-0.02em] text-balance">Speak the visit. The register writes itself.</h1>
-            <Tagline lang={heroLang} />
+            <Tagline lang={heroLang} show={picked} />
             <p className="mt-6 max-w-xl text-lead text-ink-2">
               A voice register for India’s ASHA health workers.
               <span className="max-sm:hidden"> She speaks the home visit in her own language. It is saved only when she says yes.</span>
@@ -113,6 +129,7 @@ export default function Landing() {
         <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
       </main>
       <SiteFooter />
+      <StickyCta onApp={() => enter('/app')} />
       </div>
 
       <HumanCheck

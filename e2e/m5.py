@@ -32,7 +32,7 @@ try:
         browser = p.chromium.launch(channel="chrome", headless=True, args=args)
         ctx = browser.new_context(viewport={"width": 360, "height": 780}, permissions=["microphone"])
         page = ctx.new_page()
-        page.add_init_script("localStorage.setItem('bol-register.onboarded', '1')")  # skip first-run onboarding
+        page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding
         errors, calls = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
 

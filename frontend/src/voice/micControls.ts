@@ -49,6 +49,7 @@ export function micControls(k: MicKit) {
       noteHeard(heard)
       const back = s.current.resume
       if (!text.trim()) {
+        if (micBlocked(back)) return
         const noisy = stats.current.peak > 0.35
         go(back ?? 'retry', { resume: null })
         await say(noisy ? t('noisy') : t('empty'))
@@ -73,6 +74,20 @@ export function micControls(k: MicKit) {
     rec.release()
   }
 
+  /**
+   * The browser refused the mic (or there is none): leave "listening" at once, even
+   * if her finger is still on the orb, stop the level meter, and say why, instead of
+   * "I didn't hear anything".
+   */
+  const micBlocked = (back: Phase | null): boolean => {
+    const err = rec.lastError()
+    if (err !== 'not-allowed' && err !== 'audio-capture') return false
+    meter.stop()
+    // On an open card the message shows in the card's own caption; otherwise as a toast.
+    go(back ?? 'retry', { resume: null, message: t('mic_blocked'), showText: false })
+    return true
+  }
+
   /** Remember which STT produced the text (saved with the visit) and the audio. */
   const noteHeard = (heard: Heard) => {
     if (s.current.resume) return // an answer on the card, not the visit itself
@@ -88,6 +103,7 @@ export function micControls(k: MicKit) {
     if (id !== run.current) return
     const text = heard.text
     noteHeard(heard)
+    if (!text.trim() && micBlocked(back)) return
     go(back ?? 'idle', { resume: null })
     if (!text.trim()) {
       if (!back) go('retry')
@@ -106,7 +122,9 @@ export function micControls(k: MicKit) {
     const id = run.current
     go(s.current.phase === 'confirming' ? 'awaiting_answer' : s.current.phase)
     const text = await rec.once(s.current.lang)
-    if (id === run.current && text.trim()) await answer(text)
+    if (id !== run.current) return
+    if (text.trim()) await answer(text)
+    else micBlocked(s.current.phase)
   }
 
   return { press, release, listenAnswer }
