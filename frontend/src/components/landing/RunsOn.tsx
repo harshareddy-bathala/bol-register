@@ -7,7 +7,7 @@ import LiveFigure from '../illustrations/LiveFigure'
 import type { FigureName } from '../illustrations/Figure'
 
 const STEPS: [FigureName, string, string, string][] = [
-  ['phone', 'Hears her', 'Browser speech', 'Sarvam Saaras'],
+  ['dish', 'Hears her', 'Browser speech', 'Sarvam Saaras'],
   ['relay', 'Understands', 'Our own parser', 'Sarvam LLM'],
   ['drawer', 'Saves the register', 'One small server', 'Nothing changes'],
 ]
