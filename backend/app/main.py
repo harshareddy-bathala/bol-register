@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
@@ -37,7 +38,11 @@ def create_app() -> FastAPI:
         app.include_router(r)
     _guard_writes(app)
     _keep_demo_current(app)
+    _cache_headers(app)
     _mount_frontend(app)
+    # Added last = outermost: JS, CSS, JSON and HTML go out gzipped (the main
+    # bundle shrinks ~450 KB → ~140 KB, which matters on a weak rural signal).
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     return app
 
 
@@ -77,6 +82,23 @@ def _keep_demo_current(app: FastAPI) -> None:
         if path.startswith("/api/") and not path.startswith(("/api/human/", "/api/health")):
             await run_in_threadpool(_roll_demo)
         return await call_next(request)
+
+
+def _cache_headers(app: FastAPI) -> None:
+    """Hashed build files are cached for a year; the page and service worker are
+    always revalidated, so a deploy shows up on the next load. The API sets its own."""
+
+    @app.middleware("http")
+    async def cache(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if path.startswith("/api/") or "cache-control" in response.headers:
+            return response
+        if path.startswith("/assets/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def _mount_frontend(app: FastAPI) -> None:
