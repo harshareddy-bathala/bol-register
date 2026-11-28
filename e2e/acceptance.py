@@ -2,7 +2,8 @@
 
 Run against a fresh clone:
     git clone <repo> && cd <repo> && docker compose up --build
-    uv run --with playwright python e2e/acceptance.py /tmp/shots http://localhost:8000
+    uv run --with playwright --with altcha --with tzdata python e2e/acceptance.py /tmp/shots http://localhost:8000
+(tzdata: Windows has no system time-zone database)
 """
 import csv
 import io
@@ -40,7 +41,10 @@ def next_20th(today):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=True)
+        try:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+        except Exception:  # no Chrome installed (e.g. a fresh Windows box): Playwright's Chromium
+            browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 360, "height": 780})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
