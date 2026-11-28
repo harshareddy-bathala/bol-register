@@ -489,6 +489,17 @@ Per chat: the page felt like a lot of text in one repeated layout (small label, 
 - **Footer:** the closing section pins at the top while the footer (inverted colours, rounded top corners, bold links, large wordmark) slides over it. Paper focus ring on it.
 - Checked: acceptance 8/8, no page errors; 360–1440 px; dark theme; CLS 0; reload at y=8203 returns to 8203. Lighthouse on this PC was noisy tonight (the previous commit, run side by side, scored 50–65 against 65–74 for this one); measure on the live site after deploy.
 
+## Done (29 Nov 2026, early): landing fits every screen, near-real phone, languages marquee
+
+Per chat (tested at 1366x685, the reported laptop, plus 1280x720, 1440x900, 768x1024, 390x844, 360x640):
+- **Hero = one screen** on laptops and tablets (two columns from 768 px); phones get a screen of words, then the phone. The phone is scaled as one picture (`zoom`) on short screens so the mini app never overlaps. `--nav-h` / `--screen` tokens; spacing and the headline follow the screen height.
+- **Phone mock** looks like a handset (metal rim, side keys, camera island, glass reflection).
+- **Pinned "noisy doorstep"** sits below the header (it used to pin at 0, under it) with the heading in a left column; the header is opaque so text is never half visible under it.
+- **Languages:** big continuous marquee of the scripts; the card cycles languages every 4.2 s (words rise in), stops on a tap.
+- **Closing + footer:** the closing screen fills the view; the footer rises over it, the orb lifts into the strip above, the header slides away; the footer never exceeds the screen (pills on phones). Footer shows the wordmark and highlights the credit and "Team: taumoeba, by Harshavardhan Reddy".
+- "Hears her" uses the Hairline dish figure.
+- Checked: acceptance 8/8, no console errors, no horizontal scroll at any scroll position on any of the six sizes.
+
 ## Next
 
 - Fill in `DEMO_VIDEO_URL` and `DECK_URL` in `frontend/src/components/landing/links.ts` (they show as "(soon)" until then) and the two links at the top of the README.
