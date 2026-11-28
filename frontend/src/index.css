@@ -150,6 +150,10 @@ body {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* On an ink surface (the landing footer) the ring turns paper so it stays visible. */
+.on-ink :focus-visible {
+  outline-color: var(--paper);
+}
 
 /* Display type: Instrument Serif has one weight. Asking for 600 with synthesis
    off keeps Latin at its true 400 while the Anek fallbacks get a real 600. */
@@ -331,6 +335,13 @@ body {
   from { transform: scale(0.94) translateY(24px); }
   to { transform: none; }
 }
+/* Landing cards and rows: they travel up into place as they scroll in, tied to the
+   scroll position. Transform only, so text is never half-transparent mid-scroll,
+   and anything already on screen after a reload is simply in place. */
+@keyframes sd-rise {
+  from { transform: translateY(56px) scale(0.97); }
+  to { transform: none; }
+}
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .sd-word {
@@ -346,6 +357,13 @@ body {
       animation: sd-grow linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 35%;
+    }
+    /* Children of .sd-rise travel in one after another: each later child
+       finishes a little later in the scroll (--i set by the component). */
+    .sd-rise > * {
+      animation: sd-rise cubic-bezier(0.2, 0, 0, 1) both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 6%) entry calc(70% + var(--i, 0) * 6%);
     }
   }
   @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
@@ -364,6 +382,11 @@ body {
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
+}
+/* Restoring the scroll position after a reload: every section lays out once at
+   its real height (then "auto" remembers it), so the page lands where she was. */
+.cv-off .cv-auto {
+  content-visibility: visible;
 }
 @media print {
   .cv-auto {
