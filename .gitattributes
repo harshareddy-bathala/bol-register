@@ -1,0 +1,15 @@
+# Line endings: the repo is LF everywhere. Without this, Git for Windows
+# (core.autocrlf=true) checks out CRLF and the container's entrypoint.sh
+# fails with "exec /usr/local/bin/entrypoint.sh: no such file or directory".
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.pdf binary

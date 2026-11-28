@@ -17,7 +17,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STATIC_DIR=/app/static
 WORKDIR /app
 COPY backend/requirements.txt ./
-RUN pip install -r requirements.txt
+RUN pip install --root-user-action=ignore -r requirements.txt
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 
@@ -25,7 +25,10 @@ COPY --from=web /web/dist ./static
 # SQLite folder writable (hosted volumes are mounted root-owned), then drops to "app".
 # /data is the named volume holding SQLite (unused when DATABASE_URL points at Postgres).
 COPY backend/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN useradd --create-home --uid 1000 app && mkdir -p /data && chown app:app /data
+# Strip Windows CRLF (a clone with core.autocrlf=true, or an editor) and keep the
+# exec bit (a ZIP extracted on Windows loses it); .gitattributes also forces LF.
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh \
+    && useradd --create-home --uid 1000 app && mkdir -p /data && chown app:app /data
 VOLUME ["/data"]
 EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
