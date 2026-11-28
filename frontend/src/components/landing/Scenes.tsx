@@ -62,7 +62,7 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
     <section data-pausable
       id="recovery"
       ref={section}
-      className="scroll-mt-20 border-y border-line bg-sunk"
+      className="cv-auto scroll-mt-20 border-y border-line bg-sunk"
       style={pin ? { height: `calc(100vh + ${shift}px)` } : undefined}
     >
       <div className={pin ? 'sticky top-0 flex h-screen flex-col justify-center gap-10 overflow-hidden' : 'py-20'}>

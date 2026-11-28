@@ -357,6 +357,19 @@ body {
     }
   }
 }
+/* Landing sections below the fold skip style and layout until they come near
+   the viewport (the long page with its phone mockups and five Indic scripts cost
+   ~2 s of layout on a mid-range phone). Nothing moves or looks different; the
+   browser remembers each section's real height once it has been seen. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+@media print {
+  .cv-auto {
+    content-visibility: visible;
+  }
+}
 /* Off-screen landing sections (usePauseOffscreen) stop their loops. */
 [data-paused] .orb * {
   animation-play-state: paused !important;

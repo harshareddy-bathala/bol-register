@@ -6,6 +6,7 @@
 // for the microphone; "Hear it" only uses the browser's voice.
 // Every changing line sits in a StableText box, so nothing on the page moves.
 import { useEffect, useState } from 'react'
+import { useAfterLoad } from '../../lib/useAfterLoad'
 import { PlayIcon } from '../icons'
 import DemoLangChips from './DemoLangChips'
 import { DEMO_LANGS, GLOSS_STAGES, LANG_ENGLISH, demoFor, glossFor, type DemoLang } from './demoScript'
@@ -49,8 +50,11 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
   }, [lap, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // One lap: idle → words in → think → sheet reads back → yes → saved → next.
+  // The first lap waits until the page has loaded and gone idle, so the loop
+  // never competes with a slow phone's first render (the idle frame shows meanwhile).
+  const ready = useAfterLoad()
   useEffect(() => {
-    if (reduce) return
+    if (reduce || !ready) return
     const timers: number[] = []
     const at = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms))
     setStage('idle')
@@ -67,7 +71,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
       setLap((x) => x + 1)
     })
     return () => timers.forEach(clearTimeout)
-  }, [lap, restart, lang, picked, n, reduce, setLang])
+  }, [lap, restart, lang, picked, n, reduce, setLang, ready])
 
   const noVoice = voice.noVoice === lang
   // The English line under the phone: what she says / what it reads back, or
@@ -98,8 +102,8 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
         <button
           type="button"
           onClick={() => (voice.playing ? voice.stop() : voice.speak(demoFor(lang).readback, lang))}
-          aria-label={`Hear the read-back in ${LANG_ENGLISH[lang]}`}
-          className="press inline-flex min-h-10 w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface font-medium text-ink hover:border-ink"
+          aria-label={voice.playing ? 'Stop the read-back' : `Hear it: the read-back in ${LANG_ENGLISH[lang]}`}
+          className="press inline-flex min-h-11 w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface font-medium text-ink hover:border-ink"
           data-testid="hear-it"
         >
           <PlayIcon className="h-3.5 w-3.5" /> {voice.playing ? 'Stop' : 'Hear it'}

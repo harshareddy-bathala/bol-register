@@ -12,7 +12,7 @@ const CARDS = [
 
 export default function Privacy() {
   return (
-    <section data-pausable id="privacy" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
+    <section data-pausable id="privacy" className="cv-auto mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
       <div className="max-w-2xl">
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">Privacy and safety</p>
         <h2 className="font-display mt-3 text-section">Careful by default.</h2>
