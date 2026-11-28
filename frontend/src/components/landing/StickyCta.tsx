@@ -42,7 +42,7 @@ export default function StickyCta({ onApp, onShow }: { onApp: () => void; onShow
         className="press flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-ink text-[17px] font-semibold text-paper"
         data-testid="sticky-app"
       >
-        Try a visit — 2 min <ArrowIcon className="h-5 w-5" />
+        Try a visit — 30 s <ArrowIcon className="h-5 w-5" />
       </button>
     </div>
   )

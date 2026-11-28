@@ -10,21 +10,27 @@ import { ArrowIcon } from '../components/icons'
 import Closing from '../components/landing/Closing'
 import ForAnm from '../components/landing/ForAnm'
 import DemoLangChips from '../components/landing/DemoLangChips'
+import DependsOn from '../components/landing/DependsOn'
 import HeroDemo from '../components/landing/HeroDemo'
+import Impact from '../components/landing/Impact'
 import TrustRow from '../components/landing/TrustRow'
 import Tagline from '../components/landing/Tagline'
 import Languages from '../components/landing/Languages'
 import NavBar from '../components/landing/NavBar'
 import Orb from '../components/motion/Orb'
 import Privacy from '../components/landing/Privacy'
+import Problem from '../components/landing/Problem'
+import RecoveryList from '../components/landing/RecoveryList'
 import Scenes from '../components/landing/Scenes'
 import SiteFooter from '../components/landing/SiteFooter'
 import Statement from '../components/landing/Statement'
 import Steps from '../components/landing/Steps'
+import WhyVoice from '../components/landing/WhyVoice'
 import Button from '../components/ui/Button'
 import type { DemoLang } from '../components/landing/demoScript'
 import StickyCta from '../components/landing/StickyCta'
 import { useT } from '../i18n'
+import { isOnboarded } from '../lib/firstRun'
 import { useMorphNavigate } from '../lib/navigate'
 import { usePauseOffscreen } from '../lib/usePauseOffscreen'
 export default function Landing() {
@@ -54,7 +60,9 @@ export default function Landing() {
     (to: string, own = false) => {
       void humanVerified().then((ok) => {
         if (ok) return go(to)
-        setCheckLang(own && to.startsWith('/app') ? lang : 'en')
+        // Her language only if this browser has actually set one up; a first visit
+        // that deep-links to /app gets English like the page.
+        setCheckLang(own && to.startsWith('/app') && isOnboarded() ? lang : 'en')
         setCheckFor(to)
       })
     },
@@ -70,9 +78,11 @@ export default function Landing() {
     document.title = 'Bol-Register — speak the visit'
   }, [])
 
-  // Show the page once its fonts are in (bundled, so this is quick; at most
-  // 1.2 s): text set in a fallback font and then swapped would jump. Plain paper
-  // for the first 250 ms; only a slower load gets the small orb splash.
+  // Show the page once the hero's two Latin fonts are in (bundled, ~50 KB; at most
+  // 0.7 s): the headline set in a fallback font and then swapped would jump. The
+  // Indic fonts (~630 KB) are not awaited: they only fill the small fixed-size
+  // language chips and swap in there. Plain paper for the first 250 ms; only a
+  // slower load gets the small orb splash.
   const [fontsIn, setFontsIn] = useState(false)
   const [splash, setSplash] = useState(false)
   useEffect(() => {
@@ -82,8 +92,11 @@ export default function Landing() {
       done = true
     }
     const slow = window.setTimeout(() => !done && setSplash(true), 250)
-    const cap = window.setTimeout(show, 1200)
-    requestAnimationFrame(() => void document.fonts?.ready.then(show, show))
+    const cap = window.setTimeout(show, 700)
+    const hero = document.fonts
+      ? Promise.all([document.fonts.load('400 1em "Instrument Serif"'), document.fonts.load('400 1em "Geist Variable"')])
+      : Promise.resolve()
+    hero.then(show, show)
     return () => {
       clearTimeout(slow)
       clearTimeout(cap)
@@ -114,7 +127,7 @@ export default function Landing() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3 max-sm:mt-6 max-sm:[&>button]:w-full">
               <Button size="lg" onClick={() => enter('/app')} iconEnd={<ArrowIcon className="h-5 w-5" />} data-testid="hero-app">
-                Try a visit — 2 min
+                Try a visit — 30 s
               </Button>
               <Button size="lg" variant="secondary" onClick={() => enter('/anm')} data-testid="hero-anm">
                 See the ANM dashboard
@@ -135,10 +148,15 @@ export default function Landing() {
         </section>
 
         <Statement />
+        <Problem />
+        <WhyVoice />
         <Steps lang={pageLang} />
         <Scenes lang={pageLang} />
+        <RecoveryList />
         <ForAnm onOpen={() => enter('/anm')} />
         <Languages lang={pageLang} onChoose={choose} />
+        <DependsOn />
+        <Impact />
         <Privacy />
         <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
       </main>

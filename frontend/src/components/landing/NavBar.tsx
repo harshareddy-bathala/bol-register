@@ -6,6 +6,7 @@ import Button from '../ui/Button'
 import Sheet from '../ui/Sheet'
 
 export const NAV = [
+  ['#problem', 'Problem'],
   ['#how', 'How it works'],
   ['#recovery', 'When it goes wrong'],
   ['#anm', 'For ANMs'],
@@ -28,7 +29,7 @@ export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp
         <ul className="hidden items-center gap-6 text-small text-ink-2 lg:flex">
           {NAV.map(([href, label]) => (
             <li key={href}>
-              <a href={href} className="hover:text-ink">{label}</a>
+              <a href={href} className="inline-flex min-h-11 items-center hover:text-ink">{label}</a>
             </li>
           ))}
         </ul>
@@ -37,7 +38,7 @@ export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp
             See the ANM dashboard
           </Button>
           <Button onClick={onApp} data-testid="nav-app" className={`transition-opacity ${hideAppOnPhone ? 'max-sm:pointer-events-none max-sm:invisible max-sm:opacity-0' : ''}`}>
-            <span>Try a visit<span className="max-sm:hidden"> — 2 min</span></span>
+            <span>Try a visit<span className="max-sm:hidden"> — 30 s</span></span>
           </Button>
           <button
             type="button"
@@ -69,7 +70,7 @@ export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp
           ))}
         </ul>
         <div className="flex flex-col gap-2 border-t border-line p-5">
-          <Button size="lg" onClick={() => { close(); onApp() }}>Try a visit — 2 min</Button>
+          <Button size="lg" onClick={() => { close(); onApp() }}>Try a visit — 30 s</Button>
           <Button size="lg" variant="secondary" onClick={() => { close(); onAnm() }}>See the ANM dashboard</Button>
           <p className="text-center text-caption text-mute">No sign-up · a one-second check first</p>
         </div>

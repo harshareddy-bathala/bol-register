@@ -14,11 +14,22 @@ const STEPS: { stage: Stage; title: string; line: string }[] = [
 
 export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
   return (
-    <section data-pausable id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
+    <section data-pausable id="how" className="cv-auto mx-auto max-w-[1240px] scroll-mt-20 px-[max(5vw,16px)] pb-[var(--section-y)]">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">How it works</p>
         <h2 className="font-display mt-3 text-section">Three steps. No forms.</h2>
       </div>
+      {/* The real example (CLAUDE.md §1): what she says, what it means, what is saved. */}
+      <figure className="mx-auto mt-10 max-w-2xl rounded-[24px] border border-line bg-surface p-5 sm:rounded-[28px] sm:p-6">
+        <p className="text-caption font-medium text-mute">She says, in Telugu and English</p>
+        <blockquote lang="te" className="mt-2 text-[19px] leading-snug text-ink sm:text-[21px]">
+          “లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ”
+        </blockquote>
+        <figcaption className="mt-3 text-small text-ink-2">
+          “Lakshmi is eight months pregnant, BP 130 by 90, I gave iron tablets, next checkup on the 20th.”
+          <span className="mt-2 block text-mute">Saved as: Lakshmi · month 8 · BP 130/90 · iron (IFA) given · next visit on the 20th, after she says “అవును” (yes). The lower BP number is 90, so it is flagged high risk and goes to the nurse in red.</span>
+        </figcaption>
+      </figure>
       <ol className="mt-14 flex flex-col gap-6 max-sm:-mx-4 max-sm:mt-8 max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 lg:grid lg:grid-cols-3">
         {STEPS.map((s, i) => (
           <li
