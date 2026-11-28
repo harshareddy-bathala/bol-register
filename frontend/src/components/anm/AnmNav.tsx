@@ -65,7 +65,7 @@ export default function AnmNav({ onReset }: { onReset: () => void }) {
       </div>
       <nav className="flex items-center gap-1.5 overflow-x-auto px-[max(4vw,16px)] pb-3" aria-label="Dashboard">
         {NAV.map(([href, label]) => (
-          <a key={href} href={href} className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-2 text-[13.5px] text-ink-2">
+          <a key={href} href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-3.5 text-[13.5px] text-ink-2">
             {label}
           </a>
         ))}

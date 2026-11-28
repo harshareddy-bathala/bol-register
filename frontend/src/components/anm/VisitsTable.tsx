@@ -39,7 +39,7 @@ export default function VisitsTable({ rows: all, query = '', onOpen }: { rows: A
     })
   }, [all, query, sort])
   const nameButton = (v: AnmVisit, cls: string) => (
-    <button type="button" onClick={() => onOpen(v.beneficiary_id)} className={`text-left underline-offset-4 hover:underline ${cls}`}>
+    <button type="button" onClick={() => onOpen(v.beneficiary_id)} className={`relative text-left underline-offset-4 before:absolute before:-inset-y-[9px] before:inset-x-0 before:content-[''] hover:underline ${cls}`}>
       {v.name_latin}
     </button>
   )

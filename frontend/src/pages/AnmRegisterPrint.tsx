@@ -85,7 +85,7 @@ export default function AnmRegisterPrint() {
             <thead>
               <tr className="bg-sunk print:bg-white">
                 {['#', 'Date', 'Type', 'Month', 'BP', 'Weight (kg)', 'Medicines', 'Danger signs', 'Next date', 'High risk', 'Confirmed', 'ANM sign'].map((h) => (
-                  <th key={h} className="border border-line-strong px-1.5 py-1 text-left font-semibold">{h}</th>
+                  <th key={h} className="border border-line-strong px-1.5 py-1 text-left font-semibold [overflow-wrap:normal]">{h}</th>
                 ))}
               </tr>
             </thead>
