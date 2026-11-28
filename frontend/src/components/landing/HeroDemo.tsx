@@ -15,6 +15,25 @@ import PhoneFrame from './PhoneFrame'
 import StableText from './StableText'
 import { useDemoVoice } from './useDemoVoice'
 
+/** Tablet and wider: the phone keeps its real 300 px layout and is scaled as one
+ * picture to fit the screen's height (shrinking its width instead would make the
+ * mini app's cards overlap). 150 px leaves room for the status line under it. */
+function usePhoneZoom(): number {
+  const [k, setK] = useState(1)
+  useEffect(() => {
+    const fit = () => {
+      if (!window.matchMedia('(min-width: 768px)').matches) return setK(1)
+      const nav = (document.querySelector('header') as HTMLElement | null)?.offsetHeight ?? 69
+      const tall = 300 * (19.5 / 9) + 20 // the phone at full size, rim included
+      setK(Math.max(0.55, Math.min(1, (window.innerHeight - nav - 150) / tall)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return k
+}
+
 const STAGES: Stage[] = ['idle', 'listen', 'think', 'card', 'answer', 'saved']
 const CAPTION: Record<Stage, string> = {
   idle: 'Hold the orb',
@@ -42,6 +61,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
   const [lap, setLap] = useState(0)
   const n = demoFor(lang).words.length
   const voice = useDemoVoice()
+  const zoom = usePhoneZoom()
 
   // Speech stops when the loop moves on or the language changes.
   useEffect(() => {
@@ -87,14 +107,14 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
         <div className="absolute inset-[180px] rounded-full border border-line" />
       </div>
 
-      <div className="z-10 mx-auto w-full max-sm:max-w-[290px]">
+      <div className="z-10 mx-auto w-full max-sm:max-w-[290px] md:w-[min(300px,100%)]" style={zoom < 1 ? { zoom } : undefined}>
         <PhoneFrame label={`A visit recorded by voice in ${LANG_ENGLISH[lang]}: the app hears it, reads it back, and saves it on yes`}>
           <MiniApp lang={lang} stage={stage} words={words} live />
         </PhoneFrame>
       </div>
 
       {/* What is happening · hear it (the browser's voice; no microphone) */}
-      <div className="z-10 mt-4 flex items-center justify-center gap-3 text-caption text-mute">
+      <div className="z-10 mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-caption text-mute">
         <p className="flex items-center gap-2 whitespace-nowrap" aria-live="off" data-testid="hero-status">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${stage === 'saved' ? 'bg-risk' : 'bg-ink'}`} />
           <StableText variants={CAPTIONS} active={CAPTIONS.indexOf(`${CAPTION[stage]} · ${LANG_ENGLISH[lang]}`)} />
@@ -114,7 +134,7 @@ export default function HeroDemo({ lang, setLang, picked, restart, onChoose }: P
         <StableText variants={glosses} active={gloss} />
       </p>
 
-      <DemoLangChips lang={lang} onChoose={onChoose} className="z-10 mt-3 max-w-[480px] justify-center max-sm:hidden lg:flex-nowrap" />
+      <DemoLangChips lang={lang} onChoose={onChoose} className="hidden" />
     </div>
   )
 }

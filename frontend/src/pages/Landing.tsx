@@ -103,6 +103,8 @@ export default function Landing() {
     }
   }, [])
   const [stickyOn, setStickyOn] = useState(false)
+  // The header slides away once the footer (which has every link) covers the closing screen.
+  const [navAway, setNavAway] = useState(false)
 
   // A reload keeps her place. The browser cannot restore it by itself here: the
   // page draws after the script loads, and sections below the fold start at a
@@ -148,12 +150,14 @@ export default function Landing() {
     )}
     <div className="min-h-dvh bg-paper text-ink" lang="en" style={fontsIn ? undefined : { visibility: 'hidden' }}>
       <div inert={checkFor !== null}>
-      <NavBar onApp={() => enter('/app')} onAnm={() => enter('/anm')} hideAppOnPhone={stickyOn} />
+      <NavBar onApp={() => enter('/app')} onAnm={() => enter('/anm')} hideAppOnPhone={stickyOn} away={navAway} />
 
       <main>
-        {/* Hero */}
-        <section data-pausable className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-center gap-14 lg:items-start overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
-          <Rise targets="children" className="min-w-0 lg:pt-[72px]">
+        {/* Hero: exactly one screen under the header. Wide screens: words and phone
+            side by side, the phone sized to the screen's height. Narrower: the words
+            fill the first screen and the phone follows (never cut in half). */}
+        <section data-pausable className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-center gap-6 overflow-x-clip px-[max(5vw,16px)] pb-16 md:min-h-[var(--screen)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10 md:py-[min(4svh,32px)] lg:gap-14">
+          <Rise targets="children" className="min-w-0 max-md:flex max-md:min-h-[var(--screen)] max-md:flex-col max-md:justify-center max-md:py-8">
             <h1 className="font-display text-hero tracking-[-0.02em] text-balance">Speak the visit. The register writes itself.</h1>
             <Tagline lang={heroLang} show={picked} />
             <p className="mt-6 max-w-xl text-lead text-ink-2">
@@ -171,7 +175,7 @@ export default function Landing() {
             <p className="mt-3 text-caption text-mute">No sign-up · a one-second check first</p>
             <TrustRow />
             {/* Phones: her script before she scrolls (under the phone from 640 px) */}
-            <DemoLangChips lang={heroLang} onChoose={choose} className="mt-5 sm:hidden" />
+            <DemoLangChips lang={heroLang} onChoose={choose} className="mt-6" />
           </Rise>
           <HeroDemo
             lang={heroLang}
@@ -195,8 +199,8 @@ export default function Landing() {
         <Privacy />
       </main>
       {/* The closing section pins at the bottom of the screen while the footer slides up over it. */}
-      <div className="relative">
-        <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
+      <div className="relative bg-surface">
+        <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} onCovered={setNavAway} />
         <SiteFooter />
       </div>
       <StickyCta onApp={() => enter('/app')} onShow={setStickyOn} />

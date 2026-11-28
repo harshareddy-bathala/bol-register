@@ -14,8 +14,9 @@ export const NAV = [
   ['#privacy', 'Privacy'],
 ]
 
-/** hideAppOnPhone: the sticky bottom bar already offers "Try a visit" (phones). */
-export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp: () => void; onAnm: () => void; hideAppOnPhone?: boolean }) {
+/** hideAppOnPhone: the sticky bottom bar already offers "Try a visit" (phones).
+ * away: the footer has risen over the page (it carries every link), so the bar slides up out of view. */
+export default function NavBar({ onApp, onAnm, hideAppOnPhone = false, away = false }: { onApp: () => void; onAnm: () => void; hideAppOnPhone?: boolean; away?: boolean }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
@@ -23,7 +24,11 @@ export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp
   // the containing block for the sheet's fixed position.
   return (
     <>
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+    <header
+      className={`sticky top-0 z-30 border-b border-line bg-paper transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${away ? '-translate-y-full' : ''}`}
+      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      inert={away}
+    >
       <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-[max(5vw,16px)] py-2.5" aria-label="Main">
         <a href="/" className="font-display inline-flex min-h-11 items-center whitespace-nowrap text-[24px] leading-none">Bol-Register</a>
         <ul className="hidden items-center gap-6 text-small text-ink-2 lg:flex">

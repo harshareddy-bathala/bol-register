@@ -1,6 +1,8 @@
 // "Built for a noisy doorstep": seven failure scenes as cards. On a wide screen
-// the section pins and the cards slide sideways as you scroll down; on a phone
-// they are a swipeable row. Each card is one line plus the app's real reply.
+// the section pins just under the header (never beneath it): the heading stays in
+// a column on the left and the cards slide past it as you scroll down, so it all
+// fits one screen. On a phone they are a swipeable row. Each card is one line plus
+// the app's real reply.
 import { useEffect, useRef, useState } from 'react'
 import { useMedia } from '../../lib/useMedia'
 import { ArrowIcon } from '../icons'
@@ -15,15 +17,17 @@ import SceneOutcome from './SceneOutcome'
 
 export default function Scenes({ lang = 'te' }: { lang?: string }) {
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
-  const pin = useMedia('(min-width: 1024px)') && !reduce
+  // Pinned only where a card fits the screen's height below the header.
+  const pin = useMedia('(min-width: 1024px) and (min-height: 600px)') && !reduce
   const section = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
+  const lane = useRef<HTMLDivElement>(null)
   const [shift, setShift] = useState(0)
 
   // How far the row must travel: its width minus the screen.
   useEffect(() => {
     if (!pin) return
-    const measure = () => track.current && setShift(Math.max(0, track.current.scrollWidth - window.innerWidth))
+    const measure = () => track.current && lane.current && setShift(Math.max(0, track.current.scrollWidth - lane.current.clientWidth))
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
@@ -38,8 +42,10 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
       frame = requestAnimationFrame(() => {
         const el = section.current
         if (!el || !track.current) return
+        // Progress through the pinned stretch, measured from the header's bottom edge.
+        const nav = parseFloat(getComputedStyle(el).scrollMarginTop) || 69
         const r = el.getBoundingClientRect()
-        const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)))
+        const p = Math.min(1, Math.max(0, (nav - r.top) / Math.max(1, r.height - (window.innerHeight - nav))))
         track.current.style.transform = `translate3d(${-p * shift}px,0,0)`
       })
     }
@@ -52,7 +58,7 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
   }, [pin, shift])
 
   const heading = (
-    <div className="mx-auto w-full max-w-[1240px] px-[max(5vw,16px)]">
+    <div className={pin ? 'relative z-10 flex w-[min(400px,34vw)] shrink-0 flex-col justify-center self-stretch bg-sunk pl-[max(5vw,16px)] pr-10 shadow-[24px_0_32px_-8px_var(--sunk)]' : 'mx-auto w-full max-w-[1240px] px-[max(5vw,16px)]'}>
       <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">When things go wrong</p>
       <h2 className="font-display mt-3 max-w-2xl text-section">Built for a noisy doorstep.</h2>
       <p className="mt-4 max-w-md text-lead text-ink-2">Nothing is ever saved on a guess.</p>
@@ -69,17 +75,19 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
     <section data-pausable
       id="recovery"
       ref={section}
-      className="cv-auto scroll-mt-20 border-y border-line bg-sunk"
-      style={pin ? { height: `calc(100vh + ${shift}px)` } : undefined}
+      className="cv-auto scroll-mt-[var(--nav-h)] border-y border-line bg-sunk"
+      style={pin ? { height: `calc(var(--screen) + ${shift}px)` } : undefined}
     >
-      <div className={pin ? 'sticky top-0 flex h-screen flex-col justify-center gap-10 overflow-hidden' : 'py-20'}>
+      <div className={pin ? 'sticky top-[var(--nav-h)] flex h-[var(--screen)] items-center overflow-hidden' : 'py-20'}>
         {heading}
-        <div
-          ref={track}
-          {...(pin ? {} : { tabIndex: 0, role: 'region', 'aria-label': 'Failure cases, scroll sideways' })}
-          className={`flex gap-5 px-[max(5vw,16px)] will-change-transform ${pin ? 'w-max' : 'mt-10 snap-x snap-mandatory overflow-x-auto pb-4'}`}
-        >
-          {SCENARIOS.map((s, i) => <SceneCard key={s.id} s={s} n={i + 1} lang={lang} />)}
+        <div ref={lane} className={pin ? 'min-w-0 flex-1 self-stretch' : ''}>
+          <div
+            ref={track}
+            {...(pin ? {} : { tabIndex: 0, role: 'region', 'aria-label': 'Failure cases, scroll sideways' })}
+            className={`flex gap-5 will-change-transform ${pin ? 'h-full w-max items-center pl-6 pr-[max(5vw,16px)]' : 'mt-10 snap-x snap-mandatory overflow-x-auto px-[max(5vw,16px)] pb-4'}`}
+          >
+            {SCENARIOS.map((s, i) => <SceneCard key={s.id} s={s} n={i + 1} lang={lang} />)}
+          </div>
         </div>
       </div>
     </section>
