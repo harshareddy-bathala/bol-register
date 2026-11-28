@@ -456,6 +456,7 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 - **Follow-ups:** the demo rate limit is per IP (people on one Wi-Fi share it).
 - **Not verified:** real iPhone Safari (Playwright WebKit cannot start on this machine), and the hero mic path with a real microphone.
 - Tests: **534 pytest**.
+- **Final check (05:30):** fresh clone of GitHub main (88c6e53), no `.env`, `docker compose build --no-cache` + up → health ok with no keys; acceptance, claim, offline, dictionary all pass. Live https://bol-register.fly.dev: acceptance 9/9 after every deploy, demo reset to the fresh seed.
 
 ## Next
 
