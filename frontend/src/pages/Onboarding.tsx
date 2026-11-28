@@ -85,7 +85,7 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
     else saveLocalProfile({ name: sample?.name ?? '', village: sample?.village ?? '', languages: server, ui: lang })
     store(SKIPPED_KEY, '1')
     onSaved()
-    navigate('/app')
+    navigate('/app?samples=1') // Today opens with the samples: one tap to the first visit
   }
 
   // Saved in this browser only, so friends sharing the demo link never overwrite each other.

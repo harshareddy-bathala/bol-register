@@ -65,6 +65,14 @@ export default function Today({ profile }: { profile: Profile | null }) {
     if (said) flow.submit(said, 'voice', l)
     else flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
   }, [practice]) // eslint-disable-line react-hooks/exhaustive-deps
+  // "Skip" in onboarding lands on "/app?samples=1": a visitor trying it from the
+  // landing page sees the samples at once (on desktop they are always in view).
+  const samplesFirst = params.get('samples') === '1'
+  useEffect(() => {
+    if (!samplesFirst) return
+    setParams({}, { replace: true })
+    if (!desktop) setSamplesOpen(true)
+  }, [samplesFirst]) // eslint-disable-line react-hooks/exhaustive-deps
   useRetryPending({
     items: pending.items, online: pending.online, phase: st.phase, remove: pending.remove, add: pending.add,
     submit: flow.submit, onSent: reload,
