@@ -5,10 +5,9 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { tr } from '../../i18n'
 import { isAppleMobile, speechSupported } from '../../voice/speech'
 import { useLevelMeter } from '../../voice/useLevelMeter'
-import { useRecognizer } from '../../voice/useRecognizer'
+import { recErrorKey, useRecognizer } from '../../voice/useRecognizer'
 import Orb from '../motion/Orb'
-import { MicBlockedToast } from '../FlowBanner'
-import { ToastLayer } from '../Toast'
+import { Toast, ToastLayer } from '../Toast'
 
 interface Props {
   lang: string
@@ -60,7 +59,7 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
     if (!isDown) release()
   }
 
-  const problem = !supported ? (isAppleMobile() ? 'no_speech_ios' : 'no_speech_browser') : rec.error === 'not-allowed' || rec.error === 'audio-capture' ? 'mic_blocked' : null
+  const problem = !supported ? (isAppleMobile() ? 'no_speech_ios' : 'no_speech_browser') : recErrorKey(rec.error)
 
   return (
     <div className="flex flex-col items-center">
@@ -96,9 +95,11 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
         </div>
       ) : (
         // A small orb beside a field: a blocked mic is told in the toast layer.
-        problem === 'mic_blocked' && blockedOpen && (
+        problem && supported && blockedOpen && (
           <ToastLayer dock={false}>
-            <MicBlockedToast lang={lang} onClose={() => setBlockedOpen(false)} />
+            <Toast lang={lang} onDismiss={() => setBlockedOpen(false)} testId="mic-blocked">
+              {tr(lang, problem)}
+            </Toast>
           </ToastLayer>
         )
       )}

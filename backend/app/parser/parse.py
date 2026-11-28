@@ -15,7 +15,10 @@ from ..risk import risk_reasons
 from .extract import extract, validate
 from .fields import VISIT_FIELDS, Field, issue
 from .intents import detect
-from .names import NameResult, Person, clean_spoken_name, display_latin, find_relation, is_name_like, match_person
+from .names import (
+    MATCH_THRESHOLD, NameResult, Person, clean_spoken_name, display_latin, find_relation, is_name_like,
+    match_person, phonetic_key, score,
+)
 from .text import original, prepare, scripts_in, span_text, tokenize, using_languages
 
 
@@ -26,6 +29,7 @@ class Context:
     fields: dict[str, Any] | None = None  # fields on the open confirm card (API shape)
     beneficiary_id: int | None = None  # person already chosen
     expect: str | None = None  # field we just asked for: "bp", ..., "person", "new_person"
+    candidates: list[int] | None = None  # namesakes on the card: she may answer with a village
 
 
 @dataclass
@@ -102,6 +106,10 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     if guess.intent == "confirm_no":
         res.prompt = rb.message("what_wrong", lang)
         return res
+    if ctx.candidates:  # "which Lakshmi?" answered with her village ("రాప్తాడు")
+        picked = _pick_by_village(tokens, [p for p in people if p.id in ctx.candidates])
+        if picked:
+            return _village_answer(res, picked, people, ctx, lang)
     if ctx.expect == "new_person":  # editing a new person's name/relation before saving
         base = ((ctx.fields or {}).get("person") or {}).get("value") or None
         return _new_person(res, text, tokens, guess.start, lang, base)
@@ -153,7 +161,10 @@ def _apply_person(
         out["person"] = Field(None, name.spoken or "", 0.5).to_dict()
         p = cands[0][0]
         rel = rb.relation_text(p.relation_type, p.relation_name_native, p.relation_name, lang)
-        res.prompt = rb.ambiguous_question(rb.in_script(p.name_native, p.name_latin, lang), rel, lang)
+        # Same name AND same relation (two "Lakshmi, wife of Ramesh"): only the village tells them apart.
+        twin = any(_same_relation(p, q) for q, _ in cands[1:])
+        res.prompt = rb.ambiguous_question(rb.in_script(p.name_native, p.name_latin, lang), rel, lang,
+                                           village=p.village if twin else None)
         return issue("ambiguous_person", "person")
     if name.status == "unknown":
         value = {"new": True, "name_native": name.spoken, "name_latin": display_latin(name.spoken or "")}
@@ -165,6 +176,37 @@ def _apply_person(
         return issue("unknown_person", "person")
     res.prompt = rb.message("missing_name", lang)
     return issue("missing_name", "person")
+
+
+def _same_relation(a: Person, b: Person) -> bool:
+    return a.relation_type == b.relation_type and phonetic_key(a.relation_name or "") == phonetic_key(b.relation_name or "")
+
+
+def _pick_by_village(tokens, cands: list[Person]) -> Person | None:
+    """The one namesake whose village was said, or None (no village, or two share it)."""
+    hits = {
+        p.id: p for p in cands
+        if p.village and any(not t.is_digit and score(t.norm, phonetic_key(p.village)) >= MATCH_THRESHOLD for t in tokens)
+    }
+    if len(hits) != 1:
+        return None
+    (p,) = hits.values()
+    if sum(1 for q in cands if q.village and phonetic_key(q.village) == phonetic_key(p.village)) > 1:
+        return None
+    return p
+
+
+def _village_answer(res: ParseResult, p: Person, people: list[Person], ctx: Context, lang: str) -> ParseResult:
+    """She named the village: that namesake is the person; every other field stays."""
+    res.intent = "person"
+    merged = {k: v for k, v in (ctx.fields or {}).items() if k != "person"}
+    _apply_person(res, merged, NameResult("matched", [(p, 100)]), p, lang, [])
+    res.fields = merged
+    res.changed_fields = ["person"]
+    by_id = {q.id: q for q in people}
+    res.visit_type = _visit_type({"newborn": False, "pregnancy": "pregnancy_month" in merged}, merged, res, by_id)
+    _finish(res, merged, lang)
+    return res
 
 
 def _visit_type(flags: dict, out: dict, res: ParseResult, by_id: dict[int, Person]) -> str:

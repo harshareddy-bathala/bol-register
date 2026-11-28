@@ -55,6 +55,31 @@ with sync_playwright() as p:
     ctx.set_offline(False)
     expect(page.get_by_test_id("confirm-yes")).to_be_visible(timeout=40000)
     log.append("back online -> card reopened by itself")
+    page.get_by_test_id("confirm-yes").click()
+    page.wait_for_timeout(2500)
+
+    # Screens never opened before still load offline: the worker precached every chunk.
+    ctx.set_offline(True)
+    page.get_by_test_id("tab-people").click()
+    expect(page.get_by_test_id("people-search")).to_be_visible(timeout=10000)
+    assert page.get_by_test_id("screen-offline").count() == 0
+    log.append("offline People (never opened): screen loads from the precache")
+    # A chunk that is not cached shows the calm fallback, not a blank page.
+    page.evaluate("""async () => {
+        for (const name of await caches.keys()) {
+            const c = await caches.open(name)
+            for (const r of await c.keys()) if (/\\/assets\\/Ask-/.test(r.url)) await c.delete(r)
+        }
+    }""")
+    page.get_by_test_id("tab-ask").click()
+    expect(page.get_by_test_id("screen-offline")).to_be_visible(timeout=10000)
+    log.append("offline Ask (chunk removed): " + page.get_by_test_id("screen-offline").inner_text().replace("\n", " / "))
+    page.screenshot(path=f"{OUT}/offline-3-fallback.png")
+    page.get_by_test_id("tab-today").click()
+    expect(page.get_by_test_id("screen-offline")).to_have_count(0)
+    log.append("Today from the fallback: opens")
+    errors = [e for e in errors if "dynamically imported module" not in e and "Failed to fetch" not in e]
+    ctx.set_offline(False)
     log.append(f"page errors: {errors or 'none'}")
     assert not errors
     browser.close()

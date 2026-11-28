@@ -7,6 +7,11 @@ import { bcp47, devLog, readResults, recognizerCtor, type Recognizer } from './s
 
 export type RecError = 'not-allowed' | 'audio-capture' | 'network' | 'unsupported' | null
 
+/** The i18n key that explains a listening error, or null for "nothing heard" (no-speech). */
+export function recErrorKey(e: RecError): 'mic_blocked' | 'mic_missing' | 'speech_network' | null {
+  return e === 'not-allowed' ? 'mic_blocked' : e === 'audio-capture' ? 'mic_missing' : e === 'network' ? 'speech_network' : null
+}
+
 export function useRecognizer() {
   const [interim, setInterim] = useState('')
   const [error, setErrorState] = useState<RecError>(null)
@@ -22,6 +27,7 @@ export function useRecognizer() {
   const lowest = useRef<number | null>(null) // lowest reported confidence in this listen
   const resolveRef = useRef<((text: string) => void) | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
+  const quickEnds = useRef(0) // sessions in a row that ended at once with nothing heard
 
   const current = () => [doneText.current, session.current.final, session.current.interim].filter(Boolean).join(' ').trim()
 
@@ -62,16 +68,23 @@ export function useRecognizer() {
         else if (e.error === 'audio-capture') setError('audio-capture')
         else if (e.error === 'network') setError('network')
         // 'no-speech' and 'aborted' are normal: we just return what we have.
-        // A blocked or missing mic will not fix itself: never restart on it, even while held.
-        if (errorRef.current === 'not-allowed' || errorRef.current === 'audio-capture') heldRef.current = false
+        // A blocked or missing mic, or no speech service, will not fix itself: never
+        // restart on it, even while held (it would loop ~25 times a second).
+        if (e.error !== 'no-speech' && e.error !== 'aborted') heldRef.current = false
       }
+      let startedAt = Date.now()
       rec.onend = () => {
         if (recRef.current !== rec) return
+        // Chrome may end early during a long hold; a session that ends at once, with
+        // nothing heard, three times in a row is not that: stop instead of looping.
+        quickEnds.current = Date.now() - startedAt < 400 && !current() ? quickEnds.current + 1 : 0
+        if (quickEnds.current >= 3) heldRef.current = false
         if (heldRef.current) {
           // Ended early while still held: keep the text and start again.
           doneText.current = current()
           session.current = { final: '', interim: '' }
           try {
+            startedAt = Date.now()
             rec.start()
             return
           } catch {
@@ -98,6 +111,7 @@ export function useRecognizer() {
       recRef.current?.abort()
       doneText.current = ''
       lowest.current = null
+      quickEnds.current = 0
       heldRef.current = true
       const p = new Promise<string>((resolve) => (resolveRef.current = resolve))
       begin(lang, true)

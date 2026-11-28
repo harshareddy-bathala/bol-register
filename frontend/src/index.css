@@ -331,9 +331,6 @@ body {
   from { transform: scale(0.94) translateY(24px); }
   to { transform: none; }
 }
-@keyframes marquee {
-  to { transform: translateX(-50%); }
-}
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .sd-word {
@@ -360,16 +357,9 @@ body {
     }
   }
 }
-.marquee {
-  animation: marquee 40s linear infinite;
-}
 /* Off-screen landing sections (usePauseOffscreen) stop their loops. */
-[data-paused] .orb *,
-[data-paused] .marquee {
+[data-paused] .orb * {
   animation-play-state: paused !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .marquee { animation: none; }
 }
 
 /* ---------- Bottom sheet / dialog ---------- */

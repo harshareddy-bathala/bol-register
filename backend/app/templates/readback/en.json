@@ -16,6 +16,7 @@
  "unknown_person": "Is {name} someone new?",
  "missing_name": "Whose house was it? Please say the name.",
  "ambiguous": "{name}, {rel}?",
+ "ambiguous_village": "{name}, {rel}, from {village}?",
  "saved": "Saved.",
  "reask": {
   "bp": "Please say the BP again.",

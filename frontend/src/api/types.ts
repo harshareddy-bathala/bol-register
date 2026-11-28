@@ -134,6 +134,7 @@ export interface ParseContext {
   fields?: Fields
   beneficiary_id?: number
   expect?: string
+  candidates?: number[] // namesakes on the chooser
 }
 
 export interface VisitedItem {

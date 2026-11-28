@@ -24,6 +24,7 @@ CLEAR_MARGIN = 10  # the best must beat the next by this much to be "clear"
 # Applied in order. Collapses spelling variants of the same sound.
 _RULES: list[tuple[str, str]] = [
     ("ksh", "ks"), ("x", "ks"),
+    ("mk", "nk"), ("mg", "ng"),  # anusvara before k/g: వెంకట (vemkata) = Venkata
     ("tchu", "ks"), ("tsu", "ks"),  # Tamil லட்சுமி (latsumi) = Lakshmi
     ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"),
     ("w", "v"), ("th", "t"), ("dh", "d"), ("bh", "b"), ("kh", "k"), ("gh", "g"), ("ph", "f"),
@@ -187,11 +188,56 @@ def _relation_set(_langs: tuple[str, ...]) -> PhraseSet:
     return PhraseSet(load("intents").get("relation", {}))
 
 
+def _narrow_by_relation(tokens: list[Token], cands: list[tuple[Person, int]], relation: Relation | None):
+    """"రమేష్ భార్య లక్ష్మి": keep the namesakes whose relation was said."""
+    if not relation:
+        return cands
+    rel_word = tokens[relation.name_token].norm
+    narrowed = [
+        (p, s) for p, s in cands
+        if score(rel_word, phonetic_key(p.relation_name)) >= MATCH_THRESHOLD
+        and p.relation_type == relation.relation_type
+    ]
+    return narrowed or cands
+
+
+def _is_multi_word(p: Person) -> bool:
+    return len(p.name_latin.split()) > 1 or len((p.name_native or "").split()) > 1
+
+
+def _multi_word_match(tokens: list[Token], people: list[Person], skip: set[int], relation: Relation | None) -> NameResult | None:
+    """"వెంకట సత్య లక్ష్మికి" / "Venkata Satya Lakshmi": 3- then 2-word windows, joined,
+    against the full key of people with multi-word names. The longer exact match wins,
+    so a plain "Lakshmi" in the same sentence does not steal it."""
+    multi = [p for p in people if _is_multi_word(p)]
+    if not multi:
+        return None
+    for n in (3, 2):
+        for idx in range(len(tokens) - n + 1):
+            span = range(idx, idx + n)
+            if any(k in skip or not is_name_like(tokens[k]) for k in span):
+                continue
+            word = "".join(tokens[k].norm for k in span)
+            scored = sorted(((p, person_score(word, p)) for p in multi), key=lambda x: -x[1])
+            best = scored[0][1]
+            if best < MATCH_THRESHOLD + 5:  # a little stricter: windows can glue unrelated words
+                continue
+            cands = [(p, s) for p, s in scored if s >= best - CLEAR_MARGIN + 1]
+            cands = _narrow_by_relation(tokens, cands, relation)
+            spoken = " ".join(tokens[k].text for k in span)
+            return NameResult("matched" if len(cands) == 1 else "ambiguous", cands, idx, spoken, relation)
+    return None
+
+
 def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> NameResult:
     relation = find_relation(tokens, used)
     skip = set(used)
     if relation:
         skip.add(relation.name_token)
+
+    multi = _multi_word_match(tokens, people, skip, relation)
+    if multi:
+        return multi
 
     for idx, tok in enumerate(tokens):
         if idx in skip or not is_name_like(tok):
@@ -201,14 +247,7 @@ def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> N
             continue
         best = scored[0][1]
         cands = [(p, s) for p, s in scored if s >= max(MATCH_THRESHOLD, best - CLEAR_MARGIN + 1)]
-        if relation:
-            rel_word = tokens[relation.name_token].norm
-            narrowed = [
-                (p, s) for p, s in cands
-                if score(rel_word, phonetic_key(p.relation_name)) >= MATCH_THRESHOLD
-                and p.relation_type == relation.relation_type
-            ]
-            cands = narrowed or cands
+        cands = _narrow_by_relation(tokens, cands, relation)
         status = "matched" if len(cands) == 1 else "ambiguous"
         return NameResult(status, cands, idx, tok.text, relation)
 

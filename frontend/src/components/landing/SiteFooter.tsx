@@ -5,7 +5,7 @@ import { NAV } from './NavBar'
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-line">
+    <footer className="border-t border-line max-sm:pb-24">
       <div className="mx-auto grid max-w-[1240px] gap-8 px-[max(5vw,16px)] py-12 text-small text-mute md:grid-cols-[1fr_auto_auto] md:gap-16">
         <div className="max-w-md">
           <p className="font-display text-[26px] leading-none text-ink">Bol-Register</p>

@@ -4,28 +4,29 @@
 import { useEffect, useState } from 'react'
 import { ArrowIcon } from '../icons'
 
-export default function StickyCta({ onApp }: { onApp: () => void }) {
+export default function StickyCta({ onApp, onShow }: { onApp: () => void; onShow?: (on: boolean) => void }) {
   const [show, setShow] = useState(false)
+  // Shown once the hero's button has scrolled up out of view, and hidden again
+  // while the closing buttons or the footer are on screen (no double CTA, and
+  // the footer's theme toggle stays reachable).
   useEffect(() => {
-    let frame = 0
-    const check = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const hero = document.querySelector('[data-testid=hero-app]')?.getBoundingClientRect()
-        const end = document.querySelector('[data-cta-end]')?.getBoundingClientRect()
-        const endInView = !!end && end.top < window.innerHeight && end.bottom > 0
-        setShow(!!hero && hero.bottom < 0 && !endInView)
-      })
-    }
-    check()
-    window.addEventListener('scroll', check, { passive: true })
-    window.addEventListener('resize', check)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', check)
-      window.removeEventListener('resize', check)
-    }
+    const hero = document.querySelector('[data-testid=hero-app]')
+    const ends = [document.querySelector('#closing'), document.querySelector('footer')].filter(Boolean) as Element[]
+    if (!hero) return
+    const state = new Map<Element, IntersectionObserverEntry>()
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) state.set(e.target, e)
+      const h = state.get(hero)
+      const heroGone = !!h && !h.isIntersecting && h.boundingClientRect.bottom < 0
+      setShow(heroGone && !ends.some((el) => state.get(el)?.isIntersecting))
+    })
+    io.observe(hero)
+    ends.forEach((el) => io.observe(el))
+    return () => io.disconnect()
   }, [])
+  useEffect(() => {
+    onShow?.(show)
+  }, [show, onShow])
   return (
     <div
       className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-3 backdrop-blur-md transition-[transform,opacity] duration-300 sm:hidden ${

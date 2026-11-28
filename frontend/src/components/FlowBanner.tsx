@@ -5,7 +5,7 @@
 import { LANG_NAMES, tr } from '../i18n'
 import type { FlowState } from '../voice/flowState'
 import { isAppleMobile } from '../voice/speech'
-import { AlertIcon, InfoIcon, MicIcon } from './icons'
+import { AlertIcon, InfoIcon } from './icons'
 import { Toast } from './Toast'
 import Orb from './motion/Orb'
 
@@ -47,15 +47,6 @@ export function NoVoiceToast({ lang, where, onClose }: { lang: string; where: 't
   return (
     <Toast lang={lang} onDismiss={onClose} testId="no-speech-help">
       {noSpeechText(lang, where)}
-    </Toast>
-  )
-}
-
-/** "Microphone is blocked": a dynamic message, so it goes in the toast layer too. */
-export function MicBlockedToast({ lang, onClose }: { lang: string; onClose: () => void }) {
-  return (
-    <Toast lang={lang} onDismiss={onClose} icon={<MicIcon className="h-5 w-5" />} testId="mic-blocked">
-      {tr(lang, 'mic_blocked')}
     </Toast>
   )
 }

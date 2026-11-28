@@ -13,7 +13,7 @@ const CATEGORY: Record<string, string> = { pregnant: 'Pregnant woman', mother: '
 
 function Cell({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="border border-line-strong px-2.5 py-1.5">
+    <div className="min-w-0 border border-line-strong px-2.5 py-1.5 [overflow-wrap:anywhere]">
       <div className="text-[11px] text-mute">{label}</div>
       <div className="min-h-5 font-semibold">{value || '—'}</div>
     </div>
@@ -57,7 +57,7 @@ export default function AnmRegisterPrint() {
             </div>
           </header>
 
-          <section className="grid grid-cols-4 gap-0">
+          <section className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-0">
             <Cell label="Reg. no." value={`BR-${String(b.id).padStart(4, '0')}`} />
             <Cell label="Name" value={<>{b.name_latin} {b.name_native !== b.name_latin && <span className="font-normal">({b.name_native})</span>}</>} />
             <Cell label="Relation" value={b.relation_type ? `${RELATION[b.relation_type]} ${b.relation_name}` : ''} />
@@ -81,7 +81,7 @@ export default function AnmRegisterPrint() {
           <h2 className="mb-2 mt-6 text-base font-semibold">Visits</h2>
           {/* On a phone the A4 table scrolls sideways on its own; on paper it is full width. */}
           <div className="-mx-1 overflow-x-auto px-1 print:mx-0 print:overflow-visible print:px-0" tabIndex={0} role="region" aria-label="Visits table">
-          <table className="w-full min-w-[680px] border-collapse text-xs print:min-w-0" data-testid="register-visits">
+          <table className="w-full min-w-[680px] border-collapse text-xs [overflow-wrap:anywhere] print:min-w-0" data-testid="register-visits">
             <thead>
               <tr className="bg-sunk print:bg-white">
                 {['#', 'Date', 'Type', 'Month', 'BP', 'Weight (kg)', 'Medicines', 'Danger signs', 'Next date', 'High risk', 'Confirmed', 'ANM sign'].map((h) => (

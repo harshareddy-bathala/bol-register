@@ -16,6 +16,7 @@
  "unknown_person": "{name} புதியவரா?",
  "missing_name": "யார் வீட்டுக்குப் போனீர்கள்? பெயர் சொல்லுங்கள்.",
  "ambiguous": "{rel} {name} ஆ?",
+ "ambiguous_village": "{village} ஊர் {rel} {name} ஆ?",
  "saved": "சேமிக்கப்பட்டது.",
  "reask": {
   "bp": "BP மீண்டும் சொல்லுங்கள்.",

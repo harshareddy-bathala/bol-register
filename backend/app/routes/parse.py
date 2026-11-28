@@ -23,6 +23,7 @@ class ParseContext(BaseModel):
     fields: Optional[dict[str, Any]] = None
     beneficiary_id: Optional[int] = None
     expect: Optional[str] = None
+    candidates: Optional[list[int]] = Field(default=None, max_length=10)  # namesakes being chosen between
 
 
 class ParseIn(BaseModel):

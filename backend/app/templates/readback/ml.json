@@ -16,6 +16,7 @@
  "unknown_person": "{name} പുതിയ ആളാണോ?",
  "missing_name": "ആരുടെ വീട്ടിൽ പോയി? പേര് പറയൂ.",
  "ambiguous": "{rel} {name} ആണോ?",
+ "ambiguous_village": "{village}-ലെ {rel} {name} ആണോ?",
  "saved": "സേവ് ചെയ്തു.",
  "reask": {
   "bp": "BP വീണ്ടും പറയൂ.",

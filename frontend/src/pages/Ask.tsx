@@ -10,7 +10,7 @@ import DueCard from '../components/DueCard'
 import Footer from '../components/Footer'
 import { plain } from '../components/format'
 import Header from '../components/Header'
-import { QuestionIcon } from '../components/icons'
+import { MicIcon, QuestionIcon } from '../components/icons'
 import Orb from '../components/motion/Orb'
 import TypeInstead from '../components/TypeInstead'
 import { useT } from '../i18n'
@@ -20,10 +20,10 @@ import MicButton from '../components/MicButton'
 import Chip from '../components/ui/Chip'
 import { useMedia } from '../lib/useMedia'
 import { speechSupported } from '../voice/speech'
-import { MicBlockedToast, NoVoiceChip, NoVoiceToast } from '../components/FlowBanner'
+import { NoVoiceChip, NoVoiceToast } from '../components/FlowBanner'
 import { Toast, ToastLayer } from '../components/Toast'
 import { useLevelMeter } from '../voice/useLevelMeter'
-import { useRecognizer } from '../voice/useRecognizer'
+import { recErrorKey, useRecognizer } from '../voice/useRecognizer'
 
 export default function Ask({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
@@ -52,20 +52,20 @@ export default function Ask({ profile }: { profile: Profile | null }) {
   const desktop = useMedia('(min-width: 1024px)')
   const speechOk = speechSupported()
   const [voiceHelp, setVoiceHelp] = useState(false)
-  const [micBlocked, setMicBlocked] = useState(false)
+  const [micError, setMicError] = useState<string | null>(null) // i18n key of a listening error
   const press = () => {
     if (busy || listening) return
     tts.stop()
     pressedAt.current = Date.now()
     setListening(true)
-    setMicBlocked(false)
+    setMicError(null)
     void meter.start()
     void rec.hold(languages[0] ?? lang).then((text) => {
       meter.stop()
       setListening(false) // also when the browser refused the mic while she still holds the orb
-      const err = rec.lastError()
-      if (!text.trim() && (err === 'not-allowed' || err === 'audio-capture')) setMicBlocked(true)
-      if (text.trim()) void ask(text.trim())
+      if (text.trim()) return void ask(text.trim())
+      // Never silent: the mic or speech-service problem, else "I didn't hear anything".
+      setMicError(recErrorKey(rec.lastError()) ?? 'empty')
     })
   }
   const release = () => {
@@ -168,7 +168,11 @@ export default function Ask({ profile }: { profile: Profile | null }) {
             {t('network_error')}
           </Toast>
         )}
-        {micBlocked && <MicBlockedToast lang={lang} onClose={() => setMicBlocked(false)} />}
+        {micError && (
+          <Toast lang={lang} onDismiss={() => setMicError(null)} icon={<MicIcon className="h-5 w-5" />} testId="mic-error">
+            {t(micError)}
+          </Toast>
+        )}
         {voiceHelp && <NoVoiceToast lang={lang} where="ask" onClose={() => setVoiceHelp(false)} />}
       </ToastLayer>
     </div>

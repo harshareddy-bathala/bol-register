@@ -458,6 +458,15 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 - Tests: **534 pytest**.
 - **Final check (05:30):** fresh clone of GitHub main (88c6e53), no `.env`, `docker compose build --no-cache` + up → health ok with no keys; acceptance, claim, offline, dictionary all pass. Live https://bol-register.fly.dev: acceptance 9/9 after every deploy, demo reset to the fresh seed.
 
+## Done (28 Nov 2026, afternoon): namesakes, offline screens, mic messages
+
+- **Namesakes:** two people with the same name AND the same relation are asked with the village ("Gonipeta ఊరి రమేష్ భార్య లక్ష్మి ఆ?", template `ambiguous_village` in all six languages). On the chooser she can answer with the village; the app sends `context.candidates` and the server picks the one namesake from that village (never when two share it). Verified in Chrome: typing "గోనిపేట" on the golden chooser picks Suresh's Lakshmi and keeps the other fields.
+- **Multi-word names** ("వెంకట సత్య లక్ష్మి", "Venkata Satya Laxmi"): 3- and 2-word windows match the full name first, so a plain "Lakshmi" does not steal it. Anusvara before k/g (వెంకట → vemkata) keys like "Venkata".
+- **Offline screens:** the build writes `/asset-list.json`; the service worker (v2) precaches every JS/CSS chunk at install and again after each load. People, Ask, a person and /anm now open offline even if never visited. A screen whose code still cannot load (or crashes) shows a calm message in her language with Today and Reload (`RouteBoundary`), not a blank page. Every ASHA screen sends a browser that never onboarded (and never skipped) to onboarding.
+- **Mic messages:** no microphone (`mic_missing`) and no speech service (`speech_network`) get their own words; on Ask an empty listen is never silent. The recognizer stops restarting after three instant empty ends (it could loop ~25×/s while held).
+- **Landing:** the language marquee is a still row (nothing moves on its own); the sticky phone CTA hides over the closing section and footer, and the navbar's button hides while it shows; a small orb splash only if fonts take over 250 ms. Human check, field tiles and the register page wrap at 200% zoom.
+- `e2e/offline.py` now also checks People offline (never opened) and the fallback with a removed chunk. Acceptance 8/8 + offline pass on a rebuilt image (keyed). **542 pytest.**
+
 ## Next
 
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
@@ -472,7 +481,7 @@ Team of agents: Lead (main session) triages and owns git/deploy; Designer "Meera
 
 - Incentive rates are sample values; per-ASHA attribution of visits does not exist yet (one ASHA per demo).
 - The claim early in a month is small (rolling dates spread the sample visits over the last 70 days).
-- Offline: lazy screens (Ask, People, Person) open offline only after they were visited once online (their chunks are cached on first use).
+- Offline: lazy screens need the service worker's first install online (it precaches every chunk then); before that, the fallback screen shows.
 
 - Keyed e2e: the first run right after a rebuild can be slow (cold Bulbul cache), so `e2e/m4.py` waits up to 30 s for the card to close after a high-risk save.
 - Not verified with a real microphone or phone in keyed mode either; the fake-mic run exercised the real MediaRecorder → Sarvam path.

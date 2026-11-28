@@ -15,6 +15,7 @@ import TrustRow from '../components/landing/TrustRow'
 import Tagline from '../components/landing/Tagline'
 import Languages from '../components/landing/Languages'
 import NavBar from '../components/landing/NavBar'
+import Orb from '../components/motion/Orb'
 import Privacy from '../components/landing/Privacy'
 import Scenes from '../components/landing/Scenes'
 import SiteFooter from '../components/landing/SiteFooter'
@@ -70,27 +71,40 @@ export default function Landing() {
   }, [])
 
   // Show the page once its fonts are in (bundled, so this is quick; at most
-  // 1.2 s): text set in a fallback font and then swapped would jump.
+  // 1.2 s): text set in a fallback font and then swapped would jump. Plain paper
+  // for the first 250 ms; only a slower load gets the small orb splash.
   const [fontsIn, setFontsIn] = useState(false)
+  const [splash, setSplash] = useState(false)
   useEffect(() => {
     let done = false
     const show = () => {
       if (!done) setFontsIn(true)
       done = true
     }
+    const slow = window.setTimeout(() => !done && setSplash(true), 250)
     const cap = window.setTimeout(show, 1200)
     requestAnimationFrame(() => void document.fonts?.ready.then(show, show))
-    return () => clearTimeout(cap)
+    return () => {
+      clearTimeout(slow)
+      clearTimeout(cap)
+    }
   }, [])
+  const [stickyOn, setStickyOn] = useState(false)
 
   return (
+    <>
+    {splash && !fontsIn && (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-paper" aria-hidden>
+        <Orb state="rest" size={64} />
+      </div>
+    )}
     <div className="min-h-dvh bg-paper text-ink" lang="en" style={fontsIn ? undefined : { visibility: 'hidden' }}>
       <div inert={checkFor !== null}>
-      <NavBar onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
+      <NavBar onApp={() => enter('/app')} onAnm={() => enter('/anm')} hideAppOnPhone={stickyOn} />
 
       <main>
         {/* Hero */}
-        <section data-pausable className="mx-auto grid max-w-[1240px] items-center gap-14 lg:items-start overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
+        <section data-pausable className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-center gap-14 lg:items-start overflow-x-clip px-[max(5vw,16px)] pb-20 pt-10 max-sm:gap-8 max-sm:pt-6 md:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-14 lg:pt-8">
           <Rise targets="children" className="min-w-0 lg:pt-[72px]">
             <h1 className="font-display text-hero tracking-[-0.02em] text-balance">Speak the visit. The register writes itself.</h1>
             <Tagline lang={heroLang} show={picked} />
@@ -129,7 +143,7 @@ export default function Landing() {
         <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
       </main>
       <SiteFooter />
-      <StickyCta onApp={() => enter('/app')} />
+      <StickyCta onApp={() => enter('/app')} onShow={setStickyOn} />
       </div>
 
       <HumanCheck
@@ -146,5 +160,6 @@ export default function Landing() {
         }}
       />
     </div>
+    </>
   )
 }

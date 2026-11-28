@@ -249,3 +249,9 @@ export const InfoIcon = ({ className }: P) => (
     <path d="M12 11v5M12 8h.01" />
   </svg>
 )
+
+export const CloudOffIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} aria-hidden>
+    <path d="M3 3l18 18M8.5 7.2A6 6 0 0 1 17.6 10 4 4 0 0 1 20 17.3M17 18H7a5 5 0 0 1-1.6-9.7" />
+  </svg>
+)

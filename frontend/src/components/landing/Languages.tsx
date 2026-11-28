@@ -1,4 +1,4 @@
-// Six languages: a slow marquee of the scripts, then one card where a visitor
+// Six languages: the scripts in one still, wrapping row, then one card where a visitor
 // picks a language, sees the sample visit, and can hear it in the browser's voice.
 import { SpeakerIcon } from '../icons'
 import Orb from '../motion/Orb'
@@ -37,12 +37,12 @@ export default function Languages({ lang, onChoose }: Props) {
         <h2 className="font-display mt-3 text-section">Her language. Her English words.</h2>
       </div>
 
-      {/* Marquee: two copies, the track moves half its width and loops */}
-      <div className="mt-12 flex w-max gap-12 marquee" aria-hidden>
-        {[...names, ...names, ...names, ...names].map((n, i) => (
-          <span key={i} className="text-[clamp(44px,7vw,88px)] font-medium leading-none text-mute">{n}</span>
+      {/* The six scripts, still (nothing on this page moves on its own) */}
+      <p className="mx-auto mt-10 flex max-w-[1000px] flex-wrap justify-center gap-x-6 gap-y-3 px-[max(5vw,16px)]" aria-hidden>
+        {DEMO_LANGS.map((l, i) => (
+          <span key={l} lang={l} className="text-[clamp(28px,7vw,56px)] font-medium leading-tight text-mute">{names[i]}</span>
         ))}
-      </div>
+      </p>
 
       <div className="sd-grow mx-auto mt-14 max-w-[720px] px-[max(5vw,16px)]">
         <div className="rounded-[32px] border border-line bg-surface p-6 sm:p-8">

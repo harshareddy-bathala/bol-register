@@ -13,7 +13,8 @@ export const NAV = [
   ['#privacy', 'Privacy'],
 ]
 
-export default function NavBar({ onApp, onAnm }: { onApp: () => void; onAnm: () => void }) {
+/** hideAppOnPhone: the sticky bottom bar already offers "Try a visit" (phones). */
+export default function NavBar({ onApp, onAnm, hideAppOnPhone = false }: { onApp: () => void; onAnm: () => void; hideAppOnPhone?: boolean }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
@@ -35,7 +36,7 @@ export default function NavBar({ onApp, onAnm }: { onApp: () => void; onAnm: () 
           <Button variant="ghost" onClick={onAnm} className="max-sm:hidden" data-testid="nav-anm">
             See the ANM dashboard
           </Button>
-          <Button onClick={onApp} data-testid="nav-app">
+          <Button onClick={onApp} data-testid="nav-app" className={`transition-opacity ${hideAppOnPhone ? 'max-sm:pointer-events-none max-sm:invisible max-sm:opacity-0' : ''}`}>
             <span>Try a visit<span className="max-sm:hidden"> — 2 min</span></span>
           </Button>
           <button

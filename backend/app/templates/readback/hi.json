@@ -16,6 +16,7 @@
  "unknown_person": "क्या {name} नई हैं?",
  "missing_name": "किसके घर गईं? नाम बताइए।",
  "ambiguous": "{rel} {name}?",
+ "ambiguous_village": "{village} गाँव वाली {rel} {name}?",
  "saved": "सेव हो गया।",
  "reask": {
   "bp": "BP फिर से बताइए।",

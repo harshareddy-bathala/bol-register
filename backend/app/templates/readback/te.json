@@ -16,6 +16,7 @@
  "unknown_person": "{name} కొత్త వాళ్ళా?",
  "missing_name": "ఎవరి ఇంటికి వెళ్ళారు? పేరు చెప్పండి.",
  "ambiguous": "{rel} {name} ఆ?",
+ "ambiguous_village": "{village} ఊరి {rel} {name} ఆ?",
  "saved": "సేవ్ అయింది.",
  "reask": {
   "bp": "BP మళ్ళీ చెప్పండి.",

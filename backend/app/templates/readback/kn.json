@@ -16,6 +16,7 @@
  "unknown_person": "{name} ಹೊಸಬರಾ?",
  "missing_name": "ಯಾರ ಮನೆಗೆ ಹೋಗಿದ್ದಿರಿ? ಹೆಸರು ಹೇಳಿ.",
  "ambiguous": "{rel} {name} ನಾ?",
+ "ambiguous_village": "{village} ಊರಿನ {rel} {name} ನಾ?",
  "saved": "ಸೇವ್ ಆಯಿತು.",
  "reask": {
   "bp": "BP ಮತ್ತೆ ಹೇಳಿ.",

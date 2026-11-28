@@ -6,6 +6,7 @@
 import { ANSWER_PHASES, type FlowState, type Phase, type Source } from './flowState'
 import { speechSupported } from './speech'
 import type { Heard, useCapture } from './useCapture'
+import { recErrorKey } from './useRecognizer'
 import type { LevelStats, useLevelMeter } from './useLevelMeter'
 import type { useSpeak } from './useSpeak'
 
@@ -80,11 +81,11 @@ export function micControls(k: MicKit) {
    * "I didn't hear anything".
    */
   const micBlocked = (back: Phase | null): boolean => {
-    const err = rec.lastError()
-    if (err !== 'not-allowed' && err !== 'audio-capture') return false
+    const key = recErrorKey(rec.lastError())
+    if (!key) return false
     meter.stop()
     // On an open card the message shows in the card's own caption; otherwise as a toast.
-    go(back ?? 'retry', { resume: null, message: t('mic_blocked'), showText: false })
+    go(back ?? 'retry', { resume: null, message: t(key), showText: false })
     return true
   }
 

@@ -187,6 +187,8 @@ export function useVoiceFlow(opts: {
     try {
       res = await api.parse(text, st.lang, langs(), {
         fields: st.draft.fields, beneficiary_id: st.personId ?? undefined, expect: st.expect ?? undefined,
+        // "Which Lakshmi?": she may answer with the village instead of yes/no
+        candidates: st.personStep === 'pick' ? st.draft.beneficiary_candidates.map((c) => c.id) : undefined,
       })
     } catch {
       if (id === run.current) go(prev, { message: t('network_error') })

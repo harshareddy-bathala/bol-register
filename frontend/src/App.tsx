@@ -5,6 +5,7 @@ import { checkUrl, markVerified } from './api/human'
 import type { Profile } from './api/types'
 import { useFetch } from './api/useFetch'
 import RequireHuman from './components/RequireHuman'
+import RouteBoundary from './components/RouteBoundary'
 import { isLang, LangProvider } from './i18n'
 import { isOnboarded } from './lib/firstRun'
 import { mergeProfile } from './lib/profile'
@@ -34,6 +35,11 @@ function Splash() {
 /** First run goes to onboarding; checked when the route renders, so "skip" takes effect at once. */
 function Home({ profile }: { profile: Profile | null }) {
   return isOnboarded() ? <Today profile={profile} /> : <Navigate to="/app/welcome" replace />
+}
+
+/** Every ASHA screen, not only Today, sends a browser with no profile (and no skip) to onboarding. */
+function FirstRun({ children }: { children: React.ReactNode }) {
+  return isOnboarded() ? <>{children}</> : <Navigate to="/app/welcome" replace />
 }
 
 /** A write was refused for a missing human check: go through the check and come back. */
@@ -70,14 +76,15 @@ export default function App() {
     <LangProvider lang={lang}>
       <BrowserRouter>
         <HumanRedirect />
+        <RouteBoundary>
         <Suspense fallback={<Splash />}>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={gate(<Home profile={profile} />)} />
             <Route path="/app/welcome" element={gate(<Onboarding onSaved={reload} />)} />
-            <Route path="/app/ask" element={gate(<Ask profile={profile} />)} />
-            <Route path="/app/people" element={gate(<People />)} />
-            <Route path="/app/person/:id" element={gate(<Person />)} />
+            <Route path="/app/ask" element={gate(<FirstRun><Ask profile={profile} /></FirstRun>)} />
+            <Route path="/app/people" element={gate(<FirstRun><People /></FirstRun>)} />
+            <Route path="/app/person/:id" element={gate(<FirstRun><Person /></FirstRun>)} />
             <Route path="/anm" element={gate(<Anm />)} />
             <Route path="/anm/register/:id" element={gate(<AnmRegisterPrint />)} />
             {/* Old paths (before the landing page) */}
@@ -90,6 +97,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </RouteBoundary>
       </BrowserRouter>
     </LangProvider>
   )

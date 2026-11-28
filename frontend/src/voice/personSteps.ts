@@ -104,6 +104,9 @@ export function personSteps(k: FlowKit) {
       const cands = d.beneficiary_candidates
       if (res.intent === 'confirm_yes') return choose(cands[0])
       if (res.intent === 'confirm_no' && cands.length === 2) return choose(cands[1])
+      // She named the village ("Rapthadu"): the server picked that namesake.
+      const picked = res.intent === 'person' && cands.find((c) => c.id === res.fields.person?.value?.beneficiary_id)
+      if (picked) return choose(picked)
       k.go('choosing_person')
       return ask(d.prompt)
     }

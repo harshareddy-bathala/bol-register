@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { markVerified } from '../api/human'
 import { tr } from '../i18n'
-import MorphText from './motion/MorphText'
 import Orb from './motion/Orb'
 import { ShieldIcon } from './icons'
 import Sheet from './ui/Sheet'
@@ -113,9 +112,10 @@ export default function HumanCheck({ open, lang, onClose, onVerified }: Props) {
 
   return (
     <Sheet open={open} onClose={step === 'checking' ? undefined : onClose} label={t('title')} testId="human-check">
-      <div className="flex flex-col items-center px-6 pb-7 pt-6 text-center">
+      {/* Scrolls on its own and stays fluid, so the button is reachable even at 200% zoom. */}
+      <div className="flex min-h-0 flex-col items-center overflow-y-auto px-4 pb-7 pt-6 text-center sm:px-6">
         <Orb state={orb} size={84} icon={step === 'verified' ? undefined : <ShieldIcon className="orb-icon" />} />
-        <h2 className="font-display mt-5 text-[28px] leading-tight text-ink">{t('title')}</h2>
+        <h2 className="font-display mt-5 max-w-full text-[28px] leading-tight text-ink [overflow-wrap:anywhere]">{t('title')}</h2>
         {lang !== 'en' && <p className="text-sm text-mute">{en('title')}</p>}
         <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-ink-2">{t('body')}</p>
 
@@ -125,10 +125,10 @@ export default function HumanCheck({ open, lang, onClose, onVerified }: Props) {
           disabled={step === 'checking' || step === 'verified'}
           data-testid="human-check-button"
           aria-live="polite"
-          className="press mt-6 flex min-h-14 w-full max-w-xs items-center justify-center gap-3 rounded-full bg-ink px-6 text-[17px] font-medium text-paper disabled:opacity-90"
+          className="press mt-6 flex min-h-14 w-full max-w-xs shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-4 py-2 text-[17px] font-medium text-paper disabled:opacity-90 sm:gap-3 sm:px-6"
         >
           <span
-            className={`grid h-6 w-6 place-items-center rounded-md border-[1.5px] ${step === 'verified' ? 'border-paper bg-paper text-ink' : 'border-paper/70'}`}
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border-[1.5px] ${step === 'verified' ? 'border-paper bg-paper text-ink' : 'border-paper/70'}`}
             aria-hidden
           >
             {step === 'verified' && (
@@ -138,7 +138,8 @@ export default function HumanCheck({ open, lang, onClose, onVerified }: Props) {
             )}
             {step === 'checking' && <span className="h-2 w-2 animate-pulse rounded-full bg-paper" />}
           </span>
-          <MorphText>{label}</MorphText>
+          {/* Plain text (a morph never wraps): the label must fit at 200% zoom too */}
+          <span className="min-w-0 text-balance [overflow-wrap:anywhere]">{label}</span>
         </button>
 
         <p className="mt-3 min-h-5 text-sm" role="status" data-testid="human-check-status">

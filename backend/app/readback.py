@@ -130,7 +130,11 @@ def reask(field: str, lang: str) -> str:
     return T[lang]["reask"].get(field, T[lang]["no_fields"])
 
 
-def ambiguous_question(name: str, rel: str, lang: str) -> str:
+def ambiguous_question(name: str, rel: str, lang: str, village: str | None = None) -> str:
+    """"రమేష్ భార్య లక్ష్మి ఆ?"; with `village` when the namesakes share the relation
+    too: "Rapthadu ఊరి రమేష్ భార్య లక్ష్మి ఆ?"."""
+    if village:
+        return T[lang]["ambiguous_village"].format(name=name, rel=rel, village=village)
     return T[lang]["ambiguous"].format(name=name, rel=rel)
 
 
