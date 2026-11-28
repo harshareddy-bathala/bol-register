@@ -11,6 +11,9 @@ const figures = {
   padlock: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Padlock }))),
   plot: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Plot }))),
   relay: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Relay }))),
+  phone: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Phone }))),
+  laptop: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Laptop }))),
+  plug: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Plug }))),
 }
 
 export type FigureName = keyof typeof figures

@@ -10,7 +10,6 @@ import { ArrowIcon } from '../components/icons'
 import Closing from '../components/landing/Closing'
 import ForAnm from '../components/landing/ForAnm'
 import DemoLangChips from '../components/landing/DemoLangChips'
-import DependsOn from '../components/landing/DependsOn'
 import HeroDemo from '../components/landing/HeroDemo'
 import Impact from '../components/landing/Impact'
 import TrustRow from '../components/landing/TrustRow'
@@ -20,11 +19,12 @@ import NavBar from '../components/landing/NavBar'
 import Orb from '../components/motion/Orb'
 import Privacy from '../components/landing/Privacy'
 import Problem from '../components/landing/Problem'
-import RecoveryList from '../components/landing/RecoveryList'
+import RunsOn from '../components/landing/RunsOn'
 import Scenes from '../components/landing/Scenes'
 import SiteFooter from '../components/landing/SiteFooter'
 import Statement from '../components/landing/Statement'
 import Steps from '../components/landing/Steps'
+import WhoFor from '../components/landing/WhoFor'
 import WhyVoice from '../components/landing/WhyVoice'
 import Button from '../components/ui/Button'
 import type { DemoLang } from '../components/landing/demoScript'
@@ -104,6 +104,41 @@ export default function Landing() {
   }, [])
   const [stickyOn, setStickyOn] = useState(false)
 
+  // A reload keeps her place. The browser cannot restore it by itself here: the
+  // page draws after the script loads, and sections below the fold start at a
+  // placeholder height (.cv-auto). So the position is saved on leave and, on a
+  // reload, every section lays out once at its real height before scrolling back.
+  useEffect(() => {
+    const KEY = 'bol-register.landing-y'
+    const save = () => {
+      try {
+        sessionStorage.setItem(KEY, String(Math.round(window.scrollY)))
+      } catch {
+        /* private mode: nothing to keep */
+      }
+    }
+    window.addEventListener('pagehide', save)
+    return () => window.removeEventListener('pagehide', save)
+  }, [])
+  useEffect(() => {
+    if (!fontsIn) return
+    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+    let y = 0
+    try {
+      y = Number(sessionStorage.getItem('bol-register.landing-y')) || 0
+    } catch {
+      /* nothing saved */
+    }
+    if (nav?.type !== 'reload' || y <= 0 || window.location.hash) return
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    const root = document.documentElement
+    root.classList.add('cv-off')
+    requestAnimationFrame(() => {
+      window.scrollTo(0, y)
+      requestAnimationFrame(() => root.classList.remove('cv-off'))
+    })
+  }, [fontsIn])
+
   return (
     <>
     {splash && !fontsIn && (
@@ -149,18 +184,21 @@ export default function Landing() {
 
         <Statement />
         <Problem />
+        <WhoFor />
         <WhyVoice />
         <Steps lang={pageLang} />
         <Scenes lang={pageLang} />
-        <RecoveryList />
         <ForAnm onOpen={() => enter('/anm')} />
         <Languages lang={pageLang} onChoose={choose} />
-        <DependsOn />
+        <RunsOn />
         <Impact />
         <Privacy />
-        <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
       </main>
-      <SiteFooter />
+      {/* The closing section pins at the bottom of the screen while the footer slides up over it. */}
+      <div className="relative">
+        <Closing onApp={() => enter('/app')} onAnm={() => enter('/anm')} />
+        <SiteFooter />
+      </div>
       <StickyCta onApp={() => enter('/app')} onShow={setStickyOn} />
       </div>
 

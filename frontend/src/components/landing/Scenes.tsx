@@ -9,6 +9,8 @@ import { SCENARIOS, sceneLines, type Scenario } from './scenarioData'
 import StableText from './StableText'
 
 const SCENE_LANGS = ['te', 'hi', 'ta']
+// Every hard case in a word or two (the cards below show them in action).
+const HANDLES = ['Noise', 'Accents', 'Mixed languages', 'Misheard numbers', 'Same names', 'No signal']
 import SceneOutcome from './SceneOutcome'
 
 export default function Scenes({ lang = 'te' }: { lang?: string }) {
@@ -54,6 +56,11 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
       <p className="text-caption font-medium uppercase tracking-[0.12em] text-mute">When things go wrong</p>
       <h2 className="font-display mt-3 max-w-2xl text-section">Built for a noisy doorstep.</h2>
       <p className="mt-4 max-w-md text-lead text-ink-2">Nothing is ever saved on a guess.</p>
+      <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="It handles">
+        {HANDLES.map((h) => (
+          <li key={h} className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-caption font-medium text-ink">{h}</li>
+        ))}
+      </ul>
       {!pin && <p className="mt-6 flex items-center gap-2 text-caption font-medium text-mute">Swipe through 7 cases <ArrowIcon className="h-4 w-4" /></p>}
     </div>
   )

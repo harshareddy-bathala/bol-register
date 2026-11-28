@@ -27,7 +27,12 @@ export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
         </blockquote>
         <figcaption className="mt-3 text-small text-ink-2">
           “Lakshmi is eight months pregnant, BP 130 by 90, I gave iron tablets, next checkup on the 20th.”
-          <span className="mt-2 block text-mute">Saved as: Lakshmi · month 8 · BP 130/90 · iron (IFA) given · next visit on the 20th, after she says “అవును” (yes). The lower BP number is 90, so it is flagged high risk and goes to the nurse in red.</span>
+          <span className="mt-3 flex flex-wrap gap-1.5" aria-label="Saved as">
+            {['Lakshmi', '8 months', 'BP 130/90', 'Iron given', 'Next: the 20th'].map((x) => (
+              <span key={x} className="rounded-full border border-line-strong px-2.5 py-1 text-caption font-medium text-ink">{x}</span>
+            ))}
+            <span className="rounded-full bg-risk-bg px-2.5 py-1 text-caption font-semibold text-risk">High risk</span>
+          </span>
         </figcaption>
       </figure>
       <ol className="mt-14 flex flex-col gap-6 max-sm:-mx-4 max-sm:mt-8 max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 lg:grid lg:grid-cols-3">
