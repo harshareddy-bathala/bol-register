@@ -63,6 +63,28 @@ export function tr(lang: string, key: string, vars: Record<string, string | numb
   return raw.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
 }
 
+/** The same fixed message in another language: finds which key `text` is in `from`
+ * and returns that key in `to`. Null when `text` is not one fixed string (e.g. a
+ * read-back built on the server). Used for the small gloss under a message that is
+ * in her spoken language while the screen is in another. */
+export function retranslate(text: string, from: string, to: string): string | null {
+  if (!isLang(from) || from === to || !text) return null
+  // Server prompts end with "." / "।" where the i18n string has none.
+  const bare = (s: string) => s.trim().replace(/[\s.।?!]+$/u, '')
+  const want = bare(text)
+  const walk = (node: unknown, path: string): string | null => {
+    if (typeof node === 'string') return bare(node) === want ? path : null
+    if (!node || typeof node !== 'object') return null
+    for (const [k, v] of Object.entries(node as Dict)) {
+      const hit = walk(v, path ? `${path}.${k}` : k)
+      if (hit) return hit
+    }
+    return null
+  }
+  const key = walk(DICTS[from], '')
+  return key ? tr(to, key) : null
+}
+
 const LangContext = createContext<Lang>('te')
 
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {

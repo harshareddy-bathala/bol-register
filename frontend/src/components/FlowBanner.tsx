@@ -2,7 +2,7 @@
 // blocked, the switch-language offer) is a toast in the fixed layer above the
 // orb (components/Toast.tsx). The one lasting warning, no voice in this browser,
 // is a compact chip in a slot that exists from the first paint.
-import { LANG_NAMES, tr } from '../i18n'
+import { LANG_NAMES, retranslate, tr, useT } from '../i18n'
 import type { FlowState } from '../voice/flowState'
 import { isAppleMobile } from '../voice/speech'
 import { AlertIcon, InfoIcon } from './icons'
@@ -54,6 +54,10 @@ export function NoVoiceToast({ lang, where, onClose }: { lang: string; where: 't
 /** Flow messages ("say it again", errors, the switch-language offer) for the toast layer. */
 export function FlowNotice({ state, onSwitchLang, onDismiss }: { state: FlowState; onSwitchLang: (l: string) => void; onDismiss: () => void }) {
   const t = (k: string, v?: Record<string, string | number>) => tr(state.lang, k, v)
+  // The message follows the language she spoke; when the screen is in another
+  // one, a small line underneath says the same thing in the screen's language.
+  const { lang: uiLang } = useT()
+  const gloss = retranslate(state.message, state.lang, uiLang)
   if (state.phase === 'processing' && !state.draft) {
     return <p className="pointer-events-auto mx-auto w-fit rounded-full border border-line bg-surface px-4 py-2 text-center text-[15px] text-ink-2 shadow-sm">{t('processing')}</p>
   }
@@ -76,6 +80,9 @@ export function FlowNotice({ state, onSwitchLang, onDismiss }: { state: FlowStat
       }
     >
       <p className={`font-semibold ${state.showText ? 'text-2xl' : 'text-[17px]'}`}>{state.message}</p>
+      {gloss && gloss !== state.message && (
+        <p className="mt-0.5 text-[13px] font-normal opacity-80" lang={uiLang} data-testid="flow-message-gloss">{gloss}</p>
+      )}
     </Toast>
   )
 }
