@@ -507,11 +507,10 @@ Per chat:
 - **"Made for two people":** the ASHA panel's exploded Hairline `Phone` (its internal layers) is replaced by `illustrations/AshaPhone.tsx`: a closed phone in the same isometric line style with the app on screen (register card filling in, one red BP row, the orb listening) and her Telugu words in a speech bubble. Static SVG, `--hairline-*` tokens, checked in light and dark.
 - **Deck:** `frontend/public/bol-register-deck.pdf` (copy of `~/Projects/demo/deck/bol-register-deck.pdf`, 14 pages, 386 KB), served at `/bol-register-deck.pdf` and linked from the hero and footer (`DECK_URL`).
 - Checks: 546 pytest pass; acceptance 8/8 locally and on a **fresh GitHub clone with `docker compose up --build`, no keys, no `.env`**; no page errors.
-- Not done here: `fly deploy` (blocked in this session; run it by hand) and the YouTube link (not uploaded yet).
+- Deployed to Fly (run by hand). Demo video: https://youtu.be/nHQr-iJVI58 (4K upload), linked from the landing page and README. YouTube thumbnail: `~/Projects/demo/video/thumbnail.jpg`.
 
 ## Next
 
-- Fill in `DEMO_VIDEO_URL` in `frontend/src/components/landing/links.ts` (shows as "(soon)" until then) and the video link at the top of the README.
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
   - hold-to-talk in the tab bar and on Ask
