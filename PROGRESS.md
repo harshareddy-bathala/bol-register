@@ -500,9 +500,18 @@ Per chat (tested at 1366x685, the reported laptop, plus 1280x720, 1440x900, 768x
 - "Hears her" uses the Hairline dish figure.
 - Checked: acceptance 8/8, no console errors, no horizontal scroll at any scroll position on any of the six sizes.
 
+## Done (29 Nov 2026, final pass before submission)
+
+Per chat:
+- **"Built for a noisy doorstep":** all seven cards share the tallest card's height while the row slides (473 px desktop, 522 px phone, measured); the "No signal" card's orb rests without moving (new `still` prop on `Orb`, `data-still` turns its animations off).
+- **"Made for two people":** the ASHA panel's exploded Hairline `Phone` (its internal layers) is replaced by `illustrations/AshaPhone.tsx`: a closed phone in the same isometric line style with the app on screen (register card filling in, one red BP row, the orb listening) and her Telugu words in a speech bubble. Static SVG, `--hairline-*` tokens, checked in light and dark.
+- **Deck:** `frontend/public/bol-register-deck.pdf` (copy of `~/Projects/demo/deck/bol-register-deck.pdf`, 14 pages, 386 KB), served at `/bol-register-deck.pdf` and linked from the hero and footer (`DECK_URL`).
+- Checks: 546 pytest pass; acceptance 8/8 locally and on a **fresh GitHub clone with `docker compose up --build`, no keys, no `.env`**; no page errors.
+- Not done here: `fly deploy` (blocked in this session; run it by hand) and the YouTube link (not uploaded yet).
+
 ## Next
 
-- Fill in `DEMO_VIDEO_URL` and `DECK_URL` in `frontend/src/components/landing/links.ts` (they show as "(soon)" until then) and the two links at the top of the README.
+- Fill in `DEMO_VIDEO_URL` in `frontend/src/components/landing/links.ts` (shows as "(soon)" until then) and the video link at the top of the README.
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
   - hold-to-talk in the tab bar and on Ask
