@@ -1,12 +1,11 @@
 // Links shown on the landing page (hero trust row and footer).
 //
-// PLACEHOLDERS — fill these in before submitting:
-//   DEMO_VIDEO_URL: the YouTube link of the ≤3-minute demo
-//   DECK_URL:       the pitch deck PDF (e.g. a GitHub release asset or Drive link)
-// While a value is empty, the page shows the label as plain "coming soon" text
+// DEMO_VIDEO_URL: the YouTube link of the ≤3-minute demo (fill in once uploaded).
+// DECK_URL:       the pitch deck PDF, served by the app itself from public/.
+// While a value is empty, the page shows the label as plain "soon" text
 // instead of a dead link.
 export const DEMO_VIDEO_URL = ''
-export const DECK_URL = ''
+export const DECK_URL = '/bol-register-deck.pdf'
 
 export const REPO_URL = 'https://github.com/harshareddy-bathala/bol-register'
 

@@ -80,11 +80,11 @@ export default function Scenes({ lang = 'te' }: { lang?: string }) {
     >
       <div className={pin ? 'sticky top-[var(--nav-h)] flex h-[var(--screen)] items-center overflow-hidden' : 'py-20'}>
         {heading}
-        <div ref={lane} className={pin ? 'min-w-0 flex-1 self-stretch' : ''}>
+        <div ref={lane} className={pin ? 'flex min-w-0 flex-1 items-center self-stretch' : ''}>
           <div
             ref={track}
             {...(pin ? {} : { tabIndex: 0, role: 'region', 'aria-label': 'Failure cases, scroll sideways' })}
-            className={`flex gap-5 will-change-transform ${pin ? 'h-full w-max items-center pl-6 pr-[max(5vw,16px)]' : 'mt-10 snap-x snap-mandatory overflow-x-auto px-[max(5vw,16px)] pb-4'}`}
+            className={`flex gap-5 will-change-transform ${pin ? 'w-max items-stretch pl-6 pr-[max(5vw,16px)]' : 'mt-10 snap-x snap-mandatory overflow-x-auto px-[max(5vw,16px)] pb-4'}`}
           >
             {SCENARIOS.map((s, i) => <SceneCard key={s.id} s={s} n={i + 1} lang={lang} />)}
           </div>
@@ -112,7 +112,7 @@ function SceneCard({ s, n, lang }: { s: Scenario; n: number; lang: string }) {
           <StableText variants={all.map((x) => x.said || s.saidNote)} langs={SCENE_LANGS} active={at} />
         </p>
         <div className="flex items-start gap-2">
-          <Orb state={s.orb} tone={s.tone} size={30} icon={null} />
+          <Orb state={s.orb} tone={s.tone} size={30} icon={null} still={s.still} />
           <div className="pt-1">
             <p className={`text-[15px] font-semibold leading-snug ${s.tone === 'risk' ? 'text-risk' : 'text-ink'}`}><StableText variants={all.map((x) => x.reply)} langs={SCENE_LANGS} active={at} /></p>
             <p className="mt-0.5 text-[12.5px] text-mute" lang="en">{s.gloss}</p>

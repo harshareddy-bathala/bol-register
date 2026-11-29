@@ -16,9 +16,11 @@ interface Props {
   className?: string
   /** A shared name for route morphs (View Transitions), e.g. "orb". */
   vtName?: string
+  /** Draw the state without any motion. */
+  still?: boolean
 }
 
-export default function Orb({ state, size = 96, level = 0, tone, icon, className = '', vtName }: Props) {
+export default function Orb({ state, size = 96, level = 0, tone, icon, className = '', vtName, still }: Props) {
   const style = {
     '--size': `${size}px`,
     '--lv': state === 'listening' ? Math.min(1, Math.max(0, level)).toFixed(3) : 0,
@@ -26,7 +28,7 @@ export default function Orb({ state, size = 96, level = 0, tone, icon, className
   } as CSSProperties
   const glyph = icon === undefined ? state === 'saved' ? <CheckIcon className="orb-icon" /> : <MicIcon className="orb-icon" /> : icon
   return (
-    <span className={`orb ${className}`} data-state={state} data-tone={tone} style={style} aria-hidden>
+    <span className={`orb ${className}`} data-state={state} data-tone={tone} data-still={still || undefined} style={style} aria-hidden>
       <span className="orb-halo" />
       <span className="orb-halo" />
       <span className="orb-core">

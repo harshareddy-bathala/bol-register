@@ -17,6 +17,7 @@ export interface Scenario {
   gloss: string
   orb: OrbState
   tone?: 'risk'
+  still?: boolean // a resting orb that does not move
   result: Result
 }
 
@@ -106,7 +107,7 @@ export const SCENARIOS: Scenario[] = [
     text: 'The visit waits on the phone as an amber card and goes through on its own when the signal is back. Nothing is lost, nothing is sent twice.',
     said: 'లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై…',
     reply: 'నెట్‌వర్క్ లేదు. ఫోన్‌లో సేవ్ చేశాను, నెట్‌వర్క్ వచ్చాక పంపుతాను.', gloss: 'No network. Saved on the phone; it will be sent when the network is back.',
-    orb: 'thinking', result: 'waiting',
+    orb: 'rest', still: true, result: 'waiting',
   },
   {
     id: 'risk', tab: 'High risk', title: 'BP at 140/90, swollen feet',

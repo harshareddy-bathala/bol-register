@@ -11,7 +11,6 @@ const figures = {
   padlock: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Padlock }))),
   plot: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Plot }))),
   relay: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Relay }))),
-  phone: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Phone }))),
   laptop: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Laptop }))),
   dish: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Dish }))),
   plug: lazy(() => import('@lucasmarkes/hairline/react').then((m) => ({ default: m.Plug }))),
