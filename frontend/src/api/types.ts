@@ -238,7 +238,7 @@ export interface PersonDetail {
 
 export interface AskResult {
   /** 'question': any other question about her register (the LLM with a key, else rules). */
-  intent: 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'question' | 'unclear'
+  intent: 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'question' | 'advice' | 'unclear'
   day: 'today' | 'tomorrow' | null
   date: string | null
   answer_text: string

@@ -37,6 +37,13 @@ router = APIRouter(prefix="/api", tags=["ask"])
 
 # Words that make a "today"/"tomorrow" question about something other than the due list.
 RISK_WORDS = ("risk", "high risk", "danger", "రిస్క్", "ప్రమాదం", "रिस्क", "खतरा", "ரிஸ்க்", "ರಿಸ್ಕ್", "റിസ്ക്")
+# Medicine or treatment advice: never answered, by rules or the LLM. She is sent to the ANM or doctor.
+ADVICE_WORDS = ("should i give", "should she take", "should she get", "what medicine should", "which medicine should",
+                "what medicine to give", "what to give", "what treatment", "how to treat", "dose", "dosage", "cure",
+                "ఏ మందు ఇవ్వాలి", "ఏ మాత్ర ఇవ్వాలి", "ఏం ఇవ్వాలి", "ఏమి ఇవ్వాలి", "ఇవ్వాలా", "చికిత్స",
+                "कौन सी दवा दूं", "कौन सी दवा देनी", "क्या दवा दूं", "क्या देना चाहिए", "दवा दूं", "दवाई दूं", "इलाज",
+                "என்ன மருந்து கொடுக்க", "எந்த மருந்து கொடுக்க", "சிகிச்சை", "ಯಾವ ಔಷಧಿ ಕೊಡಬೇಕು", "ಚಿಕಿತ್ಸೆ",
+                "എന്ത് മരുന്ന് കൊടുക്കണം", "ഏത് മരുന്ന് കൊടുക്കണം", "ചികിത്സ")
 COUNT_WORDS = ("how many", "how much", "ఎంత మంది", "ఎన్ని", "कितने", "कितनी", "कितना", "எத்தனை", "ಎಷ್ಟು", "എത്ര")
 
 
@@ -68,6 +75,7 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
         intent = detect(tokens).intent
         named = match_person(tokens, people_from_db(session), set())
         risky = _has_phrase(tokens, *RISK_WORDS)
+        advice = _has_phrase(tokens, *ADVICE_WORDS)
         # A question about a person, a value or a count is not the plain due list.
         topical = (named.status in ("matched", "ambiguous") or risky or _has_phrase(tokens, *COUNT_WORDS)
                    or bool(phrases("terms", "bp", "month", "pregnancy", "weight", "hb", "tablet").find_all(tokens))
@@ -79,6 +87,8 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
     if intent in ("ask_today", "ask_tomorrow") and not topical:
         return _due(session, intent, lang)
 
+    if advice:  # the app records and flags; it never advises on medicines or treatment
+        return _reply("advice", rb.T[lang]["ask"]["advice"], "rules")
     if body.transcript.strip() and llm_key_set():
         try:
             ids = [p.id for p, _ in named.candidates]

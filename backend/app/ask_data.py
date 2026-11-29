@@ -102,6 +102,10 @@ def register(session: Session, today: date, lang: str) -> dict:
     return {
         "today": f"{today.isoformat()} ({today:%A})",
         "people_by_group_and_village": index,
+        # Houses still to visit (the Today list, overdue included) and tomorrow's.
+        "due_today": [_due_label(r, today) for r in rows if any(date.fromisoformat(d["date"]) <= today for d in r["open_due"])],
+        "due_tomorrow": [_due_label(r, today) for r in rows
+                         if any(date.fromisoformat(d["date"]) == today + timedelta(days=1) for d in r["open_due"])],
         "counts": {
             "people": len(rows),
             **{f"group_{g}": sum(len(v) for v in by_v.values()) for g, by_v in index.items()},
@@ -121,6 +125,13 @@ def register(session: Session, today: date, lang: str) -> dict:
         "incentive_this_month": {"rupees": c["total"], "visits_counted": c["visits_counted"],
                                  "visits_not_confirmed": c["unconfirmed"]},
     }
+
+
+def _due_label(r: dict, today: date) -> str:
+    d = r["open_due"][0]
+    late = f", {d['days_overdue']} days overdue" if d["days_overdue"] else ""
+    return f"{r['name']}" + (f" ({r['relation']})" if r["relation"] else "") + f": {d['kind']}{late}" + (
+        ", HIGH RISK" if r["high_risk"] else "")
 
 
 def _name(b: Beneficiary, lang: str, with_relation: bool) -> str:

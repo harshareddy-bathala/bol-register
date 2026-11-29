@@ -79,6 +79,7 @@
   "high_risk": "{n} high risk: {names}.",
   "none_high_risk": "No one is high risk.",
   "person": "{name}, last visit {date}: {parts}.",
-  "person_none": "No visits yet for {name}."
+  "person_none": "No visits yet for {name}.",
+  "advice": "For medicines or treatment, ask the ANM or the doctor. I can only tell you what is in the register."
  }
 }

@@ -135,3 +135,24 @@ def test_broken_json_is_asked_again(monkeypatch):
 
     monkeypatch.setattr(ask_llm, "client", lambda: Client)
     assert ask_llm.ask("?", "en", {"today": "x", "people": [{"id": 4}]}) == ("Sunitha.", [4])
+
+
+def test_medicine_advice_is_never_given(client, monkeypatch):
+    monkeypatch.setattr(ask_route, "llm_key_set", lambda: True)
+    monkeypatch.setattr(ask_llm, "ask", lambda *a, **k: (_ for _ in ()).throw(AssertionError("LLM called")))
+    for q, lang in [("What medicine should I give Lakshmi?", "en"), ("లక్ష్మికి ఏ మందు ఇవ్వాలి?", "te"),
+                    ("लक्ष्मी को कौन सी दवा दूं?", "hi")]:
+        r = ask(client, q, lang)
+        assert r["intent"] == "advice" and "ANM" in r["answer_text"], q
+
+
+def test_tablet_facts_are_not_advice(client, monkeypatch):
+    seen = []
+    monkeypatch.setattr(ask_route, "llm_key_set", lambda: True)
+    monkeypatch.setattr(ask_llm, "ask", lambda q, *a, **k: seen.append(q) or ("ok", []))
+    ask(client, "Which mothers did not get iron tablets?", "en")
+    ask(client, "కవితకి ఐరన్ మాత్రలు ఇచ్చారా?")
+    ask(client, "What medicine did Kavitha get?", "en")
+    ask(client, "కవితకి ఏ మందు ఇచ్చారు?")
+    ask(client, "कविता को कौन सी दवा दी?", "hi")
+    assert len(seen) == 5

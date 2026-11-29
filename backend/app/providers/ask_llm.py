@@ -56,8 +56,9 @@ for any "who is …" list, and "counts" for any "how many": never count by yours
 names is too long to say: give the count and the 5 most important (high risk first). "risk_reasons": bp_high = BP 140/90 or above; the rest are
 danger signs (bleeding, swelling, severe_headache, blurred_vision, fits, reduced_fetal_movement). "open_due" are
 visits still to make; days_overdue > 0 means late. "confirmed": false means she has not said yes to that visit yet.
-"incentive_this_month" is her claim from confirmed visits (sample rates). "visit_counts" counts every saved
-visit (recent_visits only shows the last {recent} per person).
+"incentive_this_month" is her claim from confirmed visits (sample rates). "due_today" (overdue included) and "due_tomorrow" are
+the houses she still has to visit: use them for any "today"/"tomorrow"/"what should I do" question.
+"visit_counts" counts visits already done (saved) (recent_visits only shows the last {recent} per person).
 
 Register:
 {register}

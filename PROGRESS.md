@@ -518,11 +518,13 @@ Per chat:
   - Measured live against the seed data (29 Nov): ~0.3–0.7 s; correct on last BP (both Lakshmis), next checkup, overdue, counts, village lists, the delivered mother, "nobody refused iron", medicine advice refused, off-topic refused, unknown name ("Meena") not invented. Before the "now"/index/counts fields it read old visits as current and miscounted.
   - No key, or the LLM fails: rule answers for "who is high risk" and one person's last visit (month, BP, danger signs, next checkup; both namesakes), else the due list or the hint. Templates in all six languages.
   - Answers show the people as tap cards (`PersonRowCard`, shared with People) and "Sarvam LLM · from your register only" when the LLM answered. Two new chips: "హై రిస్క్ ఎవరు?", "లక్ష్మి BP ఎంత?" (six languages).
+- **Medicine advice is a fixed rule, not the model** (live check: the LLM once answered "give only the medicines recorded"). Advice wording ("what should I give", "ఏ మందు ఇవ్వాలి", "कौन सी दवा दूं", "treatment", "dose"…) always gets "ask the ANM or the doctor" in her language, before any LLM call; fact questions ("what medicine did Kavitha get?") still go through.
+  - The register also carries `due_today` / `due_tomorrow` ("what should I do today?" had answered "0 visits", mixing up visits done with houses due).
 - **Broken JSON from Sarvam** (seen 1 in 3 on the extractor): one retry on bad JSON only (`llm.json_with_retry`), in the extractor and Ask. The spoken golden visit then used the LLM extractor every time.
 - **Focus ring:** the global `:focus-visible` outline was unlayered, so it beat `outline-none` and drew a black square inside the rounded question field (and on the sheet / read-back caption when focused). It now lives in `@layer base`; text fields show their ink border (+ a soft halo on the question pill); buttons and links keep the ring for the keyboard.
 - **Deck:** every Telugu phrase has its English meaning or a romanized reading beside it (PDF text extraction breaks Telugu conjuncts), and the Ask line mentions free questions. Rebuilt PDF copied to `frontend/public/`.
 - **e2e:** new `e2e/ask.py` (focus, free questions, people cards, LLM note; `keyed|nokey`). `offline.py` now blocks the Ask chunk outright (Chrome's HTTP cache served it offline, so that step failed on the previous build too).
-- Checks: 558 pytest; no key: acceptance 8/8, flow, m3, m4, m6, offline, claim, dictionary, ask all pass; keyed: acceptance 8/8, ask, m5 voice (fake mic playing a Bulbul recording of the golden sentence → Saaras → LLM → Bulbul) pass. The fake mic loops its file, so one m5 run caught it mid-sentence; reruns passed.
+- Checks: 560 pytest; no key: acceptance 8/8, flow, m3, m4, m6, offline, claim, dictionary, ask all pass; keyed: acceptance 8/8, ask, m5 voice (fake mic playing a Bulbul recording of the golden sentence → Saaras → LLM → Bulbul) pass. The fake mic loops its file, so one m5 run caught it mid-sentence; reruns passed.
 
 ## Next
 
