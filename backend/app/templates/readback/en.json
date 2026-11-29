@@ -75,6 +75,10 @@
   "incentive": "Your incentive this month is {total} rupees, from {visits} visits.",
   "incentive_pending": " {n} visits are not confirmed yet.",
   "incentive_none": "No incentive yet this month.",
-  "help": "Ask: whose houses tomorrow?"
+  "help": "Ask: whose houses tomorrow? Or: what is Lakshmi's BP?",
+  "high_risk": "{n} high risk: {names}.",
+  "none_high_risk": "No one is high risk.",
+  "person": "{name}, last visit {date}: {parts}.",
+  "person_none": "No visits yet for {name}."
  }
 }

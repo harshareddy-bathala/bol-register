@@ -35,7 +35,15 @@ def list_beneficiaries(lang: str = "te", session: Session = Depends(get_session)
     """Everyone she looks after, for the People list: each record plus her last
     visit date, the latest pregnancy month said, the next open due date, and
     her name and relation in `lang` (name_display, relation_display)."""
+    return person_rows(session, lang)
+
+
+def person_rows(session: Session, lang: str, ids: list[int] | None = None) -> list[dict]:
+    """People-list rows; with `ids`, only those people, in that order (Ask answers)."""
     people = session.exec(select(Beneficiary).order_by(Beneficiary.name_latin)).all()
+    if ids is not None:
+        by_id = {b.id: b for b in people}
+        people = [by_id[i] for i in ids if i in by_id]
     last: dict[int, Visit] = {}
     for v in session.exec(select(Visit).order_by(Visit.visit_date, Visit.id)).all():
         last[v.beneficiary_id] = v  # ascending, so the last one wins

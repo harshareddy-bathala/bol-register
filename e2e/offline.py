@@ -71,6 +71,8 @@ with sync_playwright() as p:
             for (const r of await c.keys()) if (/\\/assets\\/Ask-/.test(r.url)) await c.delete(r)
         }
     }""")
+    # Chrome's own HTTP cache can still hold the file offline, so block it outright too.
+    page.route("**/assets/Ask-*", lambda route: route.abort())
     page.get_by_test_id("tab-ask").click()
     expect(page.get_by_test_id("screen-offline")).to_be_visible(timeout=10000)
     log.append("offline Ask (chunk removed): " + page.get_by_test_id("screen-offline").inner_text().replace("\n", " / "))

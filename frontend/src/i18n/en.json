@@ -187,6 +187,8 @@
     "other": "Others"
   },
   "ask_incentive_q": "My incentive this month?",
+  "ask_risk_q": "Who is high risk?",
+  "ask_person_q": "What is Lakshmi's BP?",
   "claim_title": "This month's claim",
   "claim_rupees": "₹{n}",
   "claim_visits": "from {n} confirmed visits",

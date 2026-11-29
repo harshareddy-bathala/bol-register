@@ -24,7 +24,7 @@ export default function TypeInstead({ onSubmit, disabled, lang }: { onSubmit: (t
     )
   }
   return (
-    <form onSubmit={send} className="mt-3 flex items-center gap-2 rounded-full border border-line-strong bg-surface p-1 pl-4 focus-within:border-ink">
+    <form onSubmit={send} className="mt-3 flex items-center gap-2 rounded-full border border-line-strong bg-surface p-1 pl-4 focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--line)]">
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}

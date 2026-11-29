@@ -151,13 +151,18 @@ body {
   background: var(--ink);
   color: var(--paper);
 }
-:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-/* On an ink surface (the landing footer) the ring turns paper so it stays visible. */
-.on-ink :focus-visible {
-  outline-color: var(--paper);
+/* The keyboard focus ring. In the base layer, so an element that draws its own
+   focus (a text field's ink border, a sheet, the read-back caption) can turn it
+   off with `outline-none`; unlayered, it beat that utility and boxed the field. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  /* On an ink surface (the landing footer) the ring turns paper so it stays visible. */
+  .on-ink :focus-visible {
+    outline-color: var(--paper);
+  }
 }
 
 /* Display type: Instrument Serif has one weight. Asking for 600 with synthesis

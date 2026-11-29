@@ -49,7 +49,7 @@ def test_ask_south_indian(client):
 def test_ask_unclear(client):
     r = ask(client, "హలో")
     assert r["intent"] == "unclear" and r["items"] == []
-    assert r["answer_text"] == "రేపు ఎవరి ఇంటికి వెళ్లాలి అని అడగండి."
+    assert r["answer_text"] == "అడగండి: రేపు ఎవరి ఇంటికి వెళ్లాలి? లేదా లక్ష్మి BP ఎంత?"
 
 
 def test_ask_comes_from_the_database(client):

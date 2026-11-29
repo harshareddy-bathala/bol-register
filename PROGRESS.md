@@ -509,6 +509,21 @@ Per chat:
 - Checks: 546 pytest pass; acceptance 8/8 locally and on a **fresh GitHub clone with `docker compose up --build`, no keys, no `.env`**; no page errors.
 - Deployed to Fly (run by hand). Demo video: https://youtu.be/nHQr-iJVI58 (4K upload), linked from the landing page and README. YouTube thumbnail: `~/Projects/demo/video/thumbnail.jpg`.
 
+## Done (29 Nov 2026, afternoon): Ask anything, focus ring, deck glosses
+
+Per chat:
+- **Ask answers any question about her register.** Before, only today / tomorrow / incentive had answers; anything else got the hint.
+  - Plain due questions and the incentive stay on the rules (instant, same every time). A question that names a person, a value (BP, month, tablets, danger sign), risk or a count is not treated as the due list.
+  - With the key: `providers/ask_llm.py` sends the question plus a compact copy of her register (`ask_data.register()`: each person's *current* values, last 4 visits, open due items, lists by group and village, counts, visit counts per period, this month's incentive) to `sarvam-105b-conversations` with a JSON schema `{answer, person_ids}`. Rules in the prompt: register only, her language, ≤ 2 sentences, never invent, never advise on medicines (→ ANM/doctor), off-topic → "only your register". Unknown ids are dropped; ISO dates and English month names are put into her language. The name matcher's verdict is passed on (both Lakshmis vs the one she named).
+  - Measured live against the seed data (29 Nov): ~0.3–0.7 s; correct on last BP (both Lakshmis), next checkup, overdue, counts, village lists, the delivered mother, "nobody refused iron", medicine advice refused, off-topic refused, unknown name ("Meena") not invented. Before the "now"/index/counts fields it read old visits as current and miscounted.
+  - No key, or the LLM fails: rule answers for "who is high risk" and one person's last visit (month, BP, danger signs, next checkup; both namesakes), else the due list or the hint. Templates in all six languages.
+  - Answers show the people as tap cards (`PersonRowCard`, shared with People) and "Sarvam LLM · from your register only" when the LLM answered. Two new chips: "హై రిస్క్ ఎవరు?", "లక్ష్మి BP ఎంత?" (six languages).
+- **Broken JSON from Sarvam** (seen 1 in 3 on the extractor): one retry on bad JSON only (`llm.json_with_retry`), in the extractor and Ask. The spoken golden visit then used the LLM extractor every time.
+- **Focus ring:** the global `:focus-visible` outline was unlayered, so it beat `outline-none` and drew a black square inside the rounded question field (and on the sheet / read-back caption when focused). It now lives in `@layer base`; text fields show their ink border (+ a soft halo on the question pill); buttons and links keep the ring for the keyboard.
+- **Deck:** every Telugu phrase has its English meaning or a romanized reading beside it (PDF text extraction breaks Telugu conjuncts), and the Ask line mentions free questions. Rebuilt PDF copied to `frontend/public/`.
+- **e2e:** new `e2e/ask.py` (focus, free questions, people cards, LLM note; `keyed|nokey`). `offline.py` now blocks the Ask chunk outright (Chrome's HTTP cache served it offline, so that step failed on the previous build too).
+- Checks: 558 pytest; no key: acceptance 8/8, flow, m3, m4, m6, offline, claim, dictionary, ask all pass; keyed: acceptance 8/8, ask, m5 voice (fake mic playing a Bulbul recording of the golden sentence → Saaras → LLM → Bulbul) pass. The fake mic loops its file, so one m5 run caught it mid-sentence; reruns passed.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.

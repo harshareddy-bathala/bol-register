@@ -237,11 +237,15 @@ export interface PersonDetail {
 // ---- Ask (POST /api/ask) ----
 
 export interface AskResult {
-  intent: 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'unclear'
+  /** 'question': any other question about her register (the LLM with a key, else rules). */
+  intent: 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'question' | 'unclear'
   day: 'today' | 'tomorrow' | null
   date: string | null
   answer_text: string
+  answered_by?: 'llm' | 'rules'
   items: DueItem[]
+  /** The people the answer is about (tap to open). Missing in answers saved before 29 Nov. */
+  people?: PersonRow[]
   claim?: Claim
 }
 

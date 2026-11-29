@@ -187,6 +187,8 @@
     "other": "अन्य"
   },
   "ask_incentive_q": "इस महीने मेरा इंसेंटिव कितना है?",
+  "ask_risk_q": "हाई रिस्क कौन है?",
+  "ask_person_q": "लक्ष्मी का BP कितना है?",
   "claim_title": "इस महीने का क्लेम",
   "claim_rupees": "₹{n}",
   "claim_visits": "{n} पक्की विज़िट से",

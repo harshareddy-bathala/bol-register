@@ -91,17 +91,31 @@ def extract_raw(transcript: str, today: date) -> dict:
     system = PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"), signs=", ".join(SIGNS))
     model = sarvam_llm_model()
     extra = {} if model.endswith("-conversations") else {"reasoning_effort": "low"}  # -conversations has none
+
+    def call() -> str:
+        try:
+            res = c.chat.completions(
+                model=model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": transcript}],
+                response_format={"type": "json_schema", "json_schema": {"name": "visit", "schema": SCHEMA, "strict": True}},
+                temperature=0.2, max_tokens=1500, request_options=request_options(TIMEOUT_S), **extra,
+            )
+            return res.choices[0].message.content or ""
+        except Exception as err:
+            raise failed("llm", err) from err
+
+    return json_with_retry(call)
+
+
+def json_with_retry(call) -> dict:
+    """The model now and then returns broken JSON (seen ~1 in 3 on 29 Nov): ask once more
+    (about a second) before the caller falls back. Network errors are not retried."""
     try:
-        res = c.chat.completions(
-            model=model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": transcript}],
-            response_format={"type": "json_schema", "json_schema": {"name": "visit", "schema": SCHEMA, "strict": True}},
-            temperature=0.2, max_tokens=1500, request_options=request_options(TIMEOUT_S), **extra,
-        )
-        content = res.choices[0].message.content or ""
-    except Exception as err:
-        raise failed("llm", err) from err
-    return parse_json(content)
+        return parse_json(call())
+    except ProviderError as err:
+        if str(err) != "bad_json":
+            raise
+    return parse_json(call())
 
 
 def parse_json(content: str) -> dict:

@@ -7,18 +7,14 @@ import type { PersonRow } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import AppNav from '../components/AppNav'
 import Footer from '../components/Footer'
-import { formatDate, nameIn, relationText } from '../components/format'
 import Header from '../components/Header'
-import { AlertIcon, KindIcon } from '../components/icons'
-import PersonCard from '../components/PersonCard'
-import Tag from '../components/Tag'
+import PersonRowCard from '../components/PersonRowCard'
 import Chip from '../components/ui/Chip'
 import EmptyState from '../components/ui/EmptyState'
 import { SkeletonCards } from '../components/ui/Skeleton'
 import { useT } from '../i18n'
 
 type Filter = 'all' | 'risk' | 'pregnant' | 'mother' | 'child'
-const KIND: Record<string, string> = { pregnant: 'anc', mother: 'pnc', child: 'newborn' }
 
 /** Lowercase, without spaces or marks, so "laks" finds Lakshmi and లక్ష్మి. */
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\s̀-ͯ]/g, '')
@@ -115,7 +111,7 @@ export default function People() {
                 {village} <span className="nums font-normal text-mute">{list.length}</span>
               </h2>
               <ul className="flex flex-col gap-2.5" data-testid="people-list">
-                {list.map((p) => <Row key={p.id} p={p} />)}
+                {list.map((p) => <PersonRowCard key={p.id} p={p} />)}
               </ul>
             </section>
           ))}
@@ -124,31 +120,5 @@ export default function People() {
       </main>
       <AppNav />
     </div>
-  )
-}
-
-function Row({ p }: { p: PersonRow }) {
-  const { t, lang } = useT()
-  const [name, also] = nameIn(lang, p.name_native, p.name_latin, p.name_display)
-  const relation = relationText(lang, p.relation_type, p.relation_name, p.relation_name_native, p.relation_display)
-  const state = p.category === 'pregnant' && p.pregnancy_month ? t('months_n', { n: p.pregnancy_month }) : p.category !== 'other' ? t(`cat.${p.category}`) : ''
-  return (
-    <PersonCard
-      to={`/app/person/${p.id}`}
-      personId={p.id}
-      tone={p.high_risk ? 'risk' : 'plain'}
-      testId="people-row"
-      highRisk={p.high_risk}
-      icon={p.high_risk ? <AlertIcon className="h-5 w-5" /> : <KindIcon kind={KIND[p.category] ?? 'general'} className="h-5 w-5" />}
-      name={name}
-      also={also}
-      meta={[relation, state].filter(Boolean).join(' · ')}
-      tags={
-        <>
-          {p.high_risk && p.risk_reasons.slice(0, 2).map((r) => <Tag key={r} tone="risk-soft">{t(`risk.${r}`)}</Tag>)}
-          {p.next_due && <Tag>{t('next_due')}: {formatDate(p.next_due, lang)}</Tag>}
-        </>
-      }
-    />
   )
 }

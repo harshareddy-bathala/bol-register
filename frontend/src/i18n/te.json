@@ -187,6 +187,8 @@
     "other": "ఇతరులు"
   },
   "ask_incentive_q": "ఈ నెల నా incentive ఎంత?",
+  "ask_risk_q": "హై రిస్క్ ఎవరు?",
+  "ask_person_q": "లక్ష్మి BP ఎంత?",
   "claim_title": "ఈ నెల క్లెయిమ్",
   "claim_rupees": "₹{n}",
   "claim_visits": "{n} నిర్ధారించిన విజిట్ల నుండి",

@@ -87,6 +87,10 @@
   "incentive": "ఈ నెల మీ incentive {total} రూపాయలు, {visits} విజిట్ల నుండి.",
   "incentive_pending": " {n} విజిట్లు ఇంకా సరిచూడలేదు.",
   "incentive_none": "ఈ నెల ఇంకా incentive లేదు.",
-  "help": "రేపు ఎవరి ఇంటికి వెళ్లాలి అని అడగండి."
+  "help": "అడగండి: రేపు ఎవరి ఇంటికి వెళ్లాలి? లేదా లక్ష్మి BP ఎంత?",
+  "high_risk": "హై రిస్క్‌లో {n} మంది: {names}.",
+  "none_high_risk": "ఎవరూ హై రిస్క్‌లో లేరు.",
+  "person": "{name}, చివరి విజిట్ {date}: {parts}.",
+  "person_none": "{name} కి ఇంకా విజిట్లు లేవు."
  }
 }

@@ -7,6 +7,7 @@ import type { Profile } from '../api/types'
 import AppNav from '../components/AppNav'
 import ClaimCard from '../components/ClaimCard'
 import DueCard from '../components/DueCard'
+import PersonRowCard from '../components/PersonRowCard'
 import Footer from '../components/Footer'
 import { plain } from '../components/format'
 import Header from '../components/Header'
@@ -137,6 +138,15 @@ export default function Ask({ profile }: { profile: Profile | null }) {
                       {e.result.items.map((item) => <DueCard key={item.due_id} item={item} />)}
                     </ul>
                   )}
+                  {(e.result.people?.length ?? 0) > 0 && (
+                    <ul className="mt-3 flex flex-col gap-2.5" data-testid="ask-people">
+                      {e.result.people!.map((p) => <PersonRowCard key={p.id} p={p} testId="ask-person" />)}
+                    </ul>
+                  )}
+                  {/* Which engine answered, like the header chip (a technical note, so English). */}
+                  {e.result.answered_by === 'llm' && (
+                    <p className="mt-2.5 text-[12px] text-mute" lang="en" data-testid="answered-by-llm">Sarvam LLM · from your register only</p>
+                  )}
                 </div>
               </div>
             </li>
@@ -149,7 +159,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
 
         {desktop && <div className="mt-8 rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{mic('panel')}</div>}
         <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
-          {['ask_tomorrow_q', 'ask_today_q', 'ask_incentive_q'].map((k) => (
+          {['ask_tomorrow_q', 'ask_today_q', 'ask_risk_q', 'ask_person_q', 'ask_incentive_q'].map((k) => (
             <Chip key={k} disabled={busy} onClick={() => void ask(t(k))} data-testid={k}>
               <QuestionIcon className="h-4 w-4 shrink-0" />
               {plain(t(k))}
