@@ -40,7 +40,8 @@ Rules:
 - At most two short sentences: the answer is read aloud and must take under 10 seconds.
 - Write each person's name exactly as "name" gives it. If two people share a name, add their "relation".
   If she names someone who matches more than one person and does not say which, answer for each of them.
-- Numbers as digits; BP like 130/90; dates as day and month with the month name in {language}, never ISO.
+- Numbers as digits; BP like 130/90. Copy every date exactly as the register writes it (YYYY-MM-DD): the app
+  reads it out as a day and month in her language.
 - Say visit kinds in plain words: anc = pregnancy checkup, pnc = check after delivery, newborn = baby visit,
   immunisation = vaccination.
 - The register is complete: if nobody matches (e.g. nobody was refused tablets), say nobody; that is an answer.
@@ -58,6 +59,10 @@ danger signs (bleeding, swelling, severe_headache, blurred_vision, fits, reduced
 visits still to make; days_overdue > 0 means late. "confirmed": false means she has not said yes to that visit yet.
 "incentive_this_month" is her claim from confirmed visits (sample rates). "due_today" (overdue included) and "due_tomorrow" are
 the houses she still has to visit: use them for any "today"/"tomorrow"/"what should I do" question.
+"medicine_index" (IFA = iron tablets, Calcium, Td = injection), "danger_sign_index" and "latest_bp_highest_first"
+cover ALL her visits, not just recent ones: for any "who got / who was not given / who had / highest or lowest BP"
+question, take the names from these lists exactly (filter them by village, group or date if she asks), and never
+build such a list from recent_visits. A person missing from a medicine's lists has no record of it.
 "visit_counts" counts visits already done (saved) (recent_visits only shows the last {recent} per person).
 
 Register:
@@ -76,6 +81,12 @@ def local_months(text: str, cal: list[str] | dict) -> str:
         if name:
             text = re.sub(rf"\b{m}\b", name, text)
     return text
+
+
+def scrub_ids(text: str) -> str:
+    """Drop a sentence that reads out internal ids ("Her ID is 1.", "Their person ids are 1 and 7.")."""
+    out = re.sub(r"[^.।]*\b(?:person[ _])?ids?\b[^.।]*\d[^.।]*[.।]?", "", text, flags=re.IGNORECASE).strip()
+    return out or text
 
 
 def local_dates(text: str, lang: str) -> str:
@@ -104,7 +115,7 @@ def ask(question: str, lang: str, register: dict, means: list[int] | None = None
                 model=model,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": question}],
                 response_format={"type": "json_schema", "json_schema": {"name": "answer", "schema": SCHEMA, "strict": True}},
-                temperature=0.2, max_tokens=600, request_options=request_options(TIMEOUT_S), **extra,
+                temperature=0, max_tokens=600, request_options=request_options(TIMEOUT_S), **extra,
             )
             return res.choices[0].message.content or ""
         except Exception as err:
@@ -116,7 +127,7 @@ def ask(question: str, lang: str, register: dict, means: list[int] | None = None
         raise ProviderError("empty_answer")
     known = {p["id"] for p in register["people"]}
     ids = [i for i in data.get("person_ids") or [] if isinstance(i, int) and i in known]
-    answer = local_dates(answer, lang)
+    answer = local_dates(scrub_ids(answer), lang)
     if lang != "en":
         answer = local_months(answer, rb.T[lang]["cal"])
     return answer.strip(), list(dict.fromkeys(ids))[:6]

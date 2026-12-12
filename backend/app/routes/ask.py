@@ -22,7 +22,7 @@ from sqlmodel import Session
 from .. import readback as rb
 from ..ask import answer_text, help_text
 from ..ask_data import high_risk_answer, person_answer, register
-from ..ask_rules import rule_answer
+from ..ask_rules import item_answer, rule_answer, village_named
 from .. import referrals
 from ..config import llm_key_set
 from ..db import get_session
@@ -30,7 +30,8 @@ from ..incentive import claim
 from ..parser.intents import _has_phrase, detect
 from ..parser.names import match_person
 from ..parser.text import original, phrases, prepare, tokenize, using_languages
-from ..providers import ask_llm
+from .. import ask_select
+from ..providers import ask_llm, ask_plan
 from ..providers.sarvam import KeyNotSet, ProviderError
 from ..timeutil import today as ist_today
 from .beneficiaries import person_rows
@@ -82,6 +83,14 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
         anm = bool(phrases("terms", "anm_reply").find_all(tokens))
         ruled = None if named.status in ("matched", "ambiguous") else rule_answer(session, tokens, today, lang)
         advice = _has_phrase(tokens, *ADVICE_WORDS)
+        item = item_answer(session, tokens, named, lang)
+        # The date/count/month rules answer only what they fully understand: a question that also names a
+        # medicine, a danger sign or a village ("who in month 8 got calcium?") is not theirs.
+        meds_said = {m.concept for m in phrases("medicines").find_all(tokens)}
+        signs_said = {m.concept for m in phrases("danger_signs").find_all(tokens)} - {"not_a_sign"}
+        village_said = village_named(session, tokens)
+        negated = bool(phrases("terms", "negation").find_all(tokens))
+        extra = bool(meds_said or signs_said or village_said)
         # A question about a person, a value or a count is not the plain due list.
         topical = (named.status in ("matched", "ambiguous") or risky or _has_phrase(tokens, *COUNT_WORDS)
                    or bool(phrases("terms", "bp", "month", "pregnancy", "weight", "hb", "tablet").find_all(tokens))
@@ -97,26 +106,52 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
     if intent == "ask_incentive":
         c = claim(session, today.strftime("%Y-%m"))
         return _reply(intent, incentive_text(c, lang), "rules", claim=c)
-    if ruled and not risky:
+    if intent in ("ask_today", "ask_tomorrow") and not topical and not ruled:  # plain "whose houses today?"
+        return _due(session, intent, lang)
+    if advice:  # the app records and flags; it never advises on medicines or treatment
+        return _reply("advice", rb.T[lang]["ask"]["advice"], "rules")
+
+    # With a key, every other question goes to the LLM: it understands the question, the database decides
+    # who is in the answer (providers/ask_plan.py). The rules below are the fallback (no key, or a failure).
+    if body.transcript.strip() and llm_key_set():
+        q = body.transcript.strip()
+        cands = [p.id for p, _ in named.candidates]
+        means = cands if named.status == "matched" else None
+        namesakes = cands if named.status == "ambiguous" else None
+        filters = None
+        try:
+            for _ in range(2):  # the model is not always consistent: one more try if our parser disagrees
+                filters = ask_plan.plan(session, q, today, means, namesakes)
+                if ask_plan.agrees(filters, meds_said, signs_said, bool(village_said)):
+                    break
+            else:  # missed twice: add what the parser heard (a medicine, sign or village she said)
+                filters = ask_plan.repair(filters, meds_said, signs_said, village_said, negated)
+        except (KeyNotSet, ProviderError):
+            filters = None
+        if filters and ask_select.is_filtered(filters):
+            try:
+                answer, ids = ask_plan.phrase(session, q, lang, today, filters)
+                return _reply("question", answer, "llm", people=person_rows(session, lang, ids))
+            except (KeyNotSet, ProviderError):
+                listed = ask_plan.plain_list(session, lang, today, filters)  # the exact list, said plainly
+                if listed:
+                    return _reply("question", listed[0], "llm", people=person_rows(session, lang, listed[1]))
+        # Not a question about choosing people (e.g. "how many visits this month?"): the one-step answer.
+        # Never for a medicine / sign / village question the filters got wrong: that would guess a list.
+        if not (meds_said or signs_said or village_said) and not (filters and ask_select.is_filtered(filters)):
+            try:
+                answer, ids = ask_llm.ask(q, lang, register(session, today, lang), means=means, namesakes=namesakes)
+                return _reply("question", answer, "llm", people=person_rows(session, lang, ids))
+            except (KeyNotSet, ProviderError):
+                pass  # the rules below answer what they can
+
+    if ruled and not risky and not extra:
         # Overdue, visited today, a date / this week, counts, month N: straight from the database.
         items = [i.model_dump() for i in ruled["items"]]
         return _reply("question", ruled["text"], "rules", items, people=person_rows(session, lang, ruled["ids"][:8]),
                       date=ruled["date"])
-    if intent in ("ask_today", "ask_tomorrow") and not topical:
-        return _due(session, intent, lang)
-
-    if advice:  # the app records and flags; it never advises on medicines or treatment
-        return _reply("advice", rb.T[lang]["ask"]["advice"], "rules")
-    if body.transcript.strip() and llm_key_set():
-        try:
-            ids = [p.id for p, _ in named.candidates]
-            answer, ids = ask_llm.ask(body.transcript.strip(), lang, register(session, today, lang),
-                                      means=ids if named.status == "matched" else None,
-                                      namesakes=ids if named.status == "ambiguous" else None)
-            return _reply("question", answer, "llm", people=person_rows(session, lang, ids))
-        except (KeyNotSet, ProviderError):
-            pass  # the rules below answer what they can
-
+    if item:  # "who got calcium?", "did Padma get iron?": exact, from her visits
+        return _reply("question", item["text"], "rules", people=person_rows(session, lang, item["ids"][:8]))
     if named.status in ("matched", "ambiguous") and not risky:
         ids = [p.id for p, _ in named.candidates]
         return _reply("question", person_answer(session, ids, lang), "rules", people=person_rows(session, lang, ids[:2]))

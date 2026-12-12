@@ -671,6 +671,39 @@ Audited with three installed skills (`web-quality-audit` + `accessibility`… fr
 - Finale kit (outside the repo): Round 1 gets "Every step, by voice" (record, correct, confirm, plan, reschedule, hear the nurse); test counts 864 → 907; notes page has an Omarchy laptop section. Everything for the day is copied into `~/BolRegister-Finale` (`demo.sh` runs the app, tunnel, decks, clip).
 - Not verified: browser speech in Arch's Chromium (it has no Google speech service; use Chrome or the Sarvam key), a real phone microphone.
 
+## Done (12 Dec 2026, late night): free questions go to the LLM, and its lists are exact
+
+Asked in chat: "pre defined rules don't work always; what is outside them, the LLM should answer."
+Live tests showed the one-step LLM (whole register as JSON) invented or dropped people on list questions
+("who got calcium?", "who got iron this month?", "pregnant women in Rapthadu who got calcium").
+
+- With a key, every question that is not a fixed case (plain today/tomorrow due list, advice refusal,
+  incentive, ANM reply) now goes to the LLM in three steps:
+  1. **Plan** (`providers/ask_plan.py`): the LLM turns the question into filters only (village, group,
+     high risk, named people, pregnancy month, medicines given / not given / refused, danger signs,
+     visit range, overdue, due range). Strict JSON schema, temperature 0, worked examples in the prompt.
+     Our parser checks the filters: every medicine, danger sign and village she said must be in them
+     (one retry, then the parser adds what it heard, as "not given" if she said "not"). The name matcher,
+     not the model, decides which person she named (namesakes = both).
+  2. **Select** (`app/ask_select.py`): code finds exactly who matches, from the database.
+  3. **Phrase**: the LLM words the answer from only those people's facts (a code-made one-line summary per
+     person so it never reads only the latest visit). Code checks the answer: every person found is named
+     (one retry, then a plain "6: names" list), the count leads list answers, ids and field names are never
+     read out, dates are formatted by code. "Nobody" answers are built by code from what was searched
+     (translated for other languages), because free wording once inverted the meaning.
+  If the wording step fails, code reads out the exact list. A question that chooses no people
+  ("how many visits this month?") still gets the one-step whole-register answer.
+- Without a key: new exact rule answers for one medicine or danger sign ("who got calcium?", "did Padma
+  get iron?", "who had swelling?", both Lakshmis when unnamed), templates `item_*` / `sign_*` in all six
+  languages. A narrower question (a group, a date, a village as well) is not half-answered by a rule.
+- Verified live (Sarvam key, DEMO_SANDBOX=on): 20 questions in en/te/hi/ta, run twice: every list matches
+  the register (iron this month = 4, did not get iron = Divya, Padma, both iron and calcium = 6, lowest BP
+  = Padma 110/70, etc.), 0.3–2 s each. pytest 933 pass. e2e acceptance 8/8, ask (keyed), offscript, pair pass.
+- Known limits: "mothers" is sometimes read as "mothers who have delivered" (the answer then says exactly
+  that, "Nobody matches: mothers who have delivered…"). Each answer is 2–4 Sarvam calls, so a visitor
+  asking more than ~6 questions a minute hits the 20-calls-a-minute limit and gets the rule answer.
+  Telugu-script village names are not checked by the parser (the model's village filter is used as is).
+
 ## Known issues
 
 - LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s; FCP 0.9 s): the main text is drawn by the script, so only prerendering the first screen would bring it under. Not done.

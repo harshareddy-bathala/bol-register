@@ -106,7 +106,14 @@
     "n_high_risk": "{n} ಹೈ ರಿಸ್ಕ್.",
     "n_visits": "ಈ ತಿಂಗಳು {n} ಭೇಟಿಗಳು, ಇಂದು {today}.",
     "in_month": "{m}ನೇ ತಿಂಗಳಲ್ಲಿ {n}: {names}.",
-    "none_in_month": "{m}ನೇ ತಿಂಗಳಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ."
+    "none_in_month": "{m}ನೇ ತಿಂಗಳಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ.",
+    "item_people": "{item} ಕೊಟ್ಟವರು {n}: {names}.",
+    "item_none": "ರಿಜಿಸ್ಟರ್‌ನಲ್ಲಿ ಯಾರಿಗೂ {item} ಇಲ್ಲ.",
+    "sign_people": "{item} ಇರುವವರು {n}: {names}.",
+    "sign_none": "ರಿಜಿಸ್ಟರ್‌ನಲ್ಲಿ ಯಾರಿಗೂ {item} ಇಲ್ಲ.",
+    "item_person": "{name}: {date} ರಂದು {item} {state}.",
+    "item_person_none": "{name}: ರಿಜಿಸ್ಟರ್‌ನಲ್ಲಿ {item} ಇಲ್ಲ.",
+    "sign_person": "{name}: {date} ರಂದು {item} ದಾಖಲಾಗಿದೆ."
   },
   "no_danger": "ಅಪಾಯದ ಲಕ್ಷಣಗಳಿಲ್ಲ",
   "what_checked": "{name} ಅವರಿಗೆ ಏನು ನೋಡಿದಿರಿ? BP, ತಿಂಗಳು, ಮಾತ್ರೆ ಅಥವಾ ಅಪಾಯದ ಲಕ್ಷಣಗಳನ್ನು ಹೇಳಿ.",

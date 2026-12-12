@@ -17,6 +17,7 @@ from .models import Beneficiary, Visit
 from .parser.dates import find_date
 from .parser.numbers import parse_number
 from .parser.text import Token, phrases
+from .ask_data import _name
 from .routes.today import due_list
 
 MAX_NAMES = 5
@@ -132,3 +133,76 @@ def _month_now(session: Session, b: Beneficiary, today: date) -> int | None:
         return None
     return min(10, said + round(max(0, (today - (on or today)).days) / 30.4))
 
+
+
+QUALIFIERS = ("today", "tomorrow", "day_after", "next_week", "this_week", "date_word", "unit_day", "unit_week",
+              "next_month", "history", "group_mother", "group_child", "group_pregnant", "month",
+              "pregnancy", "bp", "weight", "hb", "visited", "overdue", *(f"weekday_{i}" for i in range(7)))
+
+
+def item_answer(session: Session, tokens: list[Token], named, lang: str) -> dict | None:
+    """Plain medicine or danger-sign questions, read straight from her visits: "who got calcium?",
+    "who had swelling?", "did Padma get iron?". One item, not negated, nothing narrowing it (a time, a village,
+    a group, a number): these rules would ignore the extra words, so such questions are not theirs."""
+    meds = {m.concept for m in phrases("medicines").find_all(tokens)}
+    signs = {m.concept for m in phrases("danger_signs").find_all(tokens)} - {"not_a_sign"}
+    if len(meds) + len(signs) != 1 or phrases("terms", "negation").find_all(tokens):
+        return None
+    if _narrowed(session, tokens):
+        return None
+    t, r = rb.T[lang]["ask"], rb.T[lang]
+    code, is_med = (next(iter(meds)), True) if meds else (next(iter(signs)), False)
+    item = (r["meds"] if is_med else r["signs"]).get(code, code)
+
+    def hits(v: Visit) -> list:
+        if is_med:
+            return [m for m in v.medicines or [] if m.get("name") == code]
+        return [code] if code in (v.danger_signs or []) else []
+
+    visits = session.exec(select(Visit).order_by(Visit.visit_date.desc(), Visit.id.desc())).all()
+    if named.status in ("matched", "ambiguous"):
+        out, ids = [], [p.id for p, _ in named.candidates][:2]
+        for pid in ids:
+            b = session.get(Beneficiary, pid)
+            name = _name(b, lang, with_relation=len(ids) > 1)
+            last = next(((v, h) for v in visits if v.beneficiary_id == pid for h in hits(v)), None)
+            if not last:
+                out.append(t["item_person_none"].format(name=name, item=item))
+                continue
+            v, h = last
+            day = rb.format_date(v.visit_date.isoformat(), lang)
+            if is_med:
+                state = r["given"] if h.get("given", True) else r["not_given"]
+                out.append(t["item_person"].format(name=name, item=item, state=state, date=day))
+            else:
+                out.append(t["sign_person"].format(name=name, item=item, date=day))
+        return {"text": " ".join(out), "ids": ids}
+
+    who = {v.beneficiary_id for v in visits for h in hits(v) if not is_med or h.get("given", True)}
+    people = sorted((session.get(Beneficiary, i) for i in who), key=lambda b: (not b.high_risk, b.name_latin))
+    if not people:
+        return {"text": t["item_none" if is_med else "sign_none"].format(item=item), "ids": []}
+    key = "item_people" if is_med else "sign_people"
+    return {"text": t[key].format(item=item, n=len(people), names=_names(people, lang)), "ids": [b.id for b in people]}
+
+
+def _narrowed(session: Session, tokens: list[Token]) -> bool:
+    """A time, group, other field, number or village in the question: more than one item asked plainly."""
+    if phrases("terms", *QUALIFIERS).find_all(tokens) or any(t.is_digit for t in tokens):
+        return True
+    if any(parse_number(tokens, i) for i in range(len(tokens))):
+        return True
+    return names_a_village(session, tokens)
+
+
+def village_named(session: Session, tokens: list[Token]) -> str:
+    """The register's village she named (Latin spelling), or ""."""
+    words = {t.norm.lower() for t in tokens}
+    for v in sorted({b.village for b in session.exec(select(Beneficiary)).all() if b.village}):
+        if v.lower() in words:
+            return v
+    return ""
+
+
+def names_a_village(session: Session, tokens: list[Token]) -> bool:
+    return bool(village_named(session, tokens))

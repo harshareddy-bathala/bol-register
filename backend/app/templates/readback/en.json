@@ -94,7 +94,14 @@
     "n_high_risk": "{n} high risk.",
     "n_visits": "{n} visits this month, {today} today.",
     "in_month": "In month {m}, {n}: {names}.",
-    "none_in_month": "No one is in month {m}."
+    "none_in_month": "No one is in month {m}.",
+    "item_people": "{n} got {item}: {names}.",
+    "item_none": "No one has {item} in the register.",
+    "sign_people": "{n} with {item}: {names}.",
+    "sign_none": "No one has {item} recorded.",
+    "item_person": "{name}: {item} {state} on {date}.",
+    "item_person_none": "{name}: no {item} in the register.",
+    "sign_person": "{name}: {item} recorded on {date}."
   },
   "no_danger": "no danger signs",
   "what_checked": "What did you check for {name}? Say the BP, month, tablets or danger signs.",

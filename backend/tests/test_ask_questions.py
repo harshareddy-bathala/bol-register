@@ -68,8 +68,8 @@ def test_free_question_goes_to_the_llm(client, monkeypatch):
 
     monkeypatch.setattr(ask_route, "llm_key_set", lambda: True)
     monkeypatch.setattr(ask_llm, "ask", fake)
-    # "Who is in month 9?" is now answered by rules (12 Dec); a free question still goes to the LLM.
-    r = ask(client, "ఎవరికి వాపు ఉంది?")
+    # "Who is in month 9?" and "who has swelling?" are answered by rules (12 Dec); a free question still goes to the LLM.
+    r = ask(client, "ఎవరికి BP ఎక్కువ ఉంది?")
     assert r["answered_by"] == "llm" and r["answer_text"] == "లక్ష్మి (సురేష్ భార్య) కి వాపు."
     assert [p["id"] for p in r["people"]] == [7] and seen["people"] == 10 and seen["lang"] == "te"
 
@@ -152,12 +152,11 @@ def test_tablet_facts_are_not_advice(client, monkeypatch):
     seen = []
     monkeypatch.setattr(ask_route, "llm_key_set", lambda: True)
     monkeypatch.setattr(ask_llm, "ask", lambda q, *a, **k: seen.append(q) or ("ok", []))
-    ask(client, "Which mothers did not get iron tablets?", "en")
-    ask(client, "కవితకి ఐరన్ మాత్రలు ఇచ్చారా?")
-    ask(client, "What medicine did Kavitha get?", "en")
-    ask(client, "కవితకి ఏ మందు ఇచ్చారు?")
-    ask(client, "कविता को कौन सी दवा दी?", "hi")
-    assert len(seen) == 5
+    for q, lang in (("Which mothers did not get iron tablets?", "en"), ("కవితకి ఐరన్ మాత్రలు ఇచ్చారా?", "te"),
+                    ("What medicine did Kavitha get?", "en"), ("కవితకి ఏ మందు ఇచ్చారు?", "te"),
+                    ("कविता को कौन सी दवा दी?", "hi")):
+        assert ask(client, q, lang)["intent"] != "advice", q
+    assert len(seen) == 3  # the two naming a medicine never reach the one-step answer (no trusted filters here)
 
 
 # ---- K. Rule answers without a key (12 Dec) ------------------------------------------

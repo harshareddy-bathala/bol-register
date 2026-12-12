@@ -106,7 +106,14 @@
     "n_high_risk": "{n} ஹை ரிஸ்க்.",
     "n_visits": "இந்த மாதம் {n} வருகைகள், இன்று {today}.",
     "in_month": "{m}வது மாதத்தில் {n}: {names}.",
-    "none_in_month": "{m}வது மாதத்தில் யாரும் இல்லை."
+    "none_in_month": "{m}வது மாதத்தில் யாரும் இல்லை.",
+    "item_people": "{item} கொடுக்கப்பட்டவர்கள் {n}: {names}.",
+    "item_none": "பதிவேட்டில் யாருக்கும் {item} இல்லை.",
+    "sign_people": "{item} உள்ளவர்கள் {n}: {names}.",
+    "sign_none": "பதிவேட்டில் யாருக்கும் {item} இல்லை.",
+    "item_person": "{name}: {date} அன்று {item} {state}.",
+    "item_person_none": "{name}: பதிவேட்டில் {item} இல்லை.",
+    "sign_person": "{name}: {date} அன்று {item} பதிவாகியுள்ளது."
   },
   "no_danger": "ஆபத்து அறிகுறிகள் இல்லை",
   "what_checked": "{name} க்கு என்ன பார்த்தீர்கள்? BP, மாதம், மாத்திரை அல்லது ஆபத்து அறிகுறிகள் சொல்லுங்கள்.",

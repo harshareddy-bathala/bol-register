@@ -106,7 +106,14 @@
     "n_high_risk": "{n} हाई रिस्क।",
     "n_visits": "इस महीने {n} विज़िट, आज {today}।",
     "in_month": "{m}वें महीने में {n}: {names}।",
-    "none_in_month": "{m}वें महीने में कोई नहीं है।"
+    "none_in_month": "{m}वें महीने में कोई नहीं है।",
+    "item_people": "{item} — {n} को: {names}.",
+    "item_none": "रजिस्टर में किसी को {item} दर्ज नहीं है.",
+    "sign_people": "{item} — {n} में: {names}.",
+    "sign_none": "रजिस्टर में किसी में {item} दर्ज नहीं है.",
+    "item_person": "{name}: {date} को {item} {state}.",
+    "item_person_none": "{name}: रजिस्टर में {item} दर्ज नहीं है.",
+    "sign_person": "{name}: {date} को {item} दर्ज है."
   },
   "no_danger": "कोई खतरे का लक्षण नहीं",
   "what_checked": "{name} की क्या जांच की? BP, महीना, गोली या खतरे के लक्षण बताइए।",

@@ -102,6 +102,7 @@ def register(session: Session, today: date, lang: str) -> dict:
     return {
         "today": f"{today.isoformat()} ({today:%A})",
         "people_by_group_and_village": index,
+        **_fact_lists(rows, visits),
         # Houses still to visit (the Today list, overdue included) and tomorrow's.
         "due_today": [_due_label(r, today) for r in rows if any(date.fromisoformat(d["date"]) <= today for d in r["open_due"])],
         "due_tomorrow": [_due_label(r, today) for r in rows
@@ -184,3 +185,35 @@ def person_answer(session: Session, ids: list[int], lang: str) -> str:
         else:
             out.append(t["person_none"].format(name=name))
     return " ".join(out)
+
+
+def _fact_lists(rows: list[dict], visits: dict[int, list[Visit]]) -> dict:
+    """Ready-made lists over ALL visits, so "who got calcium?" or "who has the highest BP?" is read off a list,
+    never counted by the model (it missed and invented names when it had to scan every visit)."""
+    meds: dict[str, dict[str, list[str]]] = {}
+    signs: dict[str, list[str]] = {}
+    bps = []
+    for r in rows:
+        label = r["name"] + (f" ({r['relation']})" if r["relation"] else "")
+        vs = visits.get(r["id"], [])  # newest first
+        latest: dict[str, tuple[bool, str]] = {}
+        for v in vs:
+            for m in v.medicines or []:
+                latest.setdefault(m["name"], (m.get("given", True), v.visit_date.isoformat()))
+            for code in v.danger_signs or []:
+                signs.setdefault(code, [])
+                if not any(x.startswith(label + ":") for x in signs[code]):
+                    signs[code].append(f"{label}: {v.visit_date.isoformat()}")
+        for code, (given, day) in latest.items():
+            meds.setdefault(code, {"given": [], "not_given": []})["given" if given else "not_given"].append(
+                f"{label}: {'last given' if given else 'NOT given'} {day}")
+        bp = next((v for v in vs if v.bp_sys and v.bp_dia), None)
+        if bp:
+            bps.append((bp.bp_sys, bp.bp_dia, f"{label}: {bp.bp_sys}/{bp.bp_dia} on {bp.visit_date.isoformat()}"))
+    for code in ("IFA", "Calcium", "Td"):
+        meds.setdefault(code, {"given": [], "not_given": []})
+    return {
+        "medicine_index": meds,
+        "danger_sign_index": signs,
+        "latest_bp_highest_first": [x[2] for x in sorted(bps, key=lambda x: (-x[0], -x[1]))],
+    }

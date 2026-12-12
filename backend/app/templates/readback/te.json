@@ -106,7 +106,14 @@
     "n_high_risk": "{n} మంది హై రిస్క్.",
     "n_visits": "ఈ నెల {n} విజిట్లు, ఈరోజు {today}.",
     "in_month": "{m}వ నెలలో {n} మంది: {names}.",
-    "none_in_month": "{m}వ నెలలో ఎవరూ లేరు."
+    "none_in_month": "{m}వ నెలలో ఎవరూ లేరు.",
+    "item_people": "{item} ఇచ్చినవారు {n}: {names}.",
+    "item_none": "రిజిస్టర్‌లో ఎవరికీ {item} నమోదు కాలేదు.",
+    "sign_people": "{item} ఉన్నవారు {n}: {names}.",
+    "sign_none": "రిజిస్టర్‌లో ఎవరికీ {item} లేదు.",
+    "item_person": "{name}: {date} న {item} {state}.",
+    "item_person_none": "{name}: {item} నమోదు కాలేదు.",
+    "sign_person": "{name}: {date} న {item} నమోదైంది."
   },
   "no_danger": "ప్రమాద సూచనలు లేవు",
   "what_checked": "{name} కి ఏమి చూశారు? BP, నెల, మాత్రలు లేదా ప్రమాద సూచనలు చెప్పండి.",

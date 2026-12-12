@@ -106,7 +106,14 @@
     "n_high_risk": "{n} ഹൈ റിസ്ക്.",
     "n_visits": "ഈ മാസം {n} സന്ദർശനങ്ങൾ, ഇന്ന് {today}.",
     "in_month": "{m}-ാം മാസത്തിൽ {n}: {names}.",
-    "none_in_month": "{m}-ാം മാസത്തിൽ ആരുമില്ല."
+    "none_in_month": "{m}-ാം മാസത്തിൽ ആരുമില്ല.",
+    "item_people": "{item} കൊടുത്തത് {n} പേർക്ക്: {names}.",
+    "item_none": "രജിസ്റ്ററിൽ ആർക്കും {item} ഇല്ല.",
+    "sign_people": "{item} ഉള്ളവർ {n}: {names}.",
+    "sign_none": "രജിസ്റ്ററിൽ ആർക്കും {item} ഇല്ല.",
+    "item_person": "{name}: {date} ന് {item} {state}.",
+    "item_person_none": "{name}: രജിസ്റ്ററിൽ {item} ഇല്ല.",
+    "sign_person": "{name}: {date} ന് {item} രേഖപ്പെടുത്തി."
   },
   "no_danger": "അപകട ലക്ഷണങ്ങളില്ല",
   "what_checked": "{name} ന് എന്താണ് പരിശോധിച്ചത്? BP, മാസം, ഗുളിക അല്ലെങ്കിൽ അപകട ലക്ഷണങ്ങൾ പറയൂ.",
