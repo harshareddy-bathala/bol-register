@@ -44,6 +44,10 @@ class VisitIn(BaseModel):
     # A name that was heard but matched nobody, before she said who she meant:
     # learned into her personal dictionary (app/dictionary.py).
     heard_name: Optional[str] = PField(default=None, max_length=60)
+    # Made once on the phone for this save. A weak signal can lose the reply after the
+    # visit was stored; the phone then sends it again with the same id, and gets the
+    # first save back instead of a second visit (and a second incentive line).
+    client_id: Optional[str] = PField(default=None, pattern=r"^[A-Za-z0-9-]{8,64}$")
 
 
 def _value(fields: dict, name: str) -> Any:
@@ -124,6 +128,10 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     person = session.get(Beneficiary, body.beneficiary_id)
     if person is None:
         raise HTTPException(404, detail={"error": "unknown_beneficiary"})
+    if body.client_id:
+        prior = session.exec(select(Visit).where(Visit.client_id == body.client_id)).first()
+        if prior is not None:
+            return _already_saved(session, prior)
     if len(session.exec(select(Visit.id)).all()) >= MAX_VISITS:
         raise HTTPException(422, detail={"error": "register_full"})
     today = ist_today()
@@ -146,7 +154,7 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
         weight_kg=_value(body.fields, "weight_kg"), medicines=list(_value(body.fields, "medicines") or []),
         danger_signs=signs, next_visit_date=date.fromisoformat(nxt) if nxt else None,
         notes=f"Hb {hb}" if hb is not None else "", high_risk=bool(reasons), risk_reasons=reasons,
-        confirmed=body.confirmed, confirmed_at=utcnow() if body.confirmed else None,
+        confirmed=body.confirmed, confirmed_at=utcnow() if body.confirmed else None, client_id=body.client_id,
     )
     session.add(visit)
 
@@ -163,6 +171,15 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created,
             "registers_updated": registers_for(visit) if visit.confirmed else [],
             "learned": learned.heard if learned else None, "referral_id": ref.id if ref else None}
+
+
+def _already_saved(session: Session, visit: Visit) -> dict:
+    """The reply the first save gave, for a resend of the same visit (nothing changes)."""
+    ref = referrals.open_for(session, visit.beneficiary_id)
+    return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": list(visit.risk_reasons or []),
+            "due_created": visit.next_visit_date if visit.confirmed else None,
+            "registers_updated": registers_for(visit) if visit.confirmed else [], "learned": None,
+            "referral_id": ref.id if ref and ref.visit_id == visit.id else None, "duplicate": True}
 
 
 class VisitPatch(BaseModel):

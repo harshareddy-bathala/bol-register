@@ -1,7 +1,7 @@
 // The voice flow: one hook, one state object, explicit transitions (logged in dev).
 // Speech, sample taps and typed text all enter through the same path.
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { api, ApiError, errorKey, isNetworkError, type SaveVisitBody } from '../api/client'
+import { api, ApiError, errorKey, isNetworkError, newClientId, type SaveVisitBody } from '../api/client'
 import type { Candidate, Issue, ParseResult } from '../api/types'
 import { scriptLang, SUPPORTED, tr } from '../i18n'
 import {
@@ -292,6 +292,7 @@ export function useVoiceFlow(opts: {
       stt_provider: st.source === 'voice' ? st.stt : st.source, extractor: st.draft.extractor,
       visit_type: st.draft.visit_type, fields: st.draft.fields, confirmed,
       heard_name: st.heardName ?? undefined,
+      client_id: newClientId(), // kept in the offline queue with the body, so a resend is the same save
     }
     try {
       const saved = await api.saveVisit(body)

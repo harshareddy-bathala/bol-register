@@ -80,6 +80,14 @@ export interface SaveVisitBody {
   fields: Fields
   confirmed: boolean
   heard_name?: string
+  /** Made once per save: a resend after a lost reply returns the first save, never a second visit. */
+  client_id?: string
+}
+
+/** A random id for one save (crypto.randomUUID needs HTTPS; getRandomValues works on a LAN address too). */
+export function newClientId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
 }
 
 export const api = {

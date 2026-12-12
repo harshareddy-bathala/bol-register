@@ -216,6 +216,8 @@ export interface SaveVisitResult {
   registers_updated?: string[]
   /** A name she taught the app with this visit (her personal dictionary), if any. */
   learned?: string | null
+  /** True when this was a resend of a visit the server already had. */
+  duplicate?: boolean
 }
 
 export interface LearnedName {

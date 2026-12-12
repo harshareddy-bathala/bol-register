@@ -149,3 +149,23 @@ def test_clearing_next_date_takes_the_booking_back(client):
     r = client.patch(f"/api/visits/{vid}", json={"fields": {"next_visit_date": {"value": None}}})
     assert r.status_code == 200 and r.json()["changed"] == ["next_visit_date"]
     assert later not in _open_due(client, bid)
+
+
+def test_resent_visit_is_saved_once(client):
+    """A weak signal lost the reply; the phone sends the same visit again with the same id."""
+    bid = _lakshmi_suresh(client)
+    body = {"beneficiary_id": bid, "client_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+            "fields": _fields(bp={"sys": 150, "dia": 95}, next_visit_date=(today() + timedelta(days=7)).isoformat())}
+    first = client.post("/api/visits", json=body).json()
+    again = client.post("/api/visits", json=body)
+    assert again.status_code == 201 and again.json()["duplicate"] is True
+    assert again.json()["visit"]["id"] == first["visit"]["id"] and again.json()["high_risk"] is True
+    assert again.json()["referral_id"] == first["referral_id"]
+    visits = client.get(f"/api/beneficiaries/{bid}").json()["visits"]
+    assert sum(1 for v in visits if v["id"] == first["visit"]["id"]) == 1 and len(visits) == len(
+        [v for v in visits if v.get("client_id") != body["client_id"]]) + 1
+
+
+def test_client_id_shape_is_checked(client):
+    bid = _lakshmi_suresh(client)
+    assert client.post("/api/visits", json={"beneficiary_id": bid, "client_id": "x';--"}).status_code == 422

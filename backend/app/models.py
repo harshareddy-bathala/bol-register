@@ -61,6 +61,8 @@ class Visit(SQLModel, table=True):
     confirmed: bool = False
     confirmed_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=utcnow)
+    # Made on the phone once per save: a visit resent after a lost reply is not saved twice.
+    client_id: Optional[str] = None
 
 
 class DueItem(SQLModel, table=True):
