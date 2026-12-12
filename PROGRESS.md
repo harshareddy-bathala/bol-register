@@ -663,6 +663,14 @@ Audited with three installed skills (`web-quality-audit` + `accessibility`… fr
 - **Done 27 Nov:** the live machine is always on (`auto_stop_machines = "off"`, `min_machines_running = 1` in fly.toml; Fly reports `autostop: false`). After judging, set them back to `"stop"` / `0` to save cost.
 - Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
+## Done (12 Dec 2026, night): final pre-finale pass
+
+- Checked: 907 pytest; Docker (keys on, sandbox on): acceptance 8/8, pair (with referral) pass; screenshots of every screen at 390 and 1440 px, light and dark: no visible defects. The Sarvam key in `.env` works again (TTS answered; the golden parse takes 0.6–0.75 s with the LLM).
+- "Open on phone" now warns when its link is not https or points at localhost (a phone cannot use it); the demo needs the live site or a tunnel.
+- `e2e/shots.py`: opening the same `#verify` link twice in one page closed the check sheet, so the script timed out; it now goes to `/` in between (script-only, not a user path).
+- Finale kit (outside the repo): Round 1 gets "Every step, by voice" (record, correct, confirm, plan, reschedule, hear the nurse); test counts 864 → 907; notes page has an Omarchy laptop section. Everything for the day is copied into `~/BolRegister-Finale` (`demo.sh` runs the app, tunnel, decks, clip).
+- Not verified: browser speech in Arch's Chromium (it has no Google speech service; use Chrome or the Sarvam key), a real phone microphone.
+
 ## Known issues
 
 - LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s; FCP 0.9 s): the main text is drawn by the script, so only prerendering the first screen would bring it under. Not done.

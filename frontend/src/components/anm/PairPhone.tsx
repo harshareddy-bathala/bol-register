@@ -7,6 +7,17 @@ import { api } from '../../api/client'
 import type { PairResult } from '../../api/types'
 import Sheet from '../ui/Sheet'
 
+// A phone cannot reach the laptop's own "localhost", and its microphone needs
+// https anyway; warn before someone scans a code that cannot work.
+function isLocalOnly(url: string): boolean {
+  try {
+    const { hostname, protocol } = new URL(url)
+    return protocol !== 'https:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(hostname)
+  } catch {
+    return false
+  }
+}
+
 export default function PairPhone() {
   const [open, setOpen] = useState(false)
   const [pair, setPair] = useState<PairResult | null>(null)
@@ -49,6 +60,13 @@ export default function PairPhone() {
           {pair && (
             <>
               <p className="max-w-sm break-all text-micro text-mute" data-testid="pair-url">{pair.url}</p>
+              {isLocalOnly(pair.url) && (
+                <p className="max-w-sm rounded-2xl border border-wait-line bg-wait-bg px-4 py-2.5 text-micro text-wait" data-testid="pair-local-warning">
+                  A phone cannot use this link: its microphone needs an https address, and localhost means
+                  this computer only. Open this dashboard at its https address (the live site or a tunnel), then
+                  make the code again.
+                </p>
+              )}
               <p className="text-micro text-mute">Works once, for 10 minutes. The phone asks before it joins.</p>
               <p className="max-w-sm rounded-2xl border border-line px-4 py-2.5 text-micro text-ink-2" data-testid="pair-demo-note">
                 Demo only: each visitor gets a private sample register, and this code links a phone to yours.

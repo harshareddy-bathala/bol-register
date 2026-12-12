@@ -57,6 +57,7 @@ def run(p, vp_key, scheme):
         page.goto(BASE + "/?next=/app#verify")
         page.wait_for_timeout(1500)
         shot(page, tag, "check", full=False)
+        page.goto(BASE + "/")  # the same #verify link again, in one page, would close the sheet
 
     pass_human_check(page, BASE, "/app")
     if want("onboarding"):
