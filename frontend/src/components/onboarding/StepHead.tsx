@@ -1,5 +1,5 @@
-// A step's title with a "listen again" button: every onboarding line is also
-// spoken, for an ASHA who would rather listen than read.
+// A step's title with a "listen again" button (a stop square while it speaks):
+// every onboarding line is also spoken, for an ASHA who would rather listen than read.
 import { SpeakerIcon } from '../icons'
 import Orb from '../motion/Orb'
 
@@ -26,7 +26,7 @@ export default function StepHead({ id, title, hint, speaking, onReplay, replayLa
         title={replayLabel}
         className="press mt-1 grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line-strong text-ink hover:border-ink"
       >
-        {speaking ? <Orb state="speaking" size={30} icon={null} /> : <SpeakerIcon className="h-5 w-5" />}
+        {speaking ? <span className="relative grid place-items-center"><Orb state="speaking" size={30} icon={null} /><span className="absolute h-2.5 w-2.5 rounded-[2px] bg-paper" aria-hidden /></span> : <SpeakerIcon className="h-5 w-5" />}
       </button>
     </div>
   )

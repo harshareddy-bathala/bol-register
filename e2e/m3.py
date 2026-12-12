@@ -9,7 +9,7 @@ import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import pass_human_check
+from human import launch, pass_human_check
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -27,7 +27,7 @@ def text(loc):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=True)
+        browser = launch(p, headless=True)
         ctx = browser.new_context(viewport={"width": 360, "height": 780})
         page = ctx.new_page()
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding

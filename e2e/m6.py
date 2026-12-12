@@ -11,7 +11,7 @@ import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import api_write, pass_human_check
+from human import api_write, launch, pass_human_check
 
 OUT, BASE = sys.argv[1], sys.argv[2]
 AXE = open(sys.argv[3]).read() if len(sys.argv) > 3 else None
@@ -49,7 +49,7 @@ def put_profile(body):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=True)
+        browser = launch(p, headless=True)
         page = browser.new_page(viewport={"width": 360, "height": 780})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))

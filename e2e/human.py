@@ -26,6 +26,15 @@ def pass_human_check(page: Page, base: str, next_path: str = "/app") -> None:
     expect(page).to_have_url(_arrived(base, next_path), timeout=30000)
 
 
+def launch(p, **kw):
+    """Installed Chrome (has speech voices and codecs) if present, else Playwright's Chromium."""
+    kw.setdefault("headless", True)
+    try:
+        return p.chromium.launch(channel="chrome", **kw)
+    except Exception:  # noqa: BLE001 - no Chrome on this machine
+        return p.chromium.launch(**kw)
+
+
 _cookie: dict[str, str] = {}
 # DEMO_SANDBOX (live demo): the browser's own copy of the sample data. Scripts
 # that call the API directly adopt it, so they read what the page wrote.

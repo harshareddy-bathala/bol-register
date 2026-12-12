@@ -63,6 +63,11 @@ def llm_key_set() -> bool:
     return sarvam_key_set()
 
 
+def sarvam_tts_speakers() -> str:
+    """Optional per-language Bulbul voices, e.g. "te:neha,ta:ritu" (see providers/tts.py)."""
+    return _env("SARVAM_TTS_SPEAKERS")
+
+
 def sarvam_llm_model() -> str:
     """Sarvam chat model for the visit extractor.
 

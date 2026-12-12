@@ -10,7 +10,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import adopt_ws, api_write, pass_human_check
+from human import adopt_ws, api_write, launch, pass_human_check
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -25,7 +25,7 @@ def ok(step, passed, detail):
 
 with sync_playwright() as p:
     try:
-        browser = p.chromium.launch(channel="chrome", headless=True)
+        browser = launch(p, headless=True)
     except Exception:
         browser = p.chromium.launch(headless=True)
     page = browser.new_context(viewport={"width": 360, "height": 780}).new_page()

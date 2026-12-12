@@ -4,6 +4,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { tr } from '../../i18n'
 import { isAppleMobile, speechSupported } from '../../voice/speech'
+import { hush } from '../../voice/useSpeak'
 import { useLevelMeter } from '../../voice/useLevelMeter'
 import { recErrorKey, useRecognizer } from '../../voice/useRecognizer'
 import Orb from '../motion/Orb'
@@ -31,6 +32,7 @@ export default function HoldOrb({ lang, onText, label, size = 120, showText = tr
   const [blockedOpen, setBlockedOpen] = useState(false)
   const press = () => {
     if (on || !supported) return
+    hush() // the app stops talking, so the mic hears her, not its own prompt
     pressedAt.current = Date.now()
     setOn(true)
     setBlockedOpen(true)

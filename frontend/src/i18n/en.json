@@ -269,5 +269,11 @@
   "join_yes": "Join",
   "join_no": "Not now",
   "join_checking": "Checking the link…",
-  "leave_pair": "Back to my own sample register"
+  "leave_pair": "Back to my own sample register",
+  "say_langs": "Which languages do you speak? Tap up to three, the one you speak most first.",
+  "ob_lang_pick": "You chose English.",
+  "say_mic": "Now let's check the microphone. Hold the circle and say anything, like your name.",
+  "say_you": "Tell me about you: your name and your village. You can type, or tap the small circle and say it.",
+  "say_practice": "Let's practise once. Hold the circle and say this sentence, or press the button below.",
+  "ob_stop": "Stop"
 }

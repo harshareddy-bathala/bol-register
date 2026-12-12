@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from human import pass_human_check
+from human import launch, pass_human_check
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "shots")
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -40,7 +40,7 @@ def shot(page, tag, name, full=True):
 
 def run(p, vp_key, scheme):
     tag = f"{vp_key}-{scheme}"
-    browser = p.chromium.launch(channel="chrome")
+    browser = launch(p)
     ctx = browser.new_context(viewport=VIEWPORTS[vp_key])
     # Light is the default; dark is the footer toggle's stored choice.
     ctx.add_init_script(f"try {{ localStorage.setItem('bol-register.theme', '{scheme}') }} catch (e) {{}}")

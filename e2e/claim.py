@@ -12,7 +12,7 @@ import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import api_write, pass_human_check
+from human import api_write, launch, pass_human_check
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -31,7 +31,7 @@ def open_samples(page):
 with sync_playwright() as p:
     api_write(BASE, "/api/demo/reset")
     before = claim_total()
-    browser = p.chromium.launch(channel="chrome", headless=True)
+    browser = launch(p, headless=True)
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")
     errors = []

@@ -13,7 +13,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import pass_human_check
+from human import launch, pass_human_check
 
 MODE, OUT, BASE = sys.argv[1], sys.argv[2], sys.argv[3]
 WAV = sys.argv[4] if len(sys.argv) > 4 else None
@@ -29,7 +29,7 @@ try:
         args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"]
         if WAV:
             args.append(f"--use-file-for-fake-audio-capture={WAV}")
-        browser = p.chromium.launch(channel="chrome", headless=True, args=args)
+        browser = launch(p, headless=True, args=args)
         ctx = browser.new_context(viewport={"width": 360, "height": 780}, permissions=["microphone"])
         page = ctx.new_page()
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding

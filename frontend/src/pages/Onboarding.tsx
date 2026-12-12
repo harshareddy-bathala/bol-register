@@ -2,7 +2,7 @@
 // to 3, in order) → a mic check that teaches hold-to-talk → name and village
 // (spoken or typed) → one practice visit. The orb speaks each step's line in her
 // language; a replay button repeats it. Skippable to the seeded sample profile.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import Footer from '../components/Footer'
 import { ArrowIcon, BackIcon } from '../components/icons'
@@ -15,10 +15,10 @@ import { clearLocalProfile, localProfile, saveLocalProfile } from '../lib/profil
 import StepHead from '../components/onboarding/StepHead'
 import Welcome from '../components/onboarding/Welcome'
 import Button from '../components/ui/Button'
-import { isLang, LangProvider, LANG_NAMES, SUPPORTED, tr } from '../i18n'
+import { isLang, LangProvider, SUPPORTED, tr } from '../i18n'
 import { useMorphNavigate } from '../lib/navigate'
 import { COACH_KEY } from '../components/Coach'
-import { useSpeak } from '../voice/useSpeak'
+import { prefetchSpeech, useSpeak } from '../voice/useSpeak'
 
 function store(key: string, value: string) {
   try {
@@ -46,19 +46,22 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
   const lang = langs[0] ?? uiLang
   const t = (k: string, v?: Record<string, string | number>) => tr(lang, k, v)
 
-  // What the orb says on each step (the same words as on screen).
-  const lines: Record<Step, string> = {
-    0: '',
-    1: `${t('ob_langs')} ${t('ob_langs_hint')}`,
-    2: `${t('ob_mic_title')}. ${t('ob_mic_hint')}`,
-    3: `${t('ob_you_title')}. ${t('ob_name')}, ${t('ob_village')}.`,
-    4: `${t('ob_practice_title')}. ${t('ob_practice_hint')}`,
+  // What the orb says on each step: its own i18n line, recorded once in the voice
+  // pack (public/voice, scripts/make_voice_pack.py), so it sounds natural on any phone.
+  const lines: Record<Step, string> = { 0: '', 1: 'say_langs', 2: 'say_mic', 3: 'say_you', 4: 'say_practice' }
+  const say = (s: Step = step) => {
+    if (lines[s]) void voice.speak(t(lines[s]), lang, { clip: lines[s] })
   }
-  const say = () => void voice.speak(lines[step], lang)
 
-  // Speak each step as it opens (after the first tap, so audio is allowed).
+  // Speak a step the first time it opens (after the first tap, so audio is allowed);
+  // going Back to a step does not repeat it. Leaving a step silences it.
+  const heardSteps = useRef(new Set<Step>())
   useEffect(() => {
-    if (step > 0) say()
+    if (step > 0 && !heardSteps.current.has(step)) {
+      heardSteps.current.add(step)
+      say(step)
+    }
+    if (step === 1) prefetchSpeech(SUPPORTED.map((code) => ({ key: 'ob_lang_pick', text: tr(code, 'ob_lang_pick'), lang: code })))
     return () => voice.stop()
   }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,7 +69,9 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
     const on = langs.includes(code)
     // A 4th pick replaces her 3rd, so a tap is never ignored.
     setLangs((xs) => (on ? xs.filter((x) => x !== code) : [...xs.slice(0, 2), code]))
-    if (!on) void voice.speak(LANG_NAMES[code], code)
+    // A pick is confirmed in that language ("తెలుగు ఎంచుకున్నారు"); the line before stops at once.
+    if (on) voice.stop()
+    else void voice.speak(tr(code, 'ob_lang_pick'), code, { clip: 'ob_lang_pick', quiet: true })
   }
 
   // A first run starts with the language she is reading ticked (one tap to change).
@@ -107,7 +112,8 @@ export default function Onboarding({ onSaved }: { onSaved: () => void }) {
   }
 
   const head = (id: string, title: string, hint?: string) => (
-    <StepHead id={id} title={title} hint={hint} speaking={voice.speaking} onReplay={say} replayLabel={t('ob_replay')} />
+    <StepHead id={id} title={title} hint={hint} speaking={voice.speaking}
+      onReplay={() => (voice.speaking ? voice.stop() : say())} replayLabel={voice.speaking ? t('ob_stop') : t('ob_replay')} />
   )
 
   return (
