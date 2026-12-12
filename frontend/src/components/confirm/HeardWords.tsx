@@ -39,7 +39,7 @@ export default function HeardWords({ transcript, draft, lang }: { transcript: st
         className={`rounded-md bg-sunk px-1 text-ink underline decoration-2 underline-offset-4 ${m.unsure ? 'decoration-wait' : 'decoration-ink/40'}`}
       >
         {transcript.slice(m.from, m.to)}
-        <sup className="ml-0.5 text-[10.5px] font-semibold not-italic text-mute no-underline">{t(`field.${m.field}`)}</sup>
+        <sup className="ml-0.5 text-[12px] font-semibold not-italic text-mute no-underline">{t(`field.${m.field}`)}</sup>
       </mark>,
     )
     at = m.to

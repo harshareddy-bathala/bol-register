@@ -8,7 +8,7 @@ import { HeartIcon } from '../icons'
 
 const W = 320
 const H = 120
-const PAD = { l: 8, r: 8, t: 10, b: 18 }
+const PAD = { l: 8, r: 8, t: 12, b: 22 } // room for 13-unit labels (~12 px on a phone)
 
 export default function BpTrend({ visits, lang }: { visits: VisitRecord[]; lang: string }) {
   const pts = visits
@@ -37,7 +37,7 @@ export default function BpTrend({ visits, lang }: { visits: VisitRecord[]; lang:
         {[140, 90].map((th) => (
           <g key={th}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(th)} y2={y(th)} stroke="var(--risk)" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
-            <text x={PAD.l} y={y(th) - 3} fontSize="10" fill="var(--risk)">{th}</text>
+            <text x={PAD.l} y={y(th) - 3} fontSize="13" fill="var(--risk)">{th}</text>
           </g>
         ))}
         <path d={line((v) => v.bp_sys)} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />
@@ -48,8 +48,8 @@ export default function BpTrend({ visits, lang }: { visits: VisitRecord[]; lang:
             {v.bp_dia != null && <circle cx={x(i)} cy={y(v.bp_dia)} r="3" fill={v.bp_dia >= 90 ? 'var(--risk)' : 'var(--ink-2)'} />}
           </g>
         ))}
-        <text x={PAD.l} y={H - 4} fontSize="10" fill="var(--mute)">{formatDate(pts[0].visit_date, lang)}</text>
-        <text x={W - PAD.r} y={H - 4} fontSize="10" textAnchor="end" fill="var(--mute)">{formatDate(last.visit_date, lang)}</text>
+        <text x={PAD.l} y={H - 4} fontSize="13" fill="var(--mute)">{formatDate(pts[0].visit_date, lang)}</text>
+        <text x={W - PAD.r} y={H - 4} fontSize="13" textAnchor="end" fill="var(--mute)">{formatDate(last.visit_date, lang)}</text>
       </svg>
       <p className="mt-1 text-micro text-mute">{tr(lang, 'visits')}: {pts.length}</p>
     </div>
