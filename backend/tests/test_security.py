@@ -169,3 +169,9 @@ def test_one_copy_per_human_cookie(guarded_sandbox):
         c.cookies.set(sandbox.COOKIE, sandbox.new_id())
         c.get("/api/today")
     assert len(_files(tmp)) == 1
+
+
+def test_short_links_open_the_app(client):
+    for path, target in (("/try", "/app"), ("/try/", "/app"), ("/try/anm", "/anm")):
+        r = client.get(path, follow_redirects=False)
+        assert r.status_code == 307 and r.headers["location"] == target

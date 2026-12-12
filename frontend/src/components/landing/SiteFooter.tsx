@@ -69,7 +69,7 @@ export default function SiteFooter() {
           <div className="grid gap-3 rounded-[24px] border border-paper/25 bg-paper/[0.07] p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:p-6">
             <p className="text-[clamp(17px,1.7vw,21px)] font-semibold leading-snug">
               Built for the Scaler HackOS × Wispr <span className="whitespace-nowrap">“India Runs on Voice”</span> hackathon
-              <span className="mt-1 block text-[15px] font-medium text-paper/75 [@media(max-height:700px)]:hidden">Round 2 · Healthcare access</span>
+              <span className="mt-1 block text-[15px] font-medium text-paper/75 [@media(max-height:700px)]:hidden">Finale · Healthcare access</span>
             </p>
             <p className="text-[clamp(17px,1.7vw,21px)] font-semibold leading-snug sm:text-right">
               Team: taumoeba

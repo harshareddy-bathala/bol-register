@@ -6,7 +6,7 @@ The live site runs the **same Docker image** as `docker compose up`. FastAPI ser
 
 | Option | App | Data | Notes |
 |---|---|---|---|
-| **A. Fly.io + volume** (simplest) | Singapore `sin` | SQLite on a 1 GB Fly volume | One Machine; it sleeps when idle and wakes in a few seconds |
+| **A. Fly.io + volume** (simplest, the live demo) | Singapore `sin` | SQLite on a 1 GB Fly volume | One always-on Machine (`fly.toml`: `auto_stop_machines = "off"`, `min_machines_running = 1`) |
 | **B. Fly.io + Supabase** | Singapore `sin` | Postgres in Mumbai `ap-south-1` | Same steps as A, plus one secret |
 | C. Render (alternative) | Singapore | Disk (paid plan) or `DATABASE_URL` | Free plan sleeps ~1 min to wake; uses `render.yaml` |
 
@@ -36,7 +36,9 @@ curl https://bol-register-<you>.fly.dev/api/health
 ```
 
 - `--ha=false` keeps **one Machine**. SQLite lives on that Machine's volume, and volumes do not replicate, so never scale above 1 with option A (`fly scale count 1` fixes it).
-- On demo day, set `min_machines_running = 1` in `fly.toml` and run `fly deploy` again, so the first visitor does not wait for a wake-up.
+- `fly.toml` keeps the Machine always on (no wake-up wait for judges), about $5 a month; Fly asks for a card once the trial ends (`fly auth whoami`, then add one in the dashboard and run `fly deploy --ha=false --remote-only`). To save money after the event, set `auto_stop_machines = "stop"` and `min_machines_running = 0`.
+- `DEMO_SANDBOX = "on"` (in `fly.toml`) gives every visitor who passes the human check their own copy of the sample register (`app/sandbox.py`), so visitors never see or reset each other's visits. Copies idle for 3 hours are pruned when space is needed. A phone joins a laptop's copy through the ANM page's "Open on phone" QR (one-time link, asks before joining).
+- Short links for posters and QR codes: `/try` opens the app and `/try/anm` the dashboard (both after the human check).
 - To reset the demo data, use **Reset demo data** in the ANM dashboard footer.
 - Fly keeps daily volume snapshots (5 days by default).
 

@@ -4,7 +4,7 @@
 
 Bol-Register is a voice-first register for ASHA workers, India's village health workers. After a home visit, the ASHA holds one big button and speaks the visit in her own language, often mixed with English: *"లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ"*. The app turns that into a structured register entry, reads it back to her in Telugu, and saves it only when she says "అవును" (yes). It also tells her whose houses are due today, puts high-risk mothers on top in red, and gives her supervising ANM nurse a dashboard with a visits table, a high-risk list, printable register pages and CSV export.
 
-Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2, Healthcare access).
+Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2 and the finale, Healthcare access).
 
 **Live demo:** https://bol-register.fly.dev (landing page at `/` → ASHA app at `/app`, ANM dashboard at `/anm`).
 **Demo video:** https://youtu.be/nHQr-iJVI58 · **Pitch deck:** [PDF](frontend/public/bol-register-deck.pdf) (also served at https://bol-register.fly.dev/bol-register-deck.pdf; both links are set in `frontend/src/components/landing/links.ts`). Fake sample data. The live link runs **with a Sarvam key** (Saaras speech-to-text, Bulbul voice, Sarvam LLM), so hold-to-talk works in any browser on a phone; the header chip shows `Voice: Sarvam · Parser: Sarvam LLM`. A fresh `docker compose up` runs with **no keys** (browser voice + built-in parser), and the live app falls back to that by itself if Sarvam fails.

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
@@ -160,8 +160,13 @@ def _mount_frontend(app: FastAPI) -> None:
     if (root / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
 
+    # Short links printed on posters and QR codes: straight into the app (after the human check).
+    short = {"try": "/app", "try/app": "/app", "try/anm": "/anm"}
+
     @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str):
+        if path.rstrip("/") in short:
+            return RedirectResponse(short[path.rstrip("/")], status_code=307)
         if path.startswith("api/") or path == "api":
             raise HTTPException(status_code=404, detail="not_found")
         candidate = (root / path).resolve()
