@@ -3,7 +3,7 @@
 // board, the visits table (search, sort, filters, CSV), villages and ASHAs.
 // A name anywhere opens a quick look; the register page prints.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { anmQuery, api } from '../api/client'
+import { anmQuery, api, ApiError, HUMAN_REQUIRED } from '../api/client'
 import type { AnmFilters, AnmSummary, AnmVisit, HighRiskRow, Profile } from '../api/types'
 import AnmNav from '../components/anm/AnmNav'
 import DueBoard from '../components/anm/DueBoard'
@@ -114,8 +114,10 @@ export default function Anm() {
       await api.resetDemo()
       setNotice('Demo data reset.')
       await load()
-    } catch {
-      setError(true)
+    } catch (err) {
+      // A real deployment (no demo mode) refuses the reset: say so, it is not a failure.
+      if (err instanceof ApiError && err.status === 403 && err.detail !== HUMAN_REQUIRED) setNotice('Reset is off: this register is not sample data.')
+      else setError(true)
     }
   }
 

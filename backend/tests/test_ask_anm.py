@@ -167,3 +167,12 @@ def test_anm_summary_counts_a_new_visit(client):
     assert after["per_day"][-1]["visits"] == before["per_day"][-1]["visits"] + 1
     assert after["per_day"][-1]["high_risk"] == before["per_day"][-1]["high_risk"] + 1
     assert after["totals"]["high_risk_people"] == 2
+
+
+def test_reset_is_refused_outside_demo_mode(client, monkeypatch):
+    for flag in ("DEMO_ROLLING", "DEMO_DAILY_RESET", "DEMO_SANDBOX"):
+        monkeypatch.setenv(flag, "off")
+    r = client.post("/api/demo/reset")
+    assert r.status_code == 403 and r.json()["detail"] == {"error": "demo_off"}
+    monkeypatch.setenv("DEMO_ROLLING", "on")
+    assert client.post("/api/demo/reset").status_code == 200

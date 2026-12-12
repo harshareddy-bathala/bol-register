@@ -11,10 +11,11 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session, select
 
+from .. import config
 from ..db import get_session
 from .. import referrals
 from ..models import AshaProfile, Beneficiary, DueItem, Referral, Visit
@@ -233,5 +234,7 @@ def anm_export(
 @router.post("/demo/reset")
 def demo_reset(session: Session = Depends(get_session)) -> dict:
     """Wipe everything and reseed the fake sample data (dates relative to today)."""
+    if not config.demo_mode():  # a real register: never wiped from a button
+        raise HTTPException(403, detail={"error": "demo_off"})
     reset(session)
     return {"status": "reset", "date": ist_today()}

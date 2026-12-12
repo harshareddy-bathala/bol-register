@@ -99,3 +99,9 @@ def demo_sandbox() -> bool:
     sample register, so one visitor's visits or reset never reach another.
     Off by default (docker compose, real use); SQLite only."""
     return _flag("DEMO_SANDBOX", False) and not database_url()
+
+
+def demo_mode() -> bool:
+    """Any sample-data mode on. With all three off (a real deployment) the
+    register holds real records, so "Reset demo data" is refused."""
+    return demo_rolling() or demo_daily_reset() or demo_sandbox()
