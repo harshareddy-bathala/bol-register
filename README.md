@@ -69,6 +69,7 @@ The built-in parser fully understands **Telugu, Tamil, Kannada, Malayalam, Hindi
 ## Which browser
 
 - **Chrome or Edge** for voice (they have the Web Speech API).
+- **On a laptop:** hold **Space** anywhere to talk and let go to stop, or click the circle once (it listens until you pause, or press **Stop**). Esc cancels.
 - The "Try a sample" panel and "Type instead" work in every browser, Firefox included.
 
 ## Try it in 30 seconds
@@ -252,6 +253,7 @@ Premium, minimal and monochrome: ink on paper with hairline rules. Light by defa
 - With a Sarvam key, the recorded audio, the transcript and read-back text go to Sarvam AI (an Indian provider). Nothing is stored by the app beyond the saved visit; audio is never stored. The server logs only the kind of failure (e.g. "ReadTimeout"), never content.
 - No location tracking, no analytics, and no health data in notifications or logs (the server runs with access logs off).
 - The human check is self-hosted: no third-party captcha, no fingerprinting service; its only cookie is the signed "verified" session cookie.
+- Hardening for a public demo: strict Content-Security-Policy and security headers, request size limits, field and register caps, a per-visitor Sarvam budget, one private sample register per verified visitor (never for bots), and phone pairing by a one-time 128-bit link that asks before joining (`backend/tests/test_security.py`).
 - **Risk thresholds are for this prototype only** (BP ≥ 140/90 or any danger sign). They must be reviewed against MoHFW guidance by a clinician before any real use. The app never diagnoses or suggests medicines; it only records and flags.
 
 ## Team

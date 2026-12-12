@@ -595,9 +595,38 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 2. Done 14:50: due moves by voice. "Padma not at home" / "పద్మ ఇంట్లో లేరు" / "पद्मा घर पर नहीं" (6 languages, `terms.not_home`) moves her earliest open due visit to the day said, else tomorrow, and says so ("Anitha is not at home. Moved to 13 December."); two Lakshmis → "Which Lakshmi? Say it again with her husband's name."; an unsure or missing name → "Whose house?". Nothing clinical is recorded. Tests: `test_not_home.py`, `test_due.py`; e2e `later.py` step 5. 879 pytest; acceptance 8/8, pair, offscript, later pass.
 3. Optional, not done: Ask on keyed STT for Firefox, an axe pass.
 
+### Review and polish pass (12 Dec, evening)
+Walked the app as a visitor, an ASHA and a developer, then fixed what was found.
+- **Security** (`03841a1`):
+  - Sandboxes are only made for people who passed the human check, one per human cookie, at most 30 new a minute, with a hard cap of 1000. Copies idle for 3 h are pruned; recent ones never are. 600 cookieless requests made 0 new files.
+  - Size limits: JSON bodies up to 64 KB, audio up to 3 MB (413 `too_large`). Field caps (danger signs must be known codes, at most 10 medicines, short language and label strings). Each register holds at most 300 people and 3000 visits (422 `register_full`).
+  - Pairing uses a 128-bit one-time link (`/app/join/<token>`); the phone asks before joining and can go back to its own register. Each visitor gets 20 Sarvam calls a minute (retries counted).
+  - Headers: CSP with the inline-script hash, nosniff, DENY framing, Referrer-Policy, Permissions-Policy (microphone only), HSTS behind https. The CSV guard now also catches tab and CR. HEAD works on app routes. Tests: `tests/test_security.py`.
+- **One voice** (`7dcd126`):
+  - A single speech channel, so a new line always cuts off the last one (voices never overlap).
+  - A female Bulbul v3 voice per language: te/hi priya, en/ta ishita, kn neha, ml pooja (`SARVAM_TTS_SPEAKERS` overrides). The browser voice picker prefers natural/online voices.
+  - Onboarding speaks from a recorded voice pack (`frontend/public/voice`, 30 clips, 768 KB, from `backend/scripts/make_voice_pack.py`; a text hash skips stale clips).
+  - A tile says "Telugu chosen" in Telugu. Each step speaks once. Listen again turns into Stop. Holding an orb silences the prompt.
+- **Me sheet** (`5b2a19c`): it scrolls at 360x640. Change languages works inside the sheet (no second onboarding) and switches the whole app at once. The claim card folds and says "your own copy". There is a way back after pairing.
+- **Laptop** (`cfdf484`):
+  - Hold Space anywhere to talk; Esc cancels. Space in fields and on other buttons is left alone. On an open card, Space answers.
+  - A click listens until a pause and shows Stop (a second click also stops).
+  - A hint appears on laptops only. Test: `e2e/space.py`.
+- **Fly only** (`7c388d9`): the Vercel showcase is deleted (404). The finale decks, posters, cards and notes are rebuilt with https://bol-register.fly.dev; the QR codes were decoded and checked. `/try` and `/try/anm` are short links. The served deck is updated.
+- **Sweep** (`772bd93`): 4 widths, light and dark, axe WCAG 2.1 AA: no horizontal scroll and no axe violations in the app. Fixes: the brand tap area, a scroll fade on the chip row, the landing scroller is reachable by keyboard, and calm zero counts on the ANM page. The keyboard flow was checked: Tab order, Enter on a sample opens the card, Esc closes it and focus returns to the orb.
+- **Race fix** (`4bff323`): the practice run right after onboarding now uses the language she just chose. The e2e scripts m4 and claim now work with sandboxes.
+- **Verified:**
+  - 896 pytest.
+  - Docker with keys, sandbox and human check on: acceptance 8/8, pair, offscript, later, offline, space, m6, m4, claim and dictionary all pass.
+  - Fresh clone with no `.env` and no keys: acceptance 8/8, space and m6 pass, no page errors.
+- **Not verified (needs a person):**
+  - choosing the Bulbul voices by ear: the audition page is in the job folder, and you can switch with `SARVAM_TTS_SPEAKERS`;
+  - Space-to-talk with a real laptop microphone;
+  - hold-to-talk on a real Android phone.
+
 ## Next
 
-- Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.
+- Deploy to Fly once the card is on the main account (`fly auth whoami`, then `fly deploy --ha=false --remote-only`; see DEPLOY.md), then reset the live demo data. Every printed QR already points at bol-register.fly.dev.
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
   - hold-to-talk in the tab bar and on Ask
   - the spoken onboarding
@@ -608,7 +637,7 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 
 ## Known issues
 
-- Left as is (audit polish): the confirm sheet's ~150 ms cross-fade shows Today's text through it; ANM chart bars are 17 px wide (desktop chart; the same numbers are in the table).
+- Left as is (audit polish): the confirm sheet's ~150 ms cross-fade shows Today's text through it; ANM chart bars are 17 px wide on a phone (tap targets for a tooltip only; the same numbers are in the table).
 - Incentive rates are sample values; per-ASHA attribution of visits does not exist yet (one ASHA per demo).
 - The claim early in a month is small (rolling dates spread the sample visits over the last 70 days).
 - Offline: lazy screens need the service worker's first install online (it precaches every chunk then); before that, the fallback screen shows.
