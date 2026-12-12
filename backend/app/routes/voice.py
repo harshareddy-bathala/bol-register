@@ -6,6 +6,7 @@ and the browser takes over too. Audio and text are never logged or stored.
 """
 
 from fastapi import APIRouter, File, Form, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -29,7 +30,8 @@ async def post_stt(audio: UploadFile = File(...), language: str = Form("te")):
     if len(data) > stt.MAX_BYTES:
         return _error(413, "audio_too_long")
     try:
-        out = stt.transcribe(data, audio.filename or "audio.webm", audio.content_type or "audio/webm", language)
+        # The Sarvam call blocks (up to 15 s): off the event loop, or every visitor waits.
+        out = await run_in_threadpool(stt.transcribe, data, audio.filename or "audio.webm", audio.content_type or "audio/webm", language)
     except KeyNotSet:
         return _error(503, "key_not_set")
     except ProviderError:

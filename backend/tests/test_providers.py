@@ -191,6 +191,24 @@ def test_stt_with_key(client, keyed, monkeypatch):
     assert client.post("/api/stt", files={"audio": ("a.webm", b"", "audio/webm")}).status_code == 400
 
 
+def test_stt_runs_off_the_event_loop(client, keyed, monkeypatch):
+    """The Sarvam call blocks for seconds; on the event loop it would stall every visitor."""
+    import asyncio
+
+    on_loop = {}
+
+    def fake(*a):
+        try:
+            asyncio.get_running_loop()
+            on_loop["yes"] = True
+        except RuntimeError:
+            on_loop["yes"] = False
+        return {"transcript": "ok", "language_code": "te-IN"}
+    monkeypatch.setattr(stt, "transcribe", fake)
+    assert client.post("/api/stt", files={"audio": ("a.webm", b"x", "audio/webm")}).status_code == 200
+    assert on_loop == {"yes": False}
+
+
 def test_stt_provider_failure_is_502(client, keyed, monkeypatch):
     def boom(*a):
         raise ProviderError("x")
