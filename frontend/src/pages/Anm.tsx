@@ -15,7 +15,7 @@ import VisitsChart from '../components/anm/VisitsChart'
 import VisitsTable from '../components/anm/VisitsTable'
 import { DownloadIcon } from '../components/icons'
 import Chip from '../components/ui/Chip'
-import { SkeletonCards } from '../components/ui/Skeleton'
+import { Skeleton, SkeletonCards } from '../components/ui/Skeleton'
 
 function Stat({ n, label, sub, tone }: { n: number | string; label: string; sub?: string; tone?: 'risk' | 'wait' }) {
   const color = tone === 'risk' ? 'text-risk' : tone === 'wait' ? 'text-wait' : 'text-ink'
@@ -148,8 +148,12 @@ export default function Anm() {
           {/* Overview */}
           <section id="overview" className="scroll-mt-24">
             <p className="text-small text-mute">{dateLine}</p>
-            <h1 className="font-display mt-2 text-[clamp(38px,5vw,60px)] leading-[1.02]">{profile?.phc ?? 'Primary Health Centre'}</h1>
-            <p className="mt-3 max-w-xl text-body text-ink-2">
+            {/* Sizes are held while the data loads, so the tiles and charts never jump down:
+                the heading keeps two lines on a phone (a PHC name often wraps), the sentence two. */}
+            <h1 className="font-display mt-2 text-[clamp(38px,5vw,60px)] leading-[1.02] max-md:min-h-[2lh]">
+              {profile?.phc ?? (error ? 'Primary Health Centre' : '\u00a0')}
+            </h1>
+            <p className="mt-3 min-h-[2lh] max-w-xl text-body text-ink-2">
               Visits recorded by voice by the ASHAs of this PHC{profile ? `, including ${profile.name} in ${profile.village}` : ''}.
             </p>
             <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -164,7 +168,13 @@ export default function Anm() {
                 <RiskReasons rows={sum.risk_reasons} people={sum.totals.high_risk_people} />
               </div>
             ) : (
-              !error && <div className="mt-4"><SkeletonCards count={2} label="Loading" /></div>
+              !error && (
+                <div role="status" aria-label="Loading" className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                  {/* The real chart (281 px) and risk reasons (200 px; 281 beside the chart). */}
+                  <Skeleton className="h-[281px] rounded-[24px]" />
+                  <Skeleton className="h-[200px] rounded-[24px] lg:h-[281px]" />
+                </div>
+              )
             )}
           </section>
 

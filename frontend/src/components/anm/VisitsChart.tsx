@@ -27,7 +27,7 @@ export default function VisitsChart({ days }: { days: AnmSummary['per_day'] }) {
 
       <div className="relative mt-4 flex gap-2" aria-hidden>
         {/* y ticks */}
-        <div className="relative w-5 shrink-0 text-right text-[11px] text-mute" style={{ height: H }}>
+        <div className="relative w-6 shrink-0 text-right text-[12px] text-mute" style={{ height: H }}>
           {ticks.map((t) => (
             <span key={t} className="nums absolute right-0 -translate-y-1/2" style={{ top: H - (t / max) * H }}>{t}</span>
           ))}
@@ -62,7 +62,7 @@ export default function VisitsChart({ days }: { days: AnmSummary['per_day'] }) {
           </div>
         </div>
       </div>
-      <div className="ml-7 mt-2 flex justify-between text-[11px] text-mute" aria-hidden>
+      <div className="ml-8 mt-2 flex justify-between text-[12px] text-mute" aria-hidden>
         <span>{label(days[0].date)}</span>
         <span>Today</span>
       </div>
