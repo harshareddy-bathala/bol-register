@@ -275,5 +275,10 @@
   "say_mic": "Now let's check the microphone. Hold the circle and say anything, like your name.",
   "say_you": "Tell me about you: your name and your village. You can type, or tap the small circle and say it.",
   "say_practice": "Let's practise once. Hold the circle and say this sentence, or press the button below.",
-  "ob_stop": "Stop"
+  "ob_stop": "Stop",
+  "claim_own": "Your own copy of the sample register",
+  "claim_details": "Details",
+  "langs_save": "Save languages",
+  "langs_saved": "Languages changed. The app now listens in {lang} first.",
+  "redo_setup": "Set up again from the start"
 }

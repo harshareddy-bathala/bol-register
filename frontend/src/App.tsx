@@ -8,7 +8,7 @@ import RequireHuman from './components/RequireHuman'
 import RouteBoundary from './components/RouteBoundary'
 import { isLang, LangProvider } from './i18n'
 import { isOnboarded, PAIR_EXPIRED_KEY } from './lib/firstRun'
-import { mergeProfile } from './lib/profile'
+import { mergeProfile, PROFILE_EVENT } from './lib/profile'
 import Today from './pages/Today'
 
 // The landing page and the ANM dashboard are their own chunks, so an ASHA's
@@ -77,6 +77,11 @@ const gate = (el: React.ReactNode) => <RequireHuman>{el}</RequireHuman>
 // The ASHA's main language (first in her profile) drives every app string.
 export default function App() {
   const { data: profile, reload } = useFetch(api.profile)
+  // Languages changed in the Me sheet: the whole app switches at once, no reload.
+  useEffect(() => {
+    window.addEventListener(PROFILE_EVENT, reload)
+    return () => window.removeEventListener(PROFILE_EVENT, reload)
+  }, [reload])
   // This browser's own profile is known at once, so her language shows before the fetch.
   const own = profile ?? mergeProfile(null)
   const main = own?.ui ?? own?.languages[0]

@@ -28,12 +28,16 @@ export function localProfile(): LocalProfile | null {
   }
 }
 
+/** Fired after her profile changes in this browser; App reloads it (UI and voice language). */
+export const PROFILE_EVENT = 'bol-register:profile'
+
 export function saveLocalProfile(p: LocalProfile): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(p))
   } catch {
     /* storage blocked: the profile lasts for this page only */
   }
+  window.dispatchEvent(new Event(PROFILE_EVENT))
 }
 
 /** "Use the sample ASHA": forget this browser's own profile. */

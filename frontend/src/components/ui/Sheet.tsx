@@ -16,9 +16,11 @@ interface Props {
   testId?: string
   tone?: 'risk'
   wide?: boolean
+  /** Scroll the content inside the sheet (for sheets that do not bring their own scroll area). */
+  scroll?: boolean
 }
 
-export default function Sheet({ open, onClose, label, children, testId, tone, wide }: Props) {
+export default function Sheet({ open, onClose, label, children, testId, tone, wide, scroll }: Props) {
   const box = useRef<HTMLDivElement>(null)
   useDialogFocus(box, open)
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function Sheet({ open, onClose, label, children, testId, tone, wi
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <div className="grabber sm:hidden" aria-hidden />
-        {children}
+        {scroll ? <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div> : children}
       </div>
     </Rise>,
     document.body,
