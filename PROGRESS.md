@@ -586,10 +586,13 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - Tests: `test_due.py`, amber confirm in `test_visits.py`; e2e `later.py` (amber, due move, orb from a person page, what it heard). acceptance 8/8, pair, offscript, later all pass on Docker (`DEMO_SANDBOX=on`, no key).
 - Not done: due moves by voice ("Lakshmi not at home"), Ask on keyed STT for Firefox, an axe pass. `e2e/m3.py` and `flow.py` need the Chrome browser itself (not installed here).
 
-### Handoff (12 Dec, 11:10 IST): what is left
-1. S6 freeze: fresh clone + `docker compose up --build` with no keys → acceptance 8/8; record a 30-s referral-loop clip (Playwright video) into `~/Projects/demo/finale/assets/backup-clip.mp4`.
-2. Deploy waits for the user: `fly auth whoami` still shows the non-main account; the local Sarvam key is rejected (403). After `fly auth login` (main) + `fly secrets set SARVAM_API_KEY=… HUMAN_CHECK_SECRET=… -a bol-register`: `fly deploy`, check `/api/health`, live acceptance + pair.
-3. Optional S5 leftovers listed above.
+### S6 freeze (12 Dec, 14:30 IST)
+- Fresh clone of the public repo (`dc7afd1`) in a temp folder, `docker compose up --build` with no `.env` and no keys: `/api/health` ok (browser voice, built-in parser, human check on). acceptance 8/8, offscript and later all pass, no page errors.
+- Backup clip: `~/Projects/demo/finale/assets/backup-clip.mp4` (30 s, 1710x844, phone and nurse laptop side by side: golden sentence, two Lakshmis, "no, BP 140", yes, red on /anm, "Bring her to PHC", reply card on the phone). Made by `~/Projects/demo/finale/src/record_clip.py`.
+
+### Handoff (12 Dec, 14:35 IST): what is left
+1. Deploy waits for the user: `fly auth whoami` still shows the non-main account; the local Sarvam key is rejected (403). After `fly auth login` (main) + `fly secrets set SARVAM_API_KEY=… HUMAN_CHECK_SECRET=… -a bol-register`: `fly deploy`, check `/api/health`, live acceptance + pair, reset the live demo.
+2. Optional: due moves by voice ("Lakshmi not at home"), Ask on keyed STT for Firefox, an axe pass.
 
 ## Next
 
