@@ -217,6 +217,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 - `POST /api/visits` (confirmed visit) → saves, applies risk, creates due item from next date
 - `PATCH /api/visits/{id}` (correction) → writes `correction_log`
 - `POST /api/ask` `{transcript, language}` → `{answer_text, items}`
+  (Added 12–13 Dec per chat) With a key, any question that is not a fixed case (plain today/tomorrow list, advice refusal, incentive, ANM reply) goes to the LLM: it writes a search (`providers/ask_plan.py`), our code selects exactly who matches (`app/ask_select.py`), the LLM only phrases that list; code checks every name is said and that a "not in the register" name is words she said. Rules answer only without a key or when the LLM fails. Decided 13 Dec: no new no-key Ask rules.
 - `POST /api/stt` (multipart audio + language) → transcript, or HTTP 503 `{error: "key_not_set"}`
 - `POST /api/tts` `{text, language}` → audio, or HTTP 503 `{error: "key_not_set"}`
 - `GET /api/anm/visits`, `GET /api/anm/high-risk`, `GET /api/anm/export.csv`

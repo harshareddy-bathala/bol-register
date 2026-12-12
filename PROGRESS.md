@@ -730,6 +730,16 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
   high-risk list, "did Meena get iron?" lists everyone who got iron, "who did I visit yesterday?" answers
   today, "Who got iron in November?" ignores the month, Telugu-script villages are not read.
 
+## Next (finale day, Sun 13 Dec 2026)
+
+- State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,
+  claim, dictionary, flow, later, m3, m4, m6, offline, offscript, pair, space); keyed live checks done with
+  few calls. Decks rebuilt with 956 (finale kit `~/Projects/demo/finale`, day folder `~/BolRegister-Finale`).
+- Morning: deploy to Fly (the live site is behind main): `fly volumes create bol_data -r sin -s 1 -a bol-register`
+  then `fly deploy --ha=false --remote-only`; open the site, ask one question.
+- Laptop: `./demo.sh up` in `~/BolRegister-Finale`; status chip should read "Voice: Sarvam · Parser: LLM".
+- During the 5-hour build: no-key Ask limits (see the 13 Dec section) are a known choice: no new Ask rules.
+
 ## Known issues
 
 - LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s; FCP 0.9 s): the main text is drawn by the script, so only prerendering the first screen would bring it under. Not done.
