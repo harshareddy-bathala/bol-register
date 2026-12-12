@@ -624,6 +624,19 @@ Walked the app as a visitor, an ASHA and a developer, then fixed what was found.
   - Space-to-talk with a real laptop microphone;
   - hold-to-talk on a real Android phone.
 
+## Done (12 Dec 2026, evening): code review fixes
+
+A full-repo review (`/code-review-skill`) found these, each now fixed with a test:
+
+- **Daily roll ran once per request at the day boundary.** A page's first requests of a new IST day each shifted every date again (+5 days with six at once, so today's houses vanished). `demo.ensure_current` now takes a lock and re-checks inside it. Its per-engine cache is keyed by the engine (weakly), not `id()`, so a reopened sandbox never inherits another copy's day.
+- **`/api/stt` blocked the server.** It is `async` but called the blocking Sarvam client, so with one worker everyone waited for each recording. It now runs in the thread pool.
+- **A corrected next date left the old booking open** (moved earlier, or cleared): the house showed as due twice. The old day's open item is now closed.
+- **An offline resend could save a visit twice** (reply lost after the server stored it), with a second incentive line. Each save now carries a `client_id` made on the phone, kept in the offline queue; a resend gets the first save back (`duplicate: true`). New nullable column `visit.client_id`, added on start by `add_missing_columns`.
+- Numbers too big for the database (`"1e400"`, an id of 10**30) are a 422, not a 500.
+- `POST /api/demo/reset` is refused (403 `demo_off`) when `DEMO_ROLLING`, `DEMO_DAILY_RESET` and `DEMO_SANDBOX` are all off (a real register). The dashboard says the reset is off.
+- Row counts use `COUNT`; Hb corrections are logged as numbers (and an unchanged Hb is no longer logged).
+- Verified: backend 906 passed; `tsc -b` clean; `npm run build`; e2e `acceptance.py` 8/8 and `offline.py` PASS against a local server with the human check on. Not verified: Docker rebuild, the live Fly deploy, the Sarvam STT path with a real key.
+
 ## Next
 
 - Deploy to Fly once the card is on the main account (`fly auth whoami`, then `fly deploy --ha=false --remote-only`; see DEPLOY.md), then reset the live demo data. Every printed QR already points at bol-register.fly.dev.
@@ -636,6 +649,8 @@ Walked the app as a visitor, an ASHA and a developer, then fixed what was found.
 - Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
 ## Known issues
+
+- No ESLint config in `frontend/`, so the `eslint-disable` comments are inert and lint never runs (found 12 Dec; left as is).
 
 - Left as is (audit polish): the confirm sheet's ~150 ms cross-fade shows Today's text through it; ANM chart bars are 17 px wide on a phone (tap targets for a tooltip only; the same numbers are in the table).
 - Incentive rates are sample values; per-ASHA attribution of visits does not exist yet (one ASHA per demo).
