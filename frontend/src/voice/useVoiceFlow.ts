@@ -104,6 +104,30 @@ export function useVoiceFlow(opts: {
     await autoListen()
   }
 
+  /** "Lakshmi not at home": move her due visit and say where it went; an unsure name is asked again. */
+  const notHome = async (res: ParseResult, id: number) => {
+    const personId = res.fields.person?.value?.beneficiary_id
+    if (res.issues.length || !personId) {
+      go('retry')
+      await say(res.prompt)
+      return
+    }
+    try {
+      await api.movePersonDue(personId, { due_date: res.fields.next_visit_date?.value ?? undefined, not_home: !res.fields.next_visit_date?.value })
+    } catch (err) {
+      if (id !== run.current) return
+      const noDue = err instanceof ApiError && err.status === 404
+      go(noDue ? 'retry' : 'error', { message: '' })
+      await say(noDue ? t('no_due') : t(errorKey(err)))
+      return
+    }
+    if (id !== run.current) return
+    opts.onSaved()
+    go('saved', { draft: null, saved: null })
+    await say(res.readback)
+    window.setTimeout(() => id === run.current && s.current.phase === 'saved' && reset(), 4000)
+  }
+
   const newVisit = async (text: string, source: Source, lang: string) => {
     const id = ++run.current
     const preset = presetPerson.current // the Person page she spoke from, if any
@@ -170,6 +194,7 @@ export function useVoiceFlow(opts: {
     if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow' || res.intent === 'ask_incentive' || res.intent === 'ask_other') {
       return askQuestion(text, lang)
     }
+    if (res.intent === 'not_home') return notHome(res, id)
     if (res.intent === 'help') {
       go('retry', { noFields: 0 })
       await say(res.prompt)

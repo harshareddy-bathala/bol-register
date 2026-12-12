@@ -261,5 +261,6 @@
   "aria": {
     "dark_theme": "Dark theme",
     "app_nav": "App"
-  }
+  },
+  "no_due": "No visit is due for her."
 }

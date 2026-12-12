@@ -409,6 +409,19 @@
       "reply from the anm",
       "did the anm reply",
       "anm answer"
+    ],
+    "not_home": [
+      "not at home",
+      "not home",
+      "was not at home",
+      "wasn't at home",
+      "nobody at home",
+      "no one at home",
+      "house locked",
+      "door locked",
+      "house was locked",
+      "gone out",
+      "not in the house"
     ]
   },
   "medicines": {

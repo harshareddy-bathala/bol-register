@@ -7,7 +7,7 @@ optional context), so it is easy to test and to swap for the LLM extractor.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from .. import readback as rb
@@ -150,6 +150,10 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     if ctx.fields is not None and (fields or guess.intent == "maybe_correction" or flags["gone_signs"] or flags["gone_meds"]):
         return _correction(res, fields, issues, ctx, lang, chosen, people, flags)
 
+    # "Lakshmi not at home" (optionally "... come on the 25th"): move her due visit, no visit saved.
+    if ctx.fields is None and set(fields) <= {"next_visit_date"} and phrases("terms", "not_home").find_all(tokens):
+        return _not_home(res, fields, name, chosen, today, lang, tokens)
+
     if not fields and phrases("terms", "help").find_all(tokens):
         res.intent = "help"  # "what can you do?" / "మీరు ఏం చేస్తారు": one line + examples
         res.prompt = rb.message("help", lang)
@@ -240,6 +244,32 @@ def _apply_person(
         return issue("unknown_person", "person")
     res.prompt = rb.message("missing_name", lang)
     return issue("missing_name", "person")
+
+
+def _not_home(res: ParseResult, fields: dict, name: NameResult, chosen: Person | None, today: date,
+              lang: str, tokens: list) -> ParseResult:
+    """She was not at home: the app moves her due visit to the day said (else tomorrow).
+    Nothing clinical is recorded. An unsure name is asked again, never guessed."""
+    res.intent = "not_home"
+    out: dict = {}
+    day = fields["next_visit_date"].to_dict() if "next_visit_date" in fields else None
+    when = (day or {}).get("value") or (today + timedelta(days=1)).isoformat()
+    out["next_visit_date"] = day or Field(when, "", 1.0).to_dict()
+    person_issue = _apply_person(res, out, name, chosen, lang, tokens)
+    res.fields = out
+    if person_issue:
+        res.issues = [person_issue]
+        namesakes = [c for c, sc in name.candidates if sc >= SURE]
+        if person_issue["code"] == "ambiguous_person" and len(namesakes) > 1:  # two Lakshmis: add her husband's name
+            first = name.candidates[0][0]
+            res.prompt = rb.message("not_home_which", lang, name=rb.in_script(first.name_native, first.name_latin, lang))
+        else:
+            res.prompt = rb.message("not_home_who", lang)
+        return res
+    p = out["person"]["value"]
+    res.readback = rb.message("not_home", lang, name=p.get("name_display") or p.get("name_native"),
+                              date=rb.format_date(when, lang))
+    return res
 
 
 def _pick_by_position(tokens, cands: list[Person]) -> Person | None:

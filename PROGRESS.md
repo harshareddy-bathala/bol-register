@@ -592,7 +592,8 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 
 ### Handoff (12 Dec, 14:35 IST): what is left
 1. Deploy waits for the user: `fly auth whoami` still shows the non-main account; the local Sarvam key is rejected (403). After `fly auth login` (main) + `fly secrets set SARVAM_API_KEY=… HUMAN_CHECK_SECRET=… -a bol-register`: `fly deploy`, check `/api/health`, live acceptance + pair, reset the live demo.
-2. Optional: due moves by voice ("Lakshmi not at home"), Ask on keyed STT for Firefox, an axe pass.
+2. Done 14:50: due moves by voice. "Padma not at home" / "పద్మ ఇంట్లో లేరు" / "पद्मा घर पर नहीं" (6 languages, `terms.not_home`) moves her earliest open due visit to the day said, else tomorrow, and says so ("Anitha is not at home. Moved to 13 December."); two Lakshmis → "Which Lakshmi? Say it again with her husband's name."; an unsure or missing name → "Whose house?". Nothing clinical is recorded. Tests: `test_not_home.py`, `test_due.py`; e2e `later.py` step 5. 879 pytest; acceptance 8/8, pair, offscript, later pass.
+3. Optional, not done: Ask on keyed STT for Firefox, an axe pass.
 
 ## Next
 

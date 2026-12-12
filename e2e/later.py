@@ -90,6 +90,27 @@ with sync_playwright() as p:
     fields = heard.locator("mark").evaluate_all("ms => ms.map(m => m.dataset.field)")
     ok("what it heard", {"bp", "medicines", "next_visit_date"} <= set(fields), str(fields))
     page.screenshot(path=f"{OUT}/heard.png")
+
+    # 5. "<name> not at home" (typed = spoken): her due visit moves to tomorrow, nothing is recorded.
+    page.keyboard.press("Escape")
+    page.goto(BASE + "/app")
+    page.wait_for_timeout(1200)
+    page.keyboard.press("Escape")
+    data = page.evaluate("fetch('/api/today?lang=en').then(r => r.json())")
+    target = next(i for i in data["items"] if i["name_latin"] != "Lakshmi")  # two Lakshmis would be asked
+    visits = len(page.evaluate("fetch('/api/anm/visits').then(r => r.json())"))
+    box = page.get_by_test_id("type-input").first
+    if not box.is_visible():
+        page.locator("button", has_text=re.compile("Type|టైప్|टाइप")).first.click()
+    box.fill(f"{target['name_latin']} not at home")
+    box.press("Enter")
+    msg = page.get_by_test_id("flow-message")
+    expect(msg).to_be_visible(timeout=10000)
+    page.wait_for_timeout(800)
+    after = page.evaluate("fetch('/api/today?lang=en').then(r => r.json())")["items"]
+    moved = all(i["due_id"] != target["due_id"] for i in after)
+    same_visits = len(page.evaluate("fetch('/api/anm/visits').then(r => r.json())")) == visits
+    ok("not at home", moved and same_visits, msg.inner_text().replace("\n", " / ")[:90])
     ok("no page errors", not errors, "; ".join(errors[:3]))
     browser.close()
 

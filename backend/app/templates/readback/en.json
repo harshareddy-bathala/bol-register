@@ -108,5 +108,8 @@
     "follow_up_done": "{name}'s follow-up is done.",
     "note": "Note: {note}.",
     "none": "No reply from the ANM yet."
-  }
+  },
+  "not_home": "{name} is not at home. Moved to {date}.",
+  "not_home_which": "Which {name}? Say it again with her husband's name.",
+  "not_home_who": "Whose house? Say the name again."
 }

@@ -108,6 +108,9 @@ export const api = {
   /** Move a due house: not at home (tomorrow) or a day she picks. */
   moveDue: (id: number, body: { not_home?: boolean; due_date?: string }) =>
     request<{ due_id: number; due_date: string }>(`/api/due/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  /** "Lakshmi not at home": her earliest open due visit moves. 404 no_due if nothing is due. */
+  movePersonDue: (personId: number, body: { not_home?: boolean; due_date?: string }) =>
+    post<{ due_id: number; due_date: string }>(`/api/due/person/${personId}`, body),
   /** An amber (not confirmed) visit, heard again and confirmed with "yes". */
   confirmVisit: (id: number) => request<{ changed: string[] }>(`/api/visits/${id}`, { method: 'PATCH', body: JSON.stringify({ confirmed: true }) }),
   people: (lang = 'te') => withPhoneCopy(`people.${lang}`, () => request<PersonRow[]>(`/api/beneficiaries?lang=${lang}`)),

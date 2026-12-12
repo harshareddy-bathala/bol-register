@@ -647,6 +647,19 @@
       "एएनएम का जवाब",
       "दीदी ने क्या कहा",
       "anm ne kya kaha"
+    ],
+    "not_home": [
+      "घर पर नहीं",
+      "घर पे नहीं",
+      "घर में नहीं",
+      "घर पर कोई नहीं",
+      "ताला लगा",
+      "ताला लगा था",
+      "ghar par nahi",
+      "ghar pe nahi",
+      "ghar mein nahi",
+      "ghar par nahin",
+      "tala laga"
     ]
   },
   "medicines": {

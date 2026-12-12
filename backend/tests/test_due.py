@@ -25,3 +25,19 @@ def test_move_to_a_picked_date_and_bad_dates(client):
     assert client.patch(f"/api/due/{item['due_id']}", json={"due_date": past}).status_code == 422
     assert client.patch(f"/api/due/{item['due_id']}", json={}).status_code == 422
     assert client.patch("/api/due/99999", json={"not_home": True}).status_code == 404
+
+
+def test_move_by_person_takes_her_earliest_open_visit(client):
+    item = _first_due(client)
+    day = (today() + timedelta(days=3)).isoformat()
+    r = client.post(f"/api/due/person/{item['beneficiary_id']}", json={"due_date": day})
+    assert r.status_code == 200 and r.json() == {"due_id": item["due_id"], "due_date": day}
+    assert client.post("/api/due/person/99999", json={"not_home": True}).status_code == 404
+
+
+def test_no_due_visit_says_so(client):
+    people = client.get("/api/beneficiaries").json()
+    idle = next((b for b in people if not b.get("next_due")), None)
+    if idle:
+        r = client.post(f"/api/due/person/{idle['id']}", json={"not_home": True})
+        assert r.status_code == 404 and r.json()["detail"]["error"] == "no_due"
