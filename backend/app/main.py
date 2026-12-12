@@ -12,10 +12,10 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from . import demo, human
+from . import demo, human, sandbox
 from .config import static_dir
 from .db import get_engine, init_db
-from .routes import anm, ask, beneficiaries, health, incentive, parse, profile, today, visits, voice
+from .routes import anm, ask, beneficiaries, health, incentive, pair, parse, profile, today, visits, voice
 from .routes import human as human_routes
 from .seed import seed_if_empty
 
@@ -33,11 +33,12 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Bol-Register", version="0.1.0", lifespan=lifespan)
     for r in (
         health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router,
-        ask.router, anm.router, voice.router, human_routes.router, incentive.router,
+        ask.router, anm.router, voice.router, human_routes.router, incentive.router, pair.router,
     ):
         app.include_router(r)
     _guard_writes(app)
     _keep_demo_current(app)
+    _sandbox(app)  # after (= outside) the demo roll, so the roll uses this browser's copy
     _cache_headers(app)
     _mount_frontend(app)
     # Added last = outermost: JS, CSS, JSON and HTML go out gzipped (the main
@@ -82,6 +83,30 @@ def _keep_demo_current(app: FastAPI) -> None:
         if path.startswith("/api/") and not path.startswith(("/api/human/", "/api/health")):
             await run_in_threadpool(_roll_demo)
         return await call_next(request)
+
+
+def _sandbox(app: FastAPI) -> None:
+    """DEMO_SANDBOX=on: every browser works in its own copy of the sample data
+    (app/sandbox.py). Health checks and the human check never create one."""
+
+    @app.middleware("http")
+    async def workspace(request: Request, call_next):
+        path = request.url.path
+        if not sandbox.enabled() or not path.startswith("/api/") or path.startswith(("/api/health", "/api/human/")):
+            return await call_next(request)
+        ws = request.cookies.get(sandbox.COOKIE)
+        fresh = not sandbox.valid(ws)
+        if fresh:
+            ws = sandbox.new_id()
+        token = sandbox.current.set(ws)
+        try:
+            response = await call_next(request)
+        finally:
+            sandbox.current.reset(token)
+        already = any(v.startswith(f"{sandbox.COOKIE}=") for v in response.headers.getlist("set-cookie"))
+        if fresh and not already:
+            sandbox.set_cookie(response, ws, request)
+        return response
 
 
 def _cache_headers(app: FastAPI) -> None:

@@ -20,8 +20,9 @@ from sqlmodel import Session, select
 from . import config, timeutil
 from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Visit
 
-# Remember the last (engine, day) we checked, so most requests skip the DB.
-_checked: tuple[int, date] | None = None
+# Remember the day each engine was last checked, so most requests skip the DB
+# (one engine per sandbox when DEMO_SANDBOX is on).
+_checked: dict[int, date] = {}
 
 
 def set_anchor(session: Session, day: date) -> None:
@@ -68,14 +69,13 @@ def shift(session: Session, days: int) -> None:
 
 def ensure_current(session: Session) -> str | None:
     """Roll or reset the demo data if the IST day has changed. Returns what it did."""
-    global _checked
     today = timeutil.today()
-    key = (id(session.get_bind()), today)
-    if _checked == key:
+    bind = id(session.get_bind())
+    if _checked.get(bind) == today:
         return None
     rolling, daily_reset = config.demo_rolling(), config.demo_daily_reset()
     if not (rolling or daily_reset):
-        _checked = key
+        _checked[bind] = today
         return None
     anchor = _anchor(session)
     did = None
@@ -93,11 +93,10 @@ def ensure_current(session: Session) -> str | None:
     elif anchor is not None and not session.exec(select(DemoMeta)).first():
         set_anchor(session, anchor)
         session.commit()
-    _checked = key
+    _checked[bind] = today
     return did
 
 
 def forget() -> None:
     """Tests: check again on the next request."""
-    global _checked
-    _checked = None
+    _checked.clear()

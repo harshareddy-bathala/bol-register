@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import api_write, pass_human_check
+from human import adopt_ws, api_write, pass_human_check, ws_cookie
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -23,7 +23,8 @@ results = []
 
 
 def get(path):
-    with urllib.request.urlopen(BASE + path) as r:
+    req = urllib.request.Request(BASE + path, headers={"Cookie": ws_cookie(BASE)} if ws_cookie(BASE) else {})
+    with urllib.request.urlopen(req) as r:
         return json.load(r)
 
 
@@ -45,12 +46,11 @@ try:
             browser = p.chromium.launch(channel="chrome", headless=True)
         except Exception:  # no Chrome installed (e.g. a fresh Windows box): Playwright's Chromium
             browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 360, "height": 780})
+        page = browser.new_context(viewport={"width": 360, "height": 780}).new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()  # the app's "today" is IST
         get("/api/health")
-        api_write(BASE, "/api/demo/reset")
 
         def sample(sid):
             if not page.get_by_test_id(f"sample-{sid}").is_visible():
@@ -59,6 +59,9 @@ try:
 
         # 0. First run shows onboarding; skip to the seeded ASHA.
         pass_human_check(page, BASE)
+        adopt_ws(page, BASE)  # live demo: this browser's own sample data (no-op without a sandbox)
+        api_write(BASE, "/api/demo/reset")
+        page.reload()
         # Onboarding starts in English; picking తెలుగు switches the screen, then skip
         # keeps the sample ASHA (te, hi, en) with the Telugu screens.
         page.get_by_test_id("ob-start").click()
@@ -148,7 +151,8 @@ try:
         expect(card).to_be_hidden(timeout=15000)
 
         # 8. /anm shows the visit, the print page renders, CSV downloads.
-        dash = browser.new_page(viewport={"width": 1280, "height": 900})
+        dash = page.context.new_page()  # same browser, so the same sample data
+        dash.set_viewport_size({"width": 1280, "height": 900})
         pass_human_check(dash, BASE, "/anm")
         rows = dash.get_by_test_id("visit-row")
         expect(rows.first).to_contain_text("Lakshmi", timeout=10000)

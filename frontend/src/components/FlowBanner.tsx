@@ -59,7 +59,16 @@ export function FlowNotice({ state, onSwitchLang, onDismiss }: { state: FlowStat
   const { lang: uiLang } = useT()
   const gloss = retranslate(state.message, state.lang, uiLang)
   if (state.phase === 'processing' && !state.draft) {
-    return <p className="pointer-events-auto mx-auto w-fit rounded-full border border-line bg-surface px-4 py-2 text-center text-[15px] text-ink-2 shadow-sm">{t('processing')}</p>
+    // A cancel is always in reach: a slow server must never trap her here.
+    return (
+      <p className="pointer-events-auto mx-auto flex w-fit items-center gap-2 rounded-full border border-line bg-surface py-1 pl-4 pr-1 text-center text-[15px] text-ink-2 shadow-sm">
+        {t('processing')}
+        <button type="button" onClick={onDismiss} data-testid="processing-cancel"
+          className="press min-h-9 rounded-full px-3 text-[14px] text-ink underline-offset-4 hover:underline">
+          {t('cancel')}
+        </button>
+      </p>
+    )
   }
   const loose = state.phase === 'retry' || state.phase === 'error' || (state.phase === 'saved' && !state.draft)
   if (!(loose && state.message)) return null

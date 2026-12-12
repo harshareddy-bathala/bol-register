@@ -1,6 +1,6 @@
 // Live microphone level (Web Audio RMS) for the meter, plus simple stats so we
 // can tell "silence" from "too noisy" (CLAUDE.md section 10).
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { devLog } from './speech'
 
 export interface LevelStats {
@@ -15,11 +15,21 @@ export function useLevelMeter() {
   const rafRef = useRef(0)
   const samples = useRef<number[]>([])
   const disabled = useRef(false) // set if the mic cannot be shared with recognition
+  // Bumped by every start and stop. A quick tap can call stop() while
+  // getUserMedia is still waiting (often on the permission prompt); the late
+  // stream then belongs to an old generation and is closed at once, so the
+  // mic is never left on.
+  const gen = useRef(0)
 
   const start = useCallback(async () => {
     if (disabled.current || !navigator.mediaDevices?.getUserMedia) return
+    const mine = ++gen.current
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false } })
+      if (mine !== gen.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
       const ctx = new AudioContext()
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 1024
@@ -45,6 +55,7 @@ export function useLevelMeter() {
   }, [])
 
   const stop = useCallback((): LevelStats => {
+    gen.current++
     cancelAnimationFrame(rafRef.current)
     streamRef.current?.getTracks().forEach((t) => t.stop())
     void ctxRef.current?.close()
@@ -60,6 +71,9 @@ export function useLevelMeter() {
   const disable = useCallback(() => {
     disabled.current = true
   }, [])
+
+  // Leaving the screen always releases the mic.
+  useEffect(() => () => void stop(), [stop])
 
   return { level, start, stop, disable }
 }

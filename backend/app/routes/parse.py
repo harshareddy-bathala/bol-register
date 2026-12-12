@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
+from ..field_types import clean_fields
 from ..db import get_session
 from ..models import Beneficiary, NameAlias
 from ..parser.names import Person, phonetic_key
@@ -51,6 +52,8 @@ def people_from_db(session: Session) -> list[Person]:
 
 @router.post("/parse")
 def post_parse(body: ParseIn, session: Session = Depends(get_session)) -> dict:
+    if body.context and body.context.fields:
+        body.context.fields = clean_fields(body.context.fields)
     ctx = Context(**body.context.model_dump()) if body.context else None
     result = extract_visit(
         body.transcript, body.language, people_from_db(session), ist_today(),

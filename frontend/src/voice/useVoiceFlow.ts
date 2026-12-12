@@ -1,7 +1,7 @@
 // The voice flow: one hook, one state object, explicit transitions (logged in dev).
 // Speech, sample taps and typed text all enter through the same path.
-import { useCallback, useReducer, useRef } from 'react'
-import { api, ApiError, isNetworkError, type SaveVisitBody } from '../api/client'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { api, ApiError, errorKey, isNetworkError, type SaveVisitBody } from '../api/client'
 import type { Candidate, Issue, ParseResult } from '../api/types'
 import { scriptLang, SUPPORTED, tr } from '../i18n'
 import {
@@ -110,7 +110,7 @@ export function useVoiceFlow(opts: {
       res = await api.parse(text, lang, langs())
     } catch (err) {
       if (id !== run.current) return
-      if (!isNetworkError(err)) return go('error', { message: t('network_error') })
+      if (!isNetworkError(err)) return go('error', { message: t(errorKey(err)) })
       opts.onPending({ kind: 'parse', transcript: text, lang, source })
       go('retry', { message: t('waiting_network') }) // amber "waiting", not a red error
       await say(t('waiting_network'))
@@ -172,8 +172,8 @@ export function useVoiceFlow(opts: {
       saveAsk({ at: Date.now(), question: text, lang, result })
       go('idle', { ask: result, noFields: 0, suggestLang: null })
       await say(result.answer_text)
-    } catch {
-      if (id === run.current) go('error', { message: t('network_error') })
+    } catch (err) {
+      if (id === run.current) go('error', { message: t(isNetworkError(err) ? 'network_error' : errorKey(err)) })
     }
   }
 
@@ -190,8 +190,8 @@ export function useVoiceFlow(opts: {
         // "Which Lakshmi?": she may answer with the village instead of yes/no
         candidates: st.personStep === 'pick' ? st.draft.beneficiary_candidates.map((c) => c.id) : undefined,
       })
-    } catch {
-      if (id === run.current) go(prev, { message: t('network_error') })
+    } catch (err) {
+      if (id === run.current) go(prev, { message: t(isNetworkError(err) ? 'network_error' : errorKey(err)) })
       return
     }
     if (id !== run.current) return
@@ -253,7 +253,7 @@ export function useVoiceFlow(opts: {
       if (id !== run.current) return
       const issues = (err instanceof ApiError && (err.detail as { issues?: Issue[] })?.issues) || null
       if (issues?.length) return advance({ ...st.draft, issues })
-      if (!isNetworkError(err)) return go('error', { message: t('network_error') })
+      if (!isNetworkError(err)) return go('error', { message: t(errorKey(err)) })
       // Keep the confirmed visit on the phone; Today sends it when the network is back.
       const p = st.draft.fields.person?.value
       opts.onPending({ kind: 'save', transcript: st.transcript, lang: st.lang, source: st.source, name: p?.name_native, body })
@@ -273,6 +273,28 @@ export function useVoiceFlow(opts: {
     s.current = { ...initialFlow(voiceLang()), noFields: keep.noFields, suggestLang: keep.suggestLang, voiceLang: keep.voiceLang }
     render()
   }, [rec, tts])
+
+  // Leaving Today, or the phone going to another app, always releases the mic
+  // and stops talking. A half-done card stays; only listening is dropped.
+  useEffect(() => {
+    const quiet = () => {
+      run.current++
+      rec.cancel()
+      meter.stop()
+      tts.stop()
+    }
+    const hidden = () => {
+      if (document.visibilityState !== 'hidden') return
+      quiet()
+      if (s.current.phase === 'listening') go('idle')
+    }
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      quiet()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const people = personSteps({ s, run, go, say, autoListen, advance, t, onSaved: opts.onSaved, reset })
 

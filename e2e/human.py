@@ -27,6 +27,23 @@ def pass_human_check(page: Page, base: str, next_path: str = "/app") -> None:
 
 
 _cookie: dict[str, str] = {}
+# DEMO_SANDBOX (live demo): the browser's own copy of the sample data. Scripts
+# that call the API directly adopt it, so they read what the page wrote.
+_ws: dict[str, str] = {}
+
+
+def adopt_ws(page: Page, base: str) -> None:
+    """Wait (briefly) for the page's first API answer, then reuse its sandbox cookie."""
+    for _ in range(30):
+        for c in page.context.cookies(base):
+            if c["name"] == "bol_ws":
+                _ws[base] = f"bol_ws={c['value']}"
+                return
+        page.wait_for_timeout(100)
+
+
+def ws_cookie(base: str) -> str:
+    return _ws.get(base, "")
 
 
 def api_cookie(base: str) -> str:
@@ -58,6 +75,7 @@ def api_write(base: str, path: str, method: str = "POST", body: dict | None = No
     import urllib.request
 
     req = urllib.request.Request(f"{base}{path}", data=json.dumps(body or {}).encode(), method=method,
-                                 headers={"Content-Type": "application/json", "Cookie": api_cookie(base)})
+                                 headers={"Content-Type": "application/json",
+                                          "Cookie": "; ".join(x for x in (api_cookie(base), ws_cookie(base)) if x)})
     with urllib.request.urlopen(req) as r:
         return r.read()

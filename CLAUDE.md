@@ -28,6 +28,7 @@ Consequences for you:
 - The no-key mode is the default experience and must be genuinely good, not a stub.
 - (Added 27 Nov per chat) `DEMO_ROLLING` (default `on`) moves sample dates forward each IST day so today/tomorrow always have houses due; `DEMO_DAILY_RESET` (default `off`) reseeds daily instead. A real deployment sets both off. The live Fly demo uses rolling only, so judges' visits are kept.
 - (Added 27 Nov per chat) The app is an installable PWA (`public/manifest.json`, `public/sw.js`): the shell opens offline; the API is never cached. No PIN lock (decided 27 Nov: not needed).
+- (Added 12 Dec per chat, finale) `DEMO_SANDBOX` (default `off`; `on` on the live Fly demo) gives every browser its own copy of the sample register (a small SQLite file per `bol_ws` cookie, `app/sandbox.py`), so one visitor's visits or reset never reach another. The ANM page's "Open on phone" pairs a phone with a one-time QR code (`POST /api/pair`, `GET /api/pair/{code}`). Sarvam calls have a shared per-minute budget; past it they fall back at once.
 - (Added 27 Nov per chat) The human check in front of the app is self-hosted ALTCHA proof-of-work, so it needs no keys either. `HUMAN_CHECK` (default `on`, `off` disables) and optional `HUMAN_CHECK_SECRET` go in compose with empty-safe defaults.
 
 ## 3. Two modes: no keys (default) and with keys
@@ -50,7 +51,7 @@ If the browser has no speech recognition (e.g. Firefox), show: "Voice needs Chro
 
 ## 4. Stack and repo layout
 
-- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat), `altcha` (human check, added 27 Nov per chat).
+- Backend: Python 3.12, FastAPI, SQLite (SQLAlchemy or SQLModel), pydantic models. Libraries allowed: `rapidfuzz` (fuzzy matching), `indic-transliteration` (script → Latin), `httpx`, `sarvamai` (official Sarvam SDK, added 27 Nov per chat), `psycopg[binary]` (optional Postgres, added 27 Nov per chat), `altcha` (human check, added 27 Nov per chat), `segno` (QR code for phone pairing, added 12 Dec per chat).
 - Frontend: React + TypeScript + Vite, React Router, Tailwind CSS. No heavy UI kit. Mobile-first at 360 px wide. (Added 27 Nov per chat, redesign) `cube-motion` (rise/leave/morph/reveal on the Web Animations API), `@lucasmarkes/hairline` (monochrome line illustrations, lazy-loaded), `altcha` (human-check widget).
 - One Docker image, multi-stage: Node stage builds the frontend; Python stage serves the API and the built static files from FastAPI. One service in `docker-compose.yml`, port 8000, with a named volume for the SQLite file.
 - App URL: http://localhost:8000. (Changed 27 Nov per chat) Landing page at `/`; ASHA app at `/app` (`/app/ask`, `/app/people`, `/app/person/:id`, `/app/welcome`); ANM dashboard at `/anm`. Both the app and the dashboard sit behind the human check (section 18). Old paths `/ask`, `/person/:id`, `/welcome` redirect.
@@ -219,6 +220,7 @@ Use fonts that render every supported script well, bundled via @fontsource (no e
 - `POST /api/tts` `{text, language}` → audio, or HTTP 503 `{error: "key_not_set"}`
 - `GET /api/anm/visits`, `GET /api/anm/high-risk`, `GET /api/anm/export.csv`
 - (Added 27 Nov per chat) `GET /api/anm/summary` → `{date, totals, per_day (14 days: visits, high_risk), risk_reasons, due {overdue, today, tomorrow}, villages, ashas}` for the dashboard overview.
+- (Added 12 Dec per chat) `POST /api/pair` → `{code, url, qr_svg, expires_in}`; `GET /api/pair/{code}` joins that sandbox once and redirects to `/app` (DEMO_SANDBOX only). Bad field types on visits/parse context → 422 `bad_type`.
 - `POST /api/demo/reset` → wipe and reseed (button in the ANM dashboard footer)
 - (Added 27 Nov per chat, Round 1 promises) `GET /api/incentive?month=YYYY-MM` (+ `/api/incentive/export.csv`) → her monthly claim from confirmed visits, sample rates in `app/templates/incentive.json`; asked by voice (intent `ask_incentive`). `POST /api/visits` also returns `registers_updated` and `learned`; it accepts `heard_name`. `GET /api/dictionary` → names she taught the app.
 - (Added 27 Nov) `GET /api/human/challenge`, `POST /api/human/verify {payload}` (sets the `bol_human` cookie), `GET /api/human/status` → `{required, verified}`. Every non-GET `/api/*` except `/api/human/*` returns 403 (changed 28 Nov per chat: the landing demo endpoint `/api/demo/parse` was removed) `{error: "human_check_required"}` without the cookie (unless `HUMAN_CHECK=off`). `GET /api/health` also reports `human_check`.

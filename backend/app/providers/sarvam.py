@@ -12,6 +12,9 @@ Privacy: audio, transcripts and model output are never logged.
 from __future__ import annotations
 
 import logging
+import threading
+import time
+from collections import deque
 
 from ..config import sarvam_key
 
@@ -47,10 +50,33 @@ def bcp47(lang: str) -> str:
     return BCP47.get((lang or "").split("-")[0].lower(), "en-IN")
 
 
+# Sarvam allows about 60 requests a minute per account. At a venue many people
+# share the live link (and often one Wi-Fi address), so we keep our own budget
+# below that: past it, a call falls back at once (browser voice, built-in
+# parser) instead of waiting on a 429. Nobody is blocked; quality steps down.
+BUDGET_PER_MIN = 50
+_calls: deque[float] = deque()
+_budget_lock = threading.Lock()
+
+
+def _within_budget() -> bool:
+    now = time.monotonic()
+    with _budget_lock:
+        while _calls and now - _calls[0] > 60:
+            _calls.popleft()
+        if len(_calls) >= BUDGET_PER_MIN:
+            return False
+        _calls.append(now)
+        return True
+
+
 def client():
     key = sarvam_key()
     if not key:
         raise KeyNotSet()
+    if not _within_budget():
+        log.warning("Sarvam budget reached; falling back")
+        raise ProviderError("budget")
     from sarvamai import SarvamAI  # imported lazily: no-key mode never loads the SDK
 
     return SarvamAI(api_subscription_key=key, timeout=TIMEOUT_S)

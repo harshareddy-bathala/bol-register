@@ -1,6 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
-  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName, PeopleSearch } from './types'
+  AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName, PeopleSearch, PairResult } from './types'
 import { localProfile, mergeProfile } from '../lib/profile'
 
 export class ApiError extends Error {
@@ -16,8 +16,13 @@ export class ApiError extends Error {
 /** Event fired (and error detail) when a write needs the human check first. */
 export const HUMAN_REQUIRED = 'human_check_required'
 
+// No call may hang: a slow or dead server ends as a network failure (kept on
+// the phone, sent later). The server's own Sarvam calls time out at 15 s.
+const TIMEOUT_MS = 20000
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     ...init,
     headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
   })
@@ -112,6 +117,8 @@ export const api = {
   dictionary: () => request<LearnedName[]>('/api/dictionary'),
   incentive: (month?: string) => request<Claim>(month ? `/api/incentive?month=${month}` : '/api/incentive'),
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
+  /** One-time code + QR that opens this browser's sample register on a phone. */
+  pair: () => post<PairResult>('/api/pair', {}),
   humanStatus: () => request<{ required: boolean; verified: boolean }>('/api/human/status'),
   humanVerify: (payload: string) => post<{ verified: boolean }>('/api/human/verify', { payload }),
 }
@@ -126,9 +133,16 @@ export function anmQuery(f: AnmFilters): string {
   return s ? `?${s}` : ''
 }
 
-/** True when the request never reached a working server (offline, timeout, 5xx). */
+/** True when the request never reached a working server (offline, timeout,
+ * or the host's proxy saying the app is down). A 500 from our own code is not
+ * a network problem: retrying it later would only repeat it. */
 export function isNetworkError(err: unknown): boolean {
   // A missing human check is treated like being offline: keep what she said,
   // show it as waiting, and send it once she has passed the check.
-  return !(err instanceof ApiError) || err.status >= 500 || err.detail === HUMAN_REQUIRED
+  return !(err instanceof ApiError) || [502, 503, 504].includes(err.status) || err.detail === HUMAN_REQUIRED
+}
+
+/** The message for a failure that is not the network: too long, or our own bug. */
+export function errorKey(err: unknown): 'too_long' | 'server_error' {
+  return err instanceof ApiError && err.status === 422 ? 'too_long' : 'server_error'
 }

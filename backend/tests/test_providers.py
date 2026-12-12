@@ -231,3 +231,14 @@ def test_stt_strips_codec_from_content_type(keyed, monkeypatch):
     out = stt.transcribe(b"x", "speech.webm", "audio/webm;codecs=opus", "te")
     assert seen["file"][2] == "audio/webm" and seen["mode"] == "codemix" and seen["model"] == "saaras:v4"
     assert out == {"transcript": "ok", "language_code": "te-IN"}
+
+
+def test_sarvam_budget_falls_back_instead_of_waiting(monkeypatch):
+    """Past our per-minute budget, client() raises ProviderError at once (callers fall back)."""
+    import pytest as _pytest
+    from app.providers import sarvam
+
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
+    monkeypatch.setattr(sarvam, "_calls", sarvam.deque([sarvam.time.monotonic()] * sarvam.BUDGET_PER_MIN))
+    with _pytest.raises(sarvam.ProviderError):
+        sarvam.client()

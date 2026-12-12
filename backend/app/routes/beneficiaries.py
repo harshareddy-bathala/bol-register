@@ -111,6 +111,8 @@ def _word_score(word: str, key: str) -> int:
 @router.post("/beneficiaries", status_code=201)
 def create_beneficiary(body: BeneficiaryIn, session: Session = Depends(get_session)) -> Beneficiary:
     name_native = body.name_native.strip()
+    if not name_native:
+        raise HTTPException(422, detail={"error": "missing_name"})
     name_latin = (body.name_latin or "").strip() or display_latin(name_native)
     rel_native = (body.relation_name_native or "").strip() or None
     rel_latin = (body.relation_name or "").strip() or (display_latin(rel_native) if rel_native else "")

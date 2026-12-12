@@ -19,6 +19,8 @@ services:
       # Sample data follows the calendar (always houses due today/tomorrow). "off" for real data.
       DEMO_ROLLING: ${DEMO_ROLLING:-on}
       DEMO_DAILY_RESET: ${DEMO_DAILY_RESET:-off}
+      # Each browser gets its own copy of the sample data (shared live demo).
+      DEMO_SANDBOX: ${DEMO_SANDBOX:-off}
     volumes:
       - bol-data:/data
     healthcheck:

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
 
 from ..db import get_session
+from ..field_types import clean_fields
 from ..dictionary import learn
 from ..incentive import registers_for
 from ..models import Beneficiary, CorrectionLog, DueItem, Visit
@@ -101,6 +102,7 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     if person is None:
         raise HTTPException(404, detail={"error": "unknown_beneficiary"})
     today = ist_today()
+    body.fields = clean_fields(body.fields)
     issues = _check(body.fields, today)
     if issues:
         raise HTTPException(422, detail={"error": "invalid_fields", "issues": issues})
@@ -169,6 +171,7 @@ def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_
     if unknown:
         raise HTTPException(422, detail={"error": "unknown_fields", "fields": unknown})
     today = ist_today()
+    body.fields = clean_fields(body.fields)
     issues = _check(body.fields, today)
     if issues:
         raise HTTPException(422, detail={"error": "invalid_fields", "issues": issues})

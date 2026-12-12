@@ -2,7 +2,7 @@
 // (counts, 14-day visits chart, risk reasons), the high-risk list, the due
 // board, the visits table (search, sort, filters, CSV), villages and ASHAs.
 // A name anywhere opens a quick look; the register page prints.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { anmQuery, api } from '../api/client'
 import type { AnmFilters, AnmSummary, AnmVisit, HighRiskRow, Profile } from '../api/types'
 import AnmNav from '../components/anm/AnmNav'
@@ -63,9 +63,23 @@ export default function Anm() {
   const [notice, setNotice] = useState('')
   const [look, setLook] = useState<number | null>(null)
 
+  // Only the newest request may update the page (a slow older one could
+  // otherwise overwrite a newer filter's rows).
+  const latest = useRef(0)
+  const seenRisk = useRef<Set<string> | null>(null)
   const load = useCallback(async () => {
+    const mine = ++latest.current
     try {
       const [v, r, s, p] = await Promise.all([api.anmVisits(filters), api.highRisk(), api.anmSummary(), api.serverProfile()])
+      if (mine !== latest.current) return
+      // A new high-risk visit from an ASHA's phone: say so at the top.
+      const key = (x: HighRiskRow) => `${x.beneficiary_id}:${x.last_visit_date}:${x.last_bp}`
+      const ids = new Set(r.map(key))
+      if (seenRisk.current) {
+        const fresh = r.filter((x) => !seenRisk.current!.has(key(x)))
+        if (fresh.length) setNotice(`New high-risk visit: ${fresh.map((x) => x.name_latin).join(', ')}`)
+      }
+      seenRisk.current = ids
       setVisits(v)
       setRisky(r)
       setSum(s)
@@ -78,9 +92,16 @@ export default function Anm() {
 
   useEffect(() => {
     void load()
-    // New visits come from the ASHAs' phones: refresh when the ANM comes back to this tab.
+    // New visits come from the ASHAs' phones: refresh every 5 s while this tab
+    // is on screen, and at once when the ANM comes back to it.
+    const tick = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load()
+    }, 5000)
     window.addEventListener('focus', load)
-    return () => window.removeEventListener('focus', load)
+    return () => {
+      window.clearInterval(tick)
+      window.removeEventListener('focus', load)
+    }
   }, [load])
 
   useEffect(() => {

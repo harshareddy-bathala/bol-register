@@ -5,6 +5,15 @@ export interface Health {
   providers: { stt: 'browser' | 'sarvam'; tts: 'browser' | 'sarvam'; extractor: 'rules' | 'llm' }
   keys: { sarvam: boolean; llm: boolean }
   human_check?: boolean
+  /** DEMO_SANDBOX: this browser has its own copy of the sample data. */
+  sandbox?: boolean
+}
+
+export interface PairResult {
+  code: string
+  url: string
+  qr_svg: string
+  expires_in: number
 }
 
 export interface Profile {

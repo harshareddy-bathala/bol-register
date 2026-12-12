@@ -87,3 +87,10 @@ def demo_rolling() -> bool:
 def demo_daily_reset() -> bool:
     """Shared live demo: reseed on the first request of each IST day instead."""
     return _flag("DEMO_DAILY_RESET", False)
+
+
+def demo_sandbox() -> bool:
+    """Shared live demo (added 12 Dec): each browser gets its own copy of the
+    sample register, so one visitor's visits or reset never reach another.
+    Off by default (docker compose, real use); SQLite only."""
+    return _flag("DEMO_SANDBOX", False) and not database_url()

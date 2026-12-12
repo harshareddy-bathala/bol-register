@@ -526,6 +526,23 @@ Per chat:
 - **e2e:** new `e2e/ask.py` (focus, free questions, people cards, LLM note; `keyed|nokey`). `offline.py` now blocks the Ask chunk outright (Chrome's HTTP cache served it offline, so that step failed on the previous build too).
 - Checks: 560 pytest; no key: acceptance 8/8, flow, m3, m4, m6, offline, claim, dictionary, ask all pass; keyed: acceptance 8/8, ask, m5 voice (fake mic playing a Bulbul recording of the golden sentence → Saaras → LLM → Bulbul) pass. The fake mic loops its file, so one m5 run caught it mid-sentence; reruns passed.
 
+## Finale sprints (12 Dec 2026)
+
+Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f-c09a0b063e01.md` (S0–S6, each sprint demoable; push + deploy after each).
+
+### S0 baseline (12 Dec, 10:00)
+- 560 pytest; Docker build; acceptance 8/8 locally. Both Fly apps were down; the deploy waits for the main-account login.
+
+### S1 stage-proof (12 Dec)
+- **Per-visitor sandbox** (`DEMO_SANDBOX`, `app/sandbox.py`): `db.get_engine()` reads a context variable set by a middleware from the `bol_ws` cookie; each browser gets its own SQLite file in `/data/ws/`, seeded on first use, pruned beyond 400 files. Health checks and the human check never create one. Reset resets only your copy. Off in compose, on in `fly.toml`.
+- **Phone pairing:** "Open on phone" on `/anm` shows a one-time QR code (segno SVG, 10 min, works once); `GET /api/pair/{code}` sets the cookie and lands on `/app`.
+- **ANM refreshes every 5 s** while visible, ignores stale responses, and says "New high-risk visit: <name>" when one arrives.
+- **Mic always released:** a generation counter in `useLevelMeter` / `useRecorder` closes a stream that arrives after stop/cancel (a quick tap on the permission prompt left the mic on); both release on unmount; Today releases the mic and stops speaking when the page is hidden or left.
+- **Honest errors:** only real network failures (fetch error, timeout, 502/503/504, human check) are queued as "waiting"; a 500 says "Something went wrong" and a 422 says "too long" (6 languages); every API call times out after 20 s; the processing pill has Cancel.
+- **Server hardening:** `app/field_types.py` type-checks visit fields on POST/PATCH and the parse context (wrong types → 422 `bad_type`, numeric strings accepted); blank names → 422; Sarvam calls share a 50/min budget and fall back at once past it (instead of a per-IP limit, which would hit many mentors on one venue Wi-Fi).
+- e2e: new `e2e/pair.py`; `human.adopt_ws` lets scripts read the browser's own sandbox; acceptance opens the dashboard in the same browser context.
+- Checked: 570 pytest; acceptance 8/8 and pair.py with `DEMO_SANDBOX=on`.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.

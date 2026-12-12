@@ -1,0 +1,62 @@
+"""Phone + laptop on one sample register (DEMO_SANDBOX=on): the ANM page makes a
+one-time QR code, the phone opens it, a high-risk visit saved on the phone shows
+up on the ANM page by itself (5 s refresh) with a "New high-risk visit" notice.
+
+    DEMO_SANDBOX=on docker compose up --build
+    uv run --with playwright --with altcha python e2e/pair.py /tmp/shots http://localhost:8000
+"""
+import re
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+from human import pass_human_check
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "."
+BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    laptop = browser.new_context(viewport={"width": 1280, "height": 860}).new_page()
+    phone = browser.new_context(viewport={"width": 360, "height": 780}).new_page()
+    errors = []
+    for pg in (laptop, phone):
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+
+    pass_human_check(laptop, BASE, "/anm")
+    laptop.get_by_test_id("pair-open").first.click()
+    expect(laptop.get_by_test_id("pair-qr")).to_be_visible(timeout=8000)
+    code = laptop.get_by_test_id("pair-code").inner_text().strip()
+    laptop.screenshot(path=f"{OUT}/pair-1-qr.png")
+    laptop.keyboard.press("Escape")
+    before = laptop.get_by_test_id("high-risk-row").count() if laptop.get_by_test_id("high-risk-row").count() else 0
+
+    # The phone opens what the QR code holds, then passes its own human check.
+    phone.goto(f"{BASE}/api/pair/{code}")
+    expect(phone).to_have_url(re.compile(r"/app(/welcome)?$"), timeout=8000)
+    pass_human_check(phone, BASE)
+    if "/welcome" in phone.url:
+        phone.get_by_test_id("ob-start").click()
+        phone.get_by_test_id("lang-te").click()
+        phone.get_by_test_id("ob-skip").click()
+    try:  # Skip lands on Today with the samples already open
+        expect(phone.get_by_test_id("sample-golden-te")).to_be_visible(timeout=3000)
+    except AssertionError:
+        phone.get_by_text("ఉదాహరణ ప్రయత్నించండి").first.click()
+    phone.get_by_test_id("sample-golden-te").click()
+    phone.get_by_test_id("candidate-1").click()
+    expect(phone.get_by_test_id("confirm-yes")).to_be_enabled(timeout=10000)
+    phone.get_by_test_id("confirm-yes").click()
+    expect(phone.get_by_test_id("confirm-card")).to_be_hidden(timeout=20000)
+
+    # The laptop was never touched: the 5 s refresh brings the new visit in.
+    notice = laptop.get_by_text(re.compile("New high-risk visit"))
+    expect(notice).to_be_visible(timeout=15000)
+    laptop.screenshot(path=f"{OUT}/pair-2-anm.png")
+    # A used code does not work twice.
+    third = browser.new_context().new_page()
+    third.goto(f"{BASE}/api/pair/{code}")
+    assert third.url.endswith("/app?pair=expired"), third.url
+    assert not errors, errors
+    print("PASS  pair: QR code, phone joined, high-risk visit appeared on the ANM page by itself")
+    browser.close()
