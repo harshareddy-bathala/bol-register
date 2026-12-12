@@ -16,7 +16,8 @@ from fastapi.responses import StreamingResponse
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import AshaProfile, Beneficiary, DueItem, Visit
+from .. import referrals
+from ..models import AshaProfile, Beneficiary, DueItem, Referral, Visit
 from ..incentive import claim
 from ..seed import reset
 from ..timeutil import today as ist_today
@@ -83,10 +84,25 @@ def anm_high_risk(session: Session = Depends(get_session)) -> list[dict]:
             "last_bp": f"{last.bp_sys}/{last.bp_dia}" if last and last.bp_sys else None,
             "last_visit_high_risk": bool(last and last.high_risk),
             "next_due": nxt.due_date if nxt else None,
+            "referral": _referral(session, b),
         })
     # Most recent first: a mother flagged today is what the ANM must see first.
     out.sort(key=lambda r: r["last_visit_date"] or date.min, reverse=True)
     return out
+
+
+def _referral(session: Session, b: Beneficiary) -> dict | None:
+    """Her open referral, else the latest answered one (so the ANM sees what she said)."""
+    refs = session.exec(select(Referral).where(Referral.beneficiary_id == b.id, Referral.status != "cancelled")
+                        .order_by(Referral.created_at.desc())).all()
+    pick = next((r for r in refs if r.status == "open"), refs[0] if refs else None)
+    if not pick:
+        return None
+    v = session.get(Visit, pick.visit_id)
+    row = referrals.row(pick, b, "en")
+    row["visit"] = {"date": v.visit_date, "bp": f"{v.bp_sys}/{v.bp_dia}" if v.bp_sys else None,
+                    "danger_signs": list(v.danger_signs or []), "transcript": v.transcript} if v else None
+    return row
 
 
 @router.get("/anm/summary")
@@ -159,6 +175,10 @@ def anm_summary(session: Session = Depends(get_session)) -> dict:
         "due": board,
         "villages": sorted(villages.values(), key=lambda r: (-r["high_risk"], r["village"])),
         "ashas": ashas,
+        "referrals": {
+            "open": len(session.exec(select(Referral).where(Referral.status == "open")).all()),
+            "median_reply_minutes": referrals.reply_minutes(session),
+        },
     }
 
 

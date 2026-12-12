@@ -104,7 +104,7 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
         res.issues = [issue("empty_transcript", None)]
         res.prompt = rb.message("empty", lang)
         return res
-    if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow", "ask_incentive"):
+    if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow", "ask_incentive", "ask_other"):
         return res
     by_id = {p.id: p for p in people}
     asked = [by_id[i] for i in (ctx.candidates or []) if i in by_id]  # in the order shown

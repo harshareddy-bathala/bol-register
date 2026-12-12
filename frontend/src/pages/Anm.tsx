@@ -166,7 +166,7 @@ export default function Anm() {
             )}
           </section>
 
-          {risky && <HighRiskList rows={risky} onOpen={setLook} />}
+          {risky && <HighRiskList rows={risky} onOpen={setLook} onAnswered={() => void load()} />}
           {sum && <DueBoard due={sum.due} onOpen={setLook} />}
 
           <section id="visits" aria-labelledby="visits-title" className="scroll-mt-24">

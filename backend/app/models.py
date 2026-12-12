@@ -99,3 +99,19 @@ class NameAlias(SQLModel, table=True):
     heard: str  # exactly as it was heard, e.g. "లచ్చమ్మ"
     heard_key: str = Field(index=True)  # phonetic key of `heard`
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class Referral(SQLModel, table=True):
+    """A confirmed high-risk visit sent to the ANM, and her reply back to the ASHA.
+    open -> answered (the ANM picked an outcome) ; cancelled (a correction cleared the risk).
+    The ANM picks a fixed outcome; the app never advises."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    visit_id: int = Field(foreign_key="visit.id", index=True)
+    beneficiary_id: int = Field(foreign_key="beneficiary.id", index=True)
+    reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    status: str = "open"  # open | answered | cancelled
+    outcome: Optional[str] = None  # will_visit | come_to_phc | seen_at_phc | follow_up_done
+    note: str = ""
+    created_at: datetime = Field(default_factory=utcnow)
+    answered_at: Optional[datetime] = None
+    heard_at: Optional[datetime] = None  # the ASHA heard the reply on her phone

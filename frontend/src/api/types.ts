@@ -53,6 +53,33 @@ export interface TodayResponse {
   date: string
   items: DueItem[]
   visited: VisitedItem[]
+  /** The ANM's replies she has not heard yet (12 Dec). Missing in old phone copies. */
+  replies?: ReferralRow[]
+}
+
+export type ReferralOutcome = 'will_visit' | 'come_to_phc' | 'seen_at_phc' | 'follow_up_done'
+
+/** A high-risk visit sent to the ANM, and her reply (backend/app/referrals.py). */
+export interface ReferralRow {
+  id: number
+  beneficiary_id: number
+  visit_id: number
+  status: 'open' | 'answered' | 'cancelled'
+  outcome: ReferralOutcome | null
+  note: string
+  reasons: string[]
+  created_at: string
+  answered_at: string | null
+  heard_at: string | null
+  name_native: string
+  name_latin: string
+  name_display: string
+  relation_display: string
+  /** The reply, spoken form, in the requested language ("ANM జవాబు: …"). */
+  text: string
+  /** The same without the "Reply from the ANM:" lead, shown under the card title. */
+  body?: string
+  visit?: { date: string; bp: string | null; danger_signs: string[]; transcript: string } | null
 }
 
 // ---- Parse / visits (keep in sync with backend/app/parser/parse.py) ----
@@ -321,6 +348,7 @@ export interface HighRiskRow {
   last_bp: string | null
   last_visit_high_risk: boolean
   next_due: string | null
+  referral?: ReferralRow | null
 }
 
 /** GET /api/anm/summary: the dashboard overview. */
@@ -342,6 +370,7 @@ export interface AnmSummary {
   due: { overdue: DueBoardItem[]; today: DueBoardItem[]; tomorrow: DueBoardItem[] }
   villages: { village: string; people: number; high_risk: number; visits_30d: number }[]
   ashas: { name: string; village: string; phc: string; languages: string[]; visits_total: number; visits_7d: number; unconfirmed: number; last_visit: string | null; claim_month: string; claim_total: number }[]
+  referrals?: { open: number; median_reply_minutes: number | null }
 }
 
 export interface AnmFilters {

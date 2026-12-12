@@ -203,7 +203,8 @@
     "high_risk_followup": "High-risk mother reported",
     "ifa_given": "IFA tablets given",
     "pnc_newborn_visit": "Mother / newborn visit",
-    "immunisation": "Child immunisation"
+    "immunisation": "Child immunisation",
+    "referral_followup": "Follow-up visit, referred high-risk mother"
   },
   "reg": {
     "anc": "ANC register",
@@ -242,5 +243,8 @@
     "offline": "Server offline",
     "no_voice": "No voice here — samples work"
   },
-  "skip_to_speak": "Skip to speaking"
+  "skip_to_speak": "Skip to speaking",
+  "anm_replied": "ANM replied",
+  "hear_it": "Hear it",
+  "got_it": "OK, got it"
 }

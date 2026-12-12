@@ -18,7 +18,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from .models import Visit
+from .models import Referral, Visit
 
 RULES_FILE = Path(__file__).parent / "templates" / "incentive.json"
 
@@ -35,8 +35,9 @@ def month_range(month: str) -> tuple[date, date]:
     return first, nxt
 
 
-def activities(v: Visit) -> list[str]:
-    """Which claimable activities one confirmed visit records."""
+def activities(v: Visit, referred: dict[int, date] | None = None) -> list[str]:
+    """Which claimable activities one confirmed visit records. `referred`: person id ->
+    the day she was referred to the ANM; a later visit to her is a follow-up."""
     codes = []
     if v.visit_type == "anc" and v.bp_sys:
         codes.append("anc_checkup")
@@ -48,7 +49,19 @@ def activities(v: Visit) -> list[str]:
         codes.append("pnc_newborn_visit")
     if v.visit_type == "immunisation":
         codes.append("immunisation")
+    if referred and v.beneficiary_id in referred and v.visit_date > referred[v.beneficiary_id]:
+        codes.append("referral_followup")
     return codes
+
+
+def _referred(session: Session) -> dict[int, date]:
+    """First day each person was referred (a confirmed high-risk visit sent to the ANM)."""
+    out: dict[int, date] = {}
+    for r in session.exec(select(Referral).where(Referral.status != "cancelled")).all():
+        v = session.get(Visit, r.visit_id)
+        if v and (r.beneficiary_id not in out or v.visit_date < out[r.beneficiary_id]):
+            out[r.beneficiary_id] = v.visit_date
+    return out
 
 
 def claim(session: Session, month: str) -> dict:
@@ -61,16 +74,19 @@ def claim(session: Session, month: str) -> dict:
     # Once-a-month activities count once per person per month; per-visit ones once
     # per person per day (two entries for the same house that day are one visit).
     seen: set[tuple] = set()
+    per_person: dict[tuple, int] = {}
+    referred = _referred(session)
     counted = 0
     for v in visits:
         if not v.confirmed:
             continue
         added = False
-        for code in activities(v):
+        for code in activities(v, referred):
             line = lines[code]
             key = (code, v.beneficiary_id) if line["per"] == "person_month" else (code, v.beneficiary_id, v.visit_date)
-            if key in seen:
+            if key in seen or per_person.get((code, v.beneficiary_id), 0) >= line.get("cap", 10**6):
                 continue
+            per_person[(code, v.beneficiary_id)] = per_person.get((code, v.beneficiary_id), 0) + 1
             seen.add(key)
             added = True
             line["count"] += 1

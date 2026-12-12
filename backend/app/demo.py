@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlmodel import Session, select
 
 from . import config, timeutil
-from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Visit
+from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Referral, Visit
 
 # Remember the day each engine was last checked, so most requests skip the DB
 # (one engine per sandbox when DEMO_SANDBOX is on).
@@ -59,6 +59,7 @@ def shift(session: Session, days: int) -> None:
         CorrectionLog: ("created_at",),
         NameAlias: ("created_at",),
         AshaProfile: ("created_at",),
+        Referral: ("created_at", "answered_at", "heard_at"),
     }
     for model, names in columns.items():
         for row in session.exec(select(model)).all():

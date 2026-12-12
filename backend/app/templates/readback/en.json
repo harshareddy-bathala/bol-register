@@ -99,5 +99,14 @@
   "no_danger": "no danger signs",
   "what_checked": "What did you check for {name}? Say the BP, month, tablets or danger signs.",
   "help": "Tell me a visit, like: Lakshmi, 8 months, BP 130 by 90, iron given. Or ask: who is due tomorrow?",
-  "second_person": "I heard {name} too: tell her visit after this one."
+  "second_person": "I heard {name} too: tell her visit after this one.",
+  "referral": {
+    "from": "Reply from the ANM:",
+    "will_visit": "the ANM will visit {name}.",
+    "come_to_phc": "bring {name} to the PHC.",
+    "seen_at_phc": "{name} was seen at the PHC.",
+    "follow_up_done": "{name}'s follow-up is done.",
+    "note": "Note: {note}.",
+    "none": "No reply from the ANM yet."
+  }
 }

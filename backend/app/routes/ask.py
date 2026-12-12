@@ -22,6 +22,7 @@ from .. import readback as rb
 from ..ask import answer_text, help_text
 from ..ask_data import high_risk_answer, person_answer, register
 from ..ask_rules import rule_answer
+from .. import referrals
 from ..config import llm_key_set
 from ..db import get_session
 from ..incentive import claim
@@ -77,6 +78,7 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
         intent = detect(tokens).intent
         named = match_person(tokens, people_from_db(session), set())
         risky = _has_phrase(tokens, *RISK_WORDS)
+        anm = bool(phrases("terms", "anm_reply").find_all(tokens))
         ruled = None if named.status in ("matched", "ambiguous") else rule_answer(session, tokens, today, lang)
         advice = _has_phrase(tokens, *ADVICE_WORDS)
         # A question about a person, a value or a count is not the plain due list.
@@ -84,6 +86,13 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
                    or bool(phrases("terms", "bp", "month", "pregnancy", "weight", "hb", "tablet").find_all(tokens))
                    or bool(phrases("medicines").find_all(tokens)) or bool(phrases("danger_signs").find_all(tokens)))
 
+    if intent == "ask_other" and anm:  # "what did the ANM say?": her replies, newest first
+        rows = referrals.latest_answers(session, lang)
+        for r in rows:
+            if not r["heard_at"]:
+                referrals.mark_heard(session, r["id"])
+        text = " ".join(r["text"] for r in rows) or rb.T[lang]["referral"]["none"]
+        return _reply("question", text, "rules", people=person_rows(session, lang, [r["beneficiary_id"] for r in rows]))
     if intent == "ask_incentive":
         c = claim(session, today.strftime("%Y-%m"))
         return _reply(intent, incentive_text(c, lang), "rules", claim=c)

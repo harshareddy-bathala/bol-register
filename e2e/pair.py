@@ -1,6 +1,8 @@
-"""Phone + laptop on one sample register (DEMO_SANDBOX=on): the ANM page makes a
+"""The stage story, end to end (12 Dec). Phone + laptop on one sample register (DEMO_SANDBOX=on): the ANM page makes a
 one-time QR code, the phone opens it, a high-risk visit saved on the phone shows
-up on the ANM page by itself (5 s refresh) with a "New high-risk visit" notice.
+up on the ANM page by itself (5 s refresh) with a "New high-risk visit" notice;
+the ANM taps "Bring her to PHC" and the phone shows the reply in Telugu by itself
+(8 s refresh), "OK" marks it heard, and the ANM sees "ASHA heard it".
 
     DEMO_SANDBOX=on docker compose up --build
     uv run --with playwright --with altcha python e2e/pair.py /tmp/shots http://localhost:8000
@@ -10,7 +12,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from human import pass_human_check
+from human import api_write, pass_human_check
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
@@ -53,10 +55,27 @@ with sync_playwright() as p:
     notice = laptop.get_by_text(re.compile("New high-risk visit"))
     expect(notice).to_be_visible(timeout=15000)
     laptop.screenshot(path=f"{OUT}/pair-2-anm.png")
+
+    # The ANM replies with one tap; the phone shows it by itself, in Telugu.
+    box = laptop.get_by_test_id("referral-open").first
+    expect(box).to_be_visible(timeout=10000)
+    box.get_by_test_id("referral-note").fill("Thursday 10 am")
+    box.get_by_test_id("referral-come_to_phc").click()
+    expect(laptop.get_by_test_id("referral-answered").first).to_be_visible(timeout=10000)
+    reply = phone.get_by_test_id("reply-card")
+    expect(reply).to_be_visible(timeout=20000)
+    text = reply.get_by_test_id("reply-text").inner_text()
+    assert "PHC" in text and "Thursday" in text, text
+    phone.screenshot(path=f"{OUT}/pair-3-reply.png")
+    reply.get_by_test_id("reply-ok").click()
+    expect(reply).to_be_hidden(timeout=5000)
+    expect(laptop.get_by_text("ASHA heard it").first).to_be_visible(timeout=15000)
+    laptop.screenshot(path=f"{OUT}/pair-4-heard.png")
     # A used code does not work twice.
     third = browser.new_context().new_page()
     third.goto(f"{BASE}/api/pair/{code}")
     assert third.url.endswith("/app?pair=expired"), third.url
     assert not errors, errors
     print("PASS  pair: QR code, phone joined, high-risk visit appeared on the ANM page by itself")
+    print(f"PASS  referral: ANM replied, the phone showed it ({text[:60]}), heard")
     browser.close()

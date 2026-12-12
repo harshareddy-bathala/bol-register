@@ -558,6 +558,16 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - e2e: new `e2e/offscript.py` (question, help, name only, answer fills the card, change person). Checked: 854 pytest; Docker with `DEMO_SANDBOX=on`: acceptance 8/8, pair.py, offscript.py.
 - Left for later: baby weight is stored as the visit's weight (the visit type says newborn); duplicate-name warning when adding a person.
 
+### S3 referral loop (12 Dec)
+- **Model** `Referral` (visit, person, reasons, status open/answered/cancelled, outcome, note, created/answered/heard times); rolled by `DEMO_ROLLING`, wiped by reset; the seed has one answered and heard referral (Lakshmi, Suresh's wife: "bring her to PHC", replied in 2 h).
+- **Rules** (`app/referrals.py`): a confirmed high-risk visit opens a referral (one open per person; a new visit updates it); a correction that clears the risk cancels it. The ANM picks one of four fixed outcomes (`will_visit`, `come_to_phc`, `seen_at_phc`, `follow_up_done`) + an optional 200-character note. The app never advises.
+- **API:** `GET /api/anm/referrals`, `PATCH /api/anm/referrals/{id}`, `POST /api/referrals/{id}/heard`; `/api/today` returns unheard `replies` (spoken `text` and shown `body`, 6 languages); `/api/anm/high-risk` rows carry their `referral` with the sending visit; `/api/anm/summary.referrals` = open count + median reply minutes. "ANM ఏం చెప్పింది? / what did the ANM say?" (Ask, also from the main orb) reads the latest replies and marks them heard.
+- **ANM:** each high-risk card shows "Waiting for your reply · 2 h", what the ASHA said, four reply buttons and a note; answered cards show the reply, how fast, and "ASHA heard it". The header counts replies waiting.
+- **ASHA:** Today refreshes quietly every 8 s; a reply card ("ANM replied") sits on top with "Hear it" (read aloud in her language) and "OK, got it" (marks it heard); the phone vibrates when one arrives.
+- **Incentive:** a later confirmed visit to a referred mother counts as `referral_followup`, Rs 100 a visit, up to 3 (modelled on E-PMSMA; sample rate, `_source` noted in `incentive.json`).
+- e2e: `e2e/pair.py` now runs the whole stage story (pair → high-risk visit on the phone → ANM sees it → replies with a note → the phone shows it in Telugu → OK → ANM sees "ASHA heard it"). Checked: 864 pytest; acceptance 8/8, pair (with referral), offscript, all on Docker with `DEMO_SANDBOX=on`.
+- Found: the Sarvam key in the local `.env` is rejected (`invalid_api_key_error`, 403), so local runs use the browser voice and the built-in parser; the fallbacks worked as designed. A valid key is needed for the keyed live demo.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.

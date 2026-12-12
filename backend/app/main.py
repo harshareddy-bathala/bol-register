@@ -15,7 +15,7 @@ from sqlmodel import Session
 from . import demo, human, sandbox
 from .config import static_dir
 from .db import get_engine, init_db
-from .routes import anm, ask, beneficiaries, health, incentive, pair, parse, profile, today, visits, voice
+from .routes import anm, ask, beneficiaries, health, incentive, pair, parse, profile, referrals, today, visits, voice
 from .routes import human as human_routes
 from .seed import seed_if_empty
 
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
     for r in (
         health.router, profile.router, today.router, parse.router, visits.router, beneficiaries.router,
         ask.router, anm.router, voice.router, human_routes.router, incentive.router, pair.router,
+        referrals.router,
     ):
         app.include_router(r)
     _guard_writes(app)

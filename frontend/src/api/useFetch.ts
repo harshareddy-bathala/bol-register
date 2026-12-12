@@ -15,6 +15,11 @@ export function useFetch<T>(loader: () => Promise<T>) {
     // The loader is a stable module function in every caller.
   }, [])
 
+  // Quiet refresh (polling): no loading state, and a failure keeps what is shown.
+  const refresh = useCallback(() => {
+    loader().then((data) => setState({ data, error: null, loading: false })).catch(() => undefined)
+  }, [])
+
   useEffect(reload, [reload])
-  return { ...state, reload }
+  return { ...state, reload, refresh }
 }

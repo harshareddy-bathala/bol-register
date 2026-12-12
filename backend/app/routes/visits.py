@@ -19,6 +19,7 @@ from ..db import get_session
 from ..field_types import clean_fields
 from ..dictionary import learn
 from ..incentive import registers_for
+from .. import referrals
 from ..models import Beneficiary, CorrectionLog, DueItem, Visit
 from ..parser.extract import validate
 from ..parser.fields import VISIT_FIELDS, Field
@@ -139,13 +140,15 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     if vtype == "pnc" and person.category == "pregnant" and body.confirmed:
         person.category = "mother"  # "delivered": she now gets mother (PNC) visits
         session.add(person)
+    session.flush()
+    ref = referrals.on_visit(session, visit)  # high risk + confirmed -> the ANM sees it with a reply to give
     due_created = _update_due(session, person, visit, today) if body.confirmed else None
     learned = learn(session, person, body.heard_name) if body.confirmed else None
     session.commit()
     session.refresh(visit)
     return {"visit": visit.model_dump(), "high_risk": visit.high_risk, "risk_reasons": reasons, "due_created": due_created,
             "registers_updated": registers_for(visit) if visit.confirmed else [],
-            "learned": learned.heard if learned else None}
+            "learned": learned.heard if learned else None, "referral_id": ref.id if ref else None}
 
 
 class VisitPatch(BaseModel):
@@ -212,10 +215,12 @@ def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_
     elif visit.confirmed and "next_visit_date" in changed and visit.next_visit_date:
         due_created = _update_due(session, person, visit, today)
     session.add(visit)
+    session.flush()
+    ref = referrals.on_visit(session, visit)  # confirmed now, or a correction cleared / changed the risk
     session.commit()
     session.refresh(visit)
     return {"visit": visit.model_dump(), "changed": changed, "high_risk": visit.high_risk,
-            "risk_reasons": visit.risk_reasons, "due_created": due_created}
+            "risk_reasons": visit.risk_reasons, "due_created": due_created, "referral_id": ref.id if ref else None}
 
 
 def _text(v: Any) -> str | None:

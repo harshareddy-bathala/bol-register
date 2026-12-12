@@ -5,13 +5,13 @@ due today (4), tomorrow (4) and one overdue item.
 Seeding runs only when the database is empty; /api/demo/reset reseeds.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import text
 from sqlmodel import Session, delete, select
 
 from .demo import set_anchor
-from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Visit
+from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Referral, Visit
 from .parser.names import phonetic_key
 from .risk import risk_reasons
 from .timeutil import today as ist_today, utcnow
@@ -111,8 +111,7 @@ def seed(session: Session, today: date | None = None) -> None:
         b = ids[key]
         reasons = risk_reasons(sys_, dia, signs)
         vdate = today - timedelta(days=ago)
-        session.add(
-            Visit(
+        visit = Visit(
                 beneficiary_id=b.id,
                 visit_date=vdate,
                 visit_type=vtype,
@@ -128,11 +127,17 @@ def seed(session: Session, today: date | None = None) -> None:
                 risk_reasons=reasons,
                 confirmed=True,
                 confirmed_at=now,
-            )
         )
+        session.add(visit)
         if reasons:
             b.high_risk = True
             b.risk_reasons = sorted(set(b.risk_reasons) | set(reasons))
+            # A past referral, already answered and heard (the live demo makes a new one).
+            session.flush()
+            sent = datetime.combine(vdate, time(6, 30), tzinfo=timezone.utc)  # 12:00 IST
+            session.add(Referral(visit_id=visit.id, beneficiary_id=b.id, reasons=reasons, status="answered",
+                                 outcome="come_to_phc", note="", created_at=sent,
+                                 answered_at=sent + timedelta(hours=2), heard_at=sent + timedelta(hours=5)))
 
     for key, days, kind in DUE:
         session.add(
@@ -157,7 +162,7 @@ def seed_if_empty(session: Session) -> bool:
 def reset(session: Session) -> None:
     """Wipe every table and reseed (POST /api/demo/reset). IDs start again at 1 on
     both SQLite and Postgres, so a reset demo is identical (e.g. /person/1)."""
-    models = (CorrectionLog, NameAlias, DueItem, Visit, Beneficiary, AshaProfile, DemoMeta)
+    models = (Referral, CorrectionLog, NameAlias, DueItem, Visit, Beneficiary, AshaProfile, DemoMeta)
     if session.get_bind().dialect.name == "postgresql":
         tables = ", ".join(f'"{m.__tablename__}"' for m in models)
         session.exec(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

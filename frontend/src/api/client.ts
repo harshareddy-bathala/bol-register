@@ -1,5 +1,6 @@
 // Small typed fetch wrapper. All API calls go through here.
 import type {
+  ReferralOutcome, ReferralRow,
   AnmFilters, AnmVisit, AskResult, HighRiskRow, BeneficiaryRecord, Health, NewPersonBody, ParseContext, ParseResult, PersonDetail, Profile, SaveVisitResult, TodayResponse, Fields, PersonRow, AnmSummary, Claim, LearnedName, PeopleSearch, PairResult } from './types'
 import { localProfile, mergeProfile } from '../lib/profile'
 
@@ -114,6 +115,10 @@ export const api = {
   anmVisits: (f: AnmFilters) => request<AnmVisit[]>(`/api/anm/visits${anmQuery(f)}`),
   highRisk: () => request<HighRiskRow[]>('/api/anm/high-risk'),
   anmSummary: () => request<AnmSummary>('/api/anm/summary'),
+  /** The ANM's reply to a referral: one fixed outcome + an optional short note. */
+  answerReferral: (id: number, outcome: ReferralOutcome, note = '') =>
+    request<ReferralRow>(`/api/anm/referrals/${id}`, { method: 'PATCH', body: JSON.stringify({ outcome, note }) }),
+  referralHeard: (id: number) => post<ReferralRow>(`/api/referrals/${id}/heard`, {}),
   dictionary: () => request<LearnedName[]>('/api/dictionary'),
   incentive: (month?: string) => request<Claim>(month ? `/api/incentive?month=${month}` : '/api/incentive'),
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),

@@ -10,7 +10,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from .. import referrals
 from ..db import get_session
+from ..readback import lang_of
 from ..readback import person_display
 from ..models import Beneficiary, DueItem, Visit
 from ..timeutil import today as ist_today
@@ -61,6 +63,8 @@ class TodayOut(BaseModel):
     date: date
     items: list[DueOut]
     visited: list[VisitedOut] = []
+    # The ANM's replies she has not heard yet (app/referrals.py), newest first.
+    replies: list[dict] = []
 
 
 def _shown(b: Beneficiary, lang: str) -> dict:
@@ -103,7 +107,8 @@ def due_list(session: Session, day: date, exact: bool = False, lang: str = "te")
 @router.get("/today")
 def get_today(date: Optional[date] = None, lang: str = "te", session: Session = Depends(get_session)) -> TodayOut:
     day = date or ist_today()
-    return TodayOut(date=day, items=due_list(session, day, lang=lang), visited=visited_on(session, day, lang))
+    return TodayOut(date=day, items=due_list(session, day, lang=lang), visited=visited_on(session, day, lang),
+                    replies=referrals.replies(session, lang_of(lang)))
 
 
 def visited_on(session: Session, day: date, lang: str = "te") -> list[VisitedOut]:

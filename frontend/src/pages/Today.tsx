@@ -2,7 +2,7 @@
 // today, and the breathing-orb mic. Phone: a dock with samples and Ask beside
 // the orb. Desktop: the list on the left, the orb and samples in a side panel.
 import { Rise } from 'cube-motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { Profile } from '../api/types'
@@ -25,6 +25,7 @@ import { SkeletonCards } from '../components/ui/Skeleton'
 import PendingCard from '../components/PendingCard'
 import SamplesSheet, { SamplesList } from '../components/SamplesPanel'
 import TypeInstead from '../components/TypeInstead'
+import ReplyCard from '../components/ReplyCard'
 import VisitedCard from '../components/VisitedCard'
 import { useT } from '../i18n'
 import { useMedia } from '../lib/useMedia'
@@ -40,7 +41,24 @@ import { useVoiceFlow } from '../voice/useVoiceFlow'
 
 export default function Today({ profile }: { profile: Profile | null }) {
   const { t, lang } = useT()
-  const { data, error, loading, reload } = useFetch(() => api.today(undefined, lang))
+  const { data, error, loading, reload, refresh } = useFetch(() => api.today(undefined, lang))
+  // The ANM's replies arrive by themselves: a quiet refresh every 8 s while the app is in view.
+  useEffect(() => {
+    const id = window.setInterval(() => document.visibilityState === 'visible' && refresh(), 8000)
+    return () => window.clearInterval(id)
+  }, [refresh])
+  const replies = data?.replies ?? []
+  const [heard, setHeard] = useState<number[]>([])
+  const shownReplies = replies.filter((r) => !heard.includes(r.id))
+  const replyCount = useRef(0)
+  useEffect(() => {
+    if (shownReplies.length > replyCount.current) navigator.vibrate?.([60, 80, 60]) // a reply came in
+    replyCount.current = shownReplies.length
+  }, [shownReplies.length])
+  const markHeard = (id: number) => {
+    setHeard((h) => [...h, id])
+    api.referralHeard(id).then(refresh).catch(() => undefined) // shown again later if this fails
+  }
   const languages = profile?.languages ?? [lang]
   const pending = usePending()
   const flow = useVoiceFlow({ mainLang: languages[0] ?? lang, languages, onSaved: reload, onPending: pending.add })
@@ -200,6 +218,13 @@ export default function Today({ profile }: { profile: Profile | null }) {
 
             {data && (
               <>
+                {shownReplies.length > 0 && (
+                  <section className="mb-6" aria-label={t('anm_replied')}>
+                    <ul className="flex flex-col gap-2.5">
+                      {shownReplies.map((r) => <ReplyCard key={r.id} reply={r} onDone={markHeard} />)}
+                    </ul>
+                  </section>
+                )}
                 {attention.length > 0 && (
                   <section className="mb-6">
                     <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('sec_attention')}</h2>

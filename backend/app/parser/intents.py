@@ -45,6 +45,10 @@ def detect(tokens: list[Token]) -> IntentGuess:
     if phrases("terms", "incentive").find_all(tokens):
         return IntentGuess("ask_incentive")
 
+    # "ANM ఏం చెప్పింది?" / "what did the ANM say?": her replies, read by Ask.
+    if phrases("terms", "anm_reply").find_all(tokens):
+        return IntentGuess("ask_other")
+
     # Questions: "రేపు ఎవరి ఇంటికి వెళ్లాలి?", "आज किसके घर", "who is due tomorrow"
     question = phrases("terms", "question").find_all(tokens)
     if question:
