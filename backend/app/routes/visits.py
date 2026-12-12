@@ -91,6 +91,17 @@ def _update_due(session: Session, person: Beneficiary, visit: Visit, today: date
     return visit.next_visit_date
 
 
+def _close_due_on(session: Session, person: Beneficiary, day: date | None) -> None:
+    """Close her open due items on `day` (the next date a correction just replaced)."""
+    if day is None:
+        return
+    for due in session.exec(select(DueItem).where(
+        DueItem.beneficiary_id == person.id, DueItem.done == False, DueItem.due_date == day  # noqa: E712
+    )).all():
+        due.done = True
+        session.add(due)
+
+
 def _mark_person(session: Session, person: Beneficiary, reasons: list[str]) -> None:
     if reasons:  # a high-risk visit marks the person high risk (stays until reviewed)
         person.high_risk = True
@@ -196,6 +207,7 @@ def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_
         raise HTTPException(422, detail={"error": "invalid_fields", "issues": issues})
 
     changed = []
+    old_next = visit.next_visit_date
     for name in body.fields:
         old, new = _get(visit, name), _value(body.fields, name)
         if old == new:
@@ -215,8 +227,11 @@ def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_
         visit.confirmed, visit.confirmed_at = True, utcnow()
         changed.append("confirmed")
         due_created = _update_due(session, person, visit, today)
-    elif visit.confirmed and "next_visit_date" in changed and visit.next_visit_date:
-        due_created = _update_due(session, person, visit, today)
+    elif visit.confirmed and "next_visit_date" in changed:
+        # The booking moved (or was taken back): the house is no longer due on the old day.
+        _close_due_on(session, person, old_next)
+        if visit.next_visit_date:
+            due_created = _update_due(session, person, visit, today)
     session.add(visit)
     session.flush()
     ref = referrals.on_visit(session, visit)  # confirmed now, or a correction cleared / changed the risk

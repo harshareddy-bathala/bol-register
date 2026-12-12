@@ -126,3 +126,26 @@ def test_unconfirmed_visit_can_be_heard_and_confirmed_later(client):
     done = next(v for v in body["visited"] if v["visit_id"] == vid)
     assert done["confirmed"] is True and done["readback"] == ""
     assert all(i["beneficiary_id"] != bid for i in body["items"])
+
+
+def _open_due(client, bid):
+    return sorted(d["due_date"] for d in client.get(f"/api/beneficiaries/{bid}").json()["due_items"] if not d["done"])
+
+
+def test_correcting_next_date_earlier_moves_the_booking(client):
+    bid = _lakshmi_suresh(client)
+    later, sooner = (today() + timedelta(days=20)).isoformat(), (today() + timedelta(days=10)).isoformat()
+    vid = client.post("/api/visits", json={"beneficiary_id": bid, "fields": _fields(next_visit_date=later)}).json()["visit"]["id"]
+    assert later in _open_due(client, bid)
+    r = client.patch(f"/api/visits/{vid}", json={"fields": _fields(next_visit_date=sooner)})
+    assert r.status_code == 200 and r.json()["due_created"] == sooner
+    assert sooner in _open_due(client, bid) and later not in _open_due(client, bid)
+
+
+def test_clearing_next_date_takes_the_booking_back(client):
+    bid = _lakshmi_suresh(client)
+    later = (today() + timedelta(days=20)).isoformat()
+    vid = client.post("/api/visits", json={"beneficiary_id": bid, "fields": _fields(next_visit_date=later)}).json()["visit"]["id"]
+    r = client.patch(f"/api/visits/{vid}", json={"fields": {"next_visit_date": {"value": None}}})
+    assert r.status_code == 200 and r.json()["changed"] == ["next_visit_date"]
+    assert later not in _open_due(client, bid)
