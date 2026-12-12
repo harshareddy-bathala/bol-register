@@ -568,6 +568,14 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - e2e: `e2e/pair.py` now runs the whole stage story (pair → high-risk visit on the phone → ANM sees it → replies with a note → the phone shows it in Telugu → OK → ANM sees "ASHA heard it"). Checked: 864 pytest; acceptance 8/8, pair (with referral), offscript, all on Docker with `DEMO_SANDBOX=on`.
 - Found: the Sarvam key in the local `.env` is rejected (`invalid_api_key_error`, 403), so local runs use the browser voice and the built-in parser; the fallbacks worked as designed. A valid key is needed for the keyed live demo.
 
+### S4 decks and speaker notes (12 Dec)
+- Two decks, built outside the repo with `~/Projects/demo/finale/src/build_rounds.py` (slides in `rounds.py`, notes in `rounds_notes.py`) into `out/stage/round1/` and `round2/`: HTML (P = presenter notes + timer), PDF, PPTX with notes, cue cards.
+  - Round 1 (mentors, ~3 min, no business): who, why voice, live loop, built beyond the APIs (864 tests, 0 wrong on 160 off-script sentences), fallback ladder, trust, the referral loop, "try to break it" + QR. 4 backups.
+  - Round 2 (jury, 5 min and a 3-minute cut): 11:48 pm, problem with sources, market and who pays, competition, moat, demo, technical depth, risks, pilot goals, the ask. 6 backups. Every figure carries its source; cost and pilot numbers are labelled estimate / goals.
+- New dark screenshots of the referral loop (`src/capture_loop.py`).
+- Speaker notes: a private page (Claude artifact "Bol-Register finale notes") with both scripts, a 5/3-minute switch, practice timer, demo steps, fallback ladder, mentor try-list, 18 jury answers, the day runbook and links; the same text in `~/Projects/demo/finale/NOTES.md`.
+- `frontend/public/bol-register-deck.pdf` and the showcase now serve the Round 2 deck.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.
