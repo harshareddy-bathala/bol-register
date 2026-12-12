@@ -3,6 +3,7 @@
 //  - a press shorter than TAP_MS is a tap: listen until she stops talking
 //  - the "🎤 Correct" button: listen once for a correction
 // Speech for an open card is an answer; otherwise it is a new visit.
+import { cue } from './cues'
 import { ANSWER_PHASES, type FlowState, type Phase, type Source } from './flowState'
 import { speechSupported } from './speech'
 import type { Heard, useCapture } from './useCapture'
@@ -72,6 +73,8 @@ export function micControls(k: MicKit) {
       return
     }
     stats.current = meter.stop()
+    // Show "thinking" the moment her finger lifts, not when the browser finishes (up to 1.5 s).
+    go('processing')
     rec.release()
   }
 
@@ -121,8 +124,11 @@ export function micControls(k: MicKit) {
     run.current++
     tts.stop()
     const id = run.current
-    go(s.current.phase === 'confirming' ? 'awaiting_answer' : s.current.phase)
+    go(s.current.phase === 'confirming' ? 'awaiting_answer' : s.current.phase, { hearing: true })
+    await cue('listen')
+    if (id !== run.current) return
     const text = await rec.once(s.current.lang)
+    if (s.current.hearing) go(s.current.phase, { hearing: false })
     if (id !== run.current) return
     if (text.trim()) await answer(text)
     else micBlocked(s.current.phase)

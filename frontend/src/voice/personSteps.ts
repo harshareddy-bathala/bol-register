@@ -5,6 +5,7 @@
 //  - no / no name    -> "పేరు మళ్ళీ చెప్పండి"        (asking_field, expect 'person')
 import { api } from '../api/client'
 import type { Candidate, ParseResult } from '../api/types'
+import { cue } from './cues'
 import { withNewPerson, withPerson, withPersonAnswer, type FlowState, type Phase } from './flowState'
 
 export interface FlowKit {
@@ -82,6 +83,7 @@ export function personSteps(k: FlowKit) {
       }
       if (st.standalone) {
         k.go('saved', { draft: withPerson(st.draft, c), personStep: null })
+        void cue('saved')
         await k.say(k.t('person_added'))
         window.setTimeout(() => id === k.run.current && k.s.current.phase === 'saved' && k.reset(), 3000)
         return

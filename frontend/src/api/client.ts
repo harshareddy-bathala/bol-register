@@ -105,6 +105,11 @@ export const api = {
   parse: (transcript: string, language: string, languages: string[], context?: ParseContext) =>
     post<ParseResult>('/api/parse', { transcript, language, languages, context }),
   saveVisit: (body: SaveVisitBody) => post<SaveVisitResult>('/api/visits', body),
+  /** Move a due house: not at home (tomorrow) or a day she picks. */
+  moveDue: (id: number, body: { not_home?: boolean; due_date?: string }) =>
+    request<{ due_id: number; due_date: string }>(`/api/due/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  /** An amber (not confirmed) visit, heard again and confirmed with "yes". */
+  confirmVisit: (id: number) => request<{ changed: string[] }>(`/api/visits/${id}`, { method: 'PATCH', body: JSON.stringify({ confirmed: true }) }),
   people: (lang = 'te') => withPhoneCopy(`people.${lang}`, () => request<PersonRow[]>(`/api/beneficiaries?lang=${lang}`)),
   /** Sound-alike search across scripts and learned names ("laxmi", "लक्ष्मी" → both Lakshmis), best first. */
   searchPeople: (q: string) => request<PeopleSearch>(`/api/beneficiaries/search?q=${encodeURIComponent(q)}`),

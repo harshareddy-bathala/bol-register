@@ -27,6 +27,7 @@ interface Props {
   onYes: () => void
   onNo: () => void
   listening: boolean
+  hearing?: boolean // the mic opened by itself for her answer; buttons stay live
   speaking?: boolean
   said?: { text: string; upTo: number }
   level: number
@@ -52,7 +53,8 @@ export default function ConfirmCard(p: Props) {
   const askingName = phase === 'asking_field' && expect === 'person'
   const busy = phase === 'processing'
   const canYes = newStep || draft.issues.length === 0
-  const orbState = listening ? 'listening' : saved ? 'saved' : busy ? 'thinking' : p.speaking ? 'speaking' : 'rest'
+  const ear = listening || !!p.hearing
+  const orbState = ear ? 'listening' : saved ? 'saved' : busy ? 'thinking' : p.speaking ? 'speaking' : 'rest'
   const hideMessage = newStep && !showText && (message === draft.prompt || message === draft.person_readback)
   // High risk is said once on screen: the red banner (only once the card is past
   // "who is it?"), so the risk sentence is left out of the caption (it is still spoken).
@@ -125,9 +127,9 @@ export default function ConfirmCard(p: Props) {
             <Orb state={orbState} size={48} level={p.level} tone={risk ? 'risk' : undefined} icon={null} />
             <p ref={said} id="card-message" tabIndex={-1} className="flex flex-1 outline-none" aria-live="polite" data-testid="card-message">
               <Caption
-                text={listening ? p.interim || t('listening') : hideMessage ? '' : shown}
+                text={ear ? p.interim || t('listening') : hideMessage ? '' : shown}
                 upTo={p.said && message.startsWith(p.said.text.slice(0, 24)) ? Math.min(p.said.upTo, shown.length) : 0}
-                active={!!p.speaking && !listening}
+                active={!!p.speaking && !ear}
                 large={showText}
               />
             </p>

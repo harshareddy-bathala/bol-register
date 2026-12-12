@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from .. import readback as rb
 from .. import referrals
 from ..db import get_session
 from ..readback import lang_of
@@ -57,6 +58,7 @@ class VisitedOut(BaseModel):
     confirmed: bool
     name_display: str = ""
     relation_display: str = ""
+    readback: str = ""  # unconfirmed only: read again so she can confirm it later
 
 
 class TodayOut(BaseModel):
@@ -132,6 +134,9 @@ def visited_on(session: Session, day: date, lang: str = "te") -> list[VisitedOut
                 high_risk=v.high_risk, risk_reasons=list(v.risk_reasons or []), confirmed=v.confirmed,
                 **_shown(b, lang),
             )
+            if not v.confirmed:
+                shown = by_person[b.id]
+                shown.readback = rb.summary(rb.saved_fields(v), shown.name_display or b.name_latin, lang_of(lang))
         elif v.high_risk:
             seen.high_risk = True
             seen.risk_reasons += [r for r in (v.risk_reasons or []) if r not in seen.risk_reasons]

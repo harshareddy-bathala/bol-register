@@ -246,5 +246,12 @@
   "skip_to_speak": "Skip to speaking",
   "anm_replied": "ANM replied",
   "hear_it": "Hear it",
-  "got_it": "OK, got it"
+  "got_it": "OK, got it",
+  "confirm_later": "Yes, save it",
+  "due_move": {
+    "open": "Not today",
+    "tomorrow": "Not at home: tomorrow",
+    "pick": "Pick a day",
+    "cancel": "Cancel"
+  }
 }

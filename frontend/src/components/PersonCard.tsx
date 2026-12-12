@@ -33,9 +33,10 @@ interface Props {
   highRisk?: boolean
   extra?: ReactNode
   attrs?: Record<string, string>
+  actions?: ReactNode // buttons under the card (outside its link)
 }
 
-export default function PersonCard({ to, personId, tone, icon, name, also, meta, tags, testId, highRisk, extra, attrs }: Props) {
+export default function PersonCard({ to, personId, tone, icon, name, also, meta, tags, testId, highRisk, extra, attrs, actions }: Props) {
   const body = (
     <>
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${MARK[tone]}`}>{icon}</span>
@@ -55,6 +56,17 @@ export default function PersonCard({ to, personId, tone, icon, name, also, meta,
     return (
       <li className={cls} data-testid={testId} data-high-risk={highRisk} {...attrs}>
         {body}
+      </li>
+    )
+  }
+  if (actions) {
+    return (
+      <li className={`rounded-[20px] border ${SHELL[tone]}`}>
+        <MorphLink to={to} morph={personId ? 'person-name' : undefined} className="press flex items-start gap-3.5 p-3.5" data-testid={testId} data-high-risk={highRisk}>
+          {body}
+          <ChevronIcon className="mt-3 h-5 w-5 shrink-0 text-mute" />
+        </MorphLink>
+        <div className="-mt-1 flex flex-wrap gap-2 pb-3.5 pl-[72px] pr-3.5">{actions}</div>
       </li>
     )
   }

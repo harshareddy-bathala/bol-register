@@ -229,7 +229,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
                   <section className="mb-6">
                     <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('sec_attention')}</h2>
                     <ul className="flex flex-col gap-2.5">
-                      {attention.map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+                      {attention.map((v) => <VisitedCard key={v.visit_id} item={v} onChanged={reload} />)}
                     </ul>
                   </section>
                 )}
@@ -239,7 +239,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
                     <EmptyState title={t('nothing_due')} />
                   ) : (
                     <Rise as="ul" targets="children" className="flex flex-col gap-2.5" data-testid="due-list" data-coach="cards">
-                      {data.items.map((item) => <DueCard key={item.due_id} item={item} />)}
+                      {data.items.map((item) => <DueCard key={item.due_id} item={item} onChanged={reload} />)}
                     </Rise>
                   )}
                 </section>
@@ -247,7 +247,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
                   <section className="mt-6">
                     <h2 className="mb-2.5 text-[13.5px] font-semibold text-ink-2">{t('visited_today')}</h2>
                     <ul className="flex flex-col gap-2.5">
-                      {done.map((v) => <VisitedCard key={v.visit_id} item={v} />)}
+                      {done.map((v) => <VisitedCard key={v.visit_id} item={v} onChanged={reload} />)}
                     </ul>
                   </section>
                 )}
@@ -289,6 +289,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           onYes={flow.confirm}
           onNo={flow.deny}
           listening={st.phase === 'listening'}
+          hearing={st.hearing}
           speaking={flow.speaking}
           said={flow.said}
           registers={st.saved?.registers_updated}

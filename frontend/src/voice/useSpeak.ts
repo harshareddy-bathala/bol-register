@@ -124,11 +124,25 @@ export function useSpeak() {
       u.voice = voice
       u.lang = voice.lang
       u.rate = 0.95
-      const done = () => resolve('spoken')
+      // Android often never fires onend for network and Indic voices: also poll speaking,
+      // and give up after a time that fits the sentence (never a fixed 12 s wait).
+      let poll = 0
+      let cap = 0
+      const done = () => {
+        window.clearInterval(poll)
+        window.clearTimeout(cap)
+        resolve('spoken')
+      }
       u.onboundary = (e) => setSaid((s) => (s.text === text ? { text, upTo: e.charIndex + (e.charLength || 1) } : s))
       u.onend = done
       u.onerror = done
-      window.setTimeout(done, 12000) // never hang the flow on a stuck utterance
+      u.onstart = () => {
+        poll = window.setInterval(() => {
+          const sy = window.speechSynthesis
+          if (!sy.speaking && !sy.pending) done()
+        }, 250)
+      }
+      cap = window.setTimeout(done, Math.min(20000, 2500 + text.length * 110))
       window.speechSynthesis.speak(u)
     })
   }

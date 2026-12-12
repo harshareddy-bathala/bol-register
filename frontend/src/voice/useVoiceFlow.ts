@@ -10,6 +10,7 @@ import {
 } from './flowState'
 import { saveAsk } from './askHistory'
 import type { PendingItem } from './pending'
+import { cue } from './cues'
 import { micControls } from './micControls'
 import { personSteps } from './personSteps'
 import { devLog, speechSupported } from './speech'
@@ -42,7 +43,7 @@ export function useVoiceFlow(opts: {
 
   const go = useCallback((phase: Phase, patch: Partial<FlowState> = {}) => {
     devLog(`${s.current.phase} → ${phase}`, patch)
-    s.current = { ...s.current, ...patch, phase }
+    s.current = { ...s.current, hearing: false, ...patch, phase } // any move ends hands-free listening
     render()
   }, [])
 
@@ -65,7 +66,11 @@ export function useVoiceFlow(opts: {
   const autoListen = async () => {
     if (s.current.source !== 'voice' || !speechSupported()) return
     const id = run.current
+    go(s.current.phase, { hearing: true })
+    await cue('listen')
+    if (id !== run.current) return
     const text = await rec.once(s.current.lang)
+    if (s.current.hearing) go(s.current.phase, { hearing: false })
     if (id === run.current && text.trim() && ANSWER_PHASES.includes(s.current.phase)) await answer(text)
   }
 
@@ -260,6 +265,7 @@ export function useVoiceFlow(opts: {
       const saved = await api.saveVisit(body)
       if (id !== run.current) return
       go('saved', { saved, draft: confirmed ? st.draft : null })
+      if (confirmed) void cue('saved')
       opts.onSaved()
       await say(confirmed ? [t('saved'), saved.high_risk ? st.draft.risk_text : ''].filter(Boolean).join('. ') : t('not_confirmed'))
       window.setTimeout(() => id === run.current && s.current.phase === 'saved' && reset(), saved.high_risk ? 6000 : 4000)

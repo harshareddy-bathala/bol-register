@@ -192,6 +192,8 @@ export interface VisitedItem {
   high_risk: boolean
   risk_reasons: string[]
   confirmed: boolean
+  /** Unconfirmed only: the read-back, to hear again and confirm. */
+  readback?: string
 }
 
 export interface NewPersonBody {

@@ -107,3 +107,22 @@ def test_delivered_moves_her_to_mothers(client):
     client.post("/api/visits", json={"beneficiary_id": padma["id"], "visit_type": "pnc", "confirmed": True,
                                      "fields": _fields(weight_kg=50)})
     assert _by_name(client, "Padma")["category"] == "mother"
+
+
+def test_unconfirmed_visit_can_be_heard_and_confirmed_later(client):
+    """An amber visit carries its read-back on Today; PATCH confirmed=true then closes the due item."""
+    bid = _lakshmi_suresh(client)
+    r = client.post("/api/visits", json={
+        "beneficiary_id": bid, "language": "en", "transcript": "t", "confirmed": False,
+        "fields": _fields(pregnancy_month=6, bp={"sys": 120, "dia": 80}),
+    })
+    vid = r.json()["visit"]["id"]
+    body = client.get("/api/today?lang=en").json()
+    amber = next(v for v in body["visited"] if v["visit_id"] == vid)
+    assert amber["confirmed"] is False and "120/80" in amber["readback"] and amber["readback"].endswith("?")
+    assert any(i["beneficiary_id"] == bid for i in body["items"])  # still due
+    assert client.patch(f"/api/visits/{vid}", json={"confirmed": True}).json()["changed"] == ["confirmed"]
+    body = client.get("/api/today?lang=en").json()
+    done = next(v for v in body["visited"] if v["visit_id"] == vid)
+    assert done["confirmed"] is True and done["readback"] == ""
+    assert all(i["beneficiary_id"] != bid for i in body["items"])

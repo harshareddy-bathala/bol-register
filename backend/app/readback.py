@@ -122,6 +122,24 @@ def summary(fields: dict, person_name: str | None, lang: str, only: list[str] | 
     return f"{T[lang]['sep'].join(parts)}. {T[lang]['ask_ok']}"
 
 
+def saved_fields(v) -> dict:
+    """A saved Visit as read-back fields (an empty danger list is left out: it may just be unsaid)."""
+    f: dict = {}
+    if v.pregnancy_month is not None:
+        f["pregnancy_month"] = {"value": v.pregnancy_month}
+    if v.bp_sys is not None:
+        f["bp"] = {"value": {"sys": v.bp_sys, "dia": v.bp_dia}}
+    if v.weight_kg is not None:
+        f["weight_kg"] = {"value": v.weight_kg}
+    if v.medicines:
+        f["medicines"] = {"value": list(v.medicines)}
+    if v.danger_signs:
+        f["danger_signs"] = {"value": list(v.danger_signs)}
+    if v.next_visit_date is not None:
+        f["next_visit_date"] = {"value": v.next_visit_date.isoformat()}
+    return f
+
+
 def message(key: str, lang: str, **kw) -> str:
     return T[lang][key].format(**kw)
 
