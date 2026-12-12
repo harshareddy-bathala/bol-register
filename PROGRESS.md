@@ -637,6 +637,17 @@ A full-repo review (`/code-review-skill`) found these, each now fixed with a tes
 - Row counts use `COUNT`; Hb corrections are logged as numbers (and an unchanged Hb is no longer logged).
 - Verified: backend 906 passed; `tsc -b` clean; `npm run build`; e2e `acceptance.py` 8/8 and `offline.py` PASS against a local server with the human check on. Not verified: Docker rebuild, the live Fly deploy, the Sarvam STT path with a real key.
 
+## Done (12 Dec 2026, night): UI / UX audit
+
+Audited with three installed skills (`web-quality-audit` + `accessibility`… from addyosmani/web-quality-skills, Vercel's `web-design-guidelines`, `ui-ux-pro-max`), Lighthouse 13 and axe-core 4.14 in Chromium at 360 px, light and dark.
+
+- **Screens jumped while loading** (found with the API slowed to 1.2 s, as on a weak signal): Today CLS 0.957, People 0.144, Person 0.175. Now 0 on all four app screens. The phone header gives the status chip its own row from the first paint; Today's greeting and header lines hold their height; a same-size placeholder stands in for the progress card; list areas stay tall while loading so the footer never jumps; Person has a loading placeholder.
+- **Small text for Indic scripts:** tab labels 11 → 12 px, Speak label 10.5 → 11.5 px, confirm-card word tags 10.5 → 12 px, BP chart text ~9 → ~12 px on screen. Checked in te/hi/en/ta/kn/ml at 360 and 320 px; Tamil is the limit.
+- **Missing files are a 404** (llms.txt, sitemap.xml, .well-known/*), not the app page: Lighthouse agentic browsing 50 → 100.
+- Polish: `touch-action: manipulation` (no double-tap zoom), close line icon on "No, another name", no `transition-all`, focus rings on search fields, the landing's closing section is a named landmark.
+- **Tried and dropped:** preloading the two Latin fonts. It saved ~0.1 s of LCP but moved the dashboard's font swap into view in Lighthouse (CLS 0.002 → 0.64).
+- After: Lighthouse (mobile) landing 95/100/100/100, /anm 96/100/100/100, /app 97/100/100/100, agentic 100; axe 0 violations on every screen in both themes; e2e acceptance 8/8, offline and m3 pass.
+
 ## Next
 
 - Deploy to Fly once the card is on the main account (`fly auth whoami`, then `fly deploy --ha=false --remote-only`; see DEPLOY.md), then reset the live demo data. Every printed QR already points at bol-register.fly.dev.
@@ -649,6 +660,8 @@ A full-repo review (`/code-review-skill`) found these, each now fixed with a tes
 - Native-speaker review of the ta/kn/ml text (needs a person; not something the code can check).
 
 ## Known issues
+
+- The dashboard shifts when its fonts arrive late (CLS 0.10 at phone width, 0.44 at laptop width with only the .woff2 files slowed). Fix later with metric-matched fallback fonts (`size-adjust` / `ascent-override`) for Geist and Instrument Serif. LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s): the page draws only after its script runs.
 
 - No ESLint config in `frontend/`, so the `eslint-disable` comments are inert and lint never runs (found 12 Dec; left as is).
 
