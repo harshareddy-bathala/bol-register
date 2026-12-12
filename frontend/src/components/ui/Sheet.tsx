@@ -1,8 +1,11 @@
 // Bottom sheet on a phone, centred dialog from 640 px. Rises in with
 // cube-motion and leaves before it unmounts. Escape and the scrim close it.
 // Focus moves into it on open, Tab stays inside, and returns to the opener on close.
+// Rendered into <body> (a portal): opened from inside a sticky sidebar it would
+// otherwise sit under the page content (sticky elements start their own layer).
 import { Rise } from 'cube-motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useDialogFocus } from '../../lib/useDialogFocus'
 
 interface Props {
@@ -25,7 +28,7 @@ export default function Sheet({ open, onClose, label, children, testId, tone, wi
     return () => window.removeEventListener('keydown', key)
   }, [open, onClose])
 
-  return (
+  return createPortal(
     <Rise show={open} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div className="scrim" onClick={onClose} aria-hidden />
       <div
@@ -43,6 +46,7 @@ export default function Sheet({ open, onClose, label, children, testId, tone, wi
         <div className="grabber sm:hidden" aria-hidden />
         {children}
       </div>
-    </Rise>
+    </Rise>,
+    document.body,
   )
 }

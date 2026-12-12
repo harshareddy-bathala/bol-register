@@ -50,6 +50,10 @@ export default function PairPhone() {
               <p className="font-display nums text-[34px] tracking-[0.12em]" data-testid="pair-code">{pair.code}</p>
               <p className="max-w-sm break-all text-micro text-mute">{pair.url}</p>
               <p className="text-micro text-mute">Works once, for 10 minutes.</p>
+              <p className="max-w-sm rounded-2xl border border-line px-4 py-2.5 text-micro text-ink-2" data-testid="pair-demo-note">
+                Demo only: each visitor gets a private sample register, and this code links a phone to yours.
+                In real use the ASHA logs in and is linked to her ANM by her sub-centre; there is no QR.
+              </p>
             </>
           )}
           <button type="button" onClick={() => setOpen(false)}
