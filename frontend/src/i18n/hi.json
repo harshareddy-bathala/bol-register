@@ -65,7 +65,11 @@
   "send": "भेजें",
   "switch_lang": "{lang} में कोशिश करें?",
   "choose_person": "कौन?",
-  "heard": "सुना",
+  "heard": {
+    "title": "क्या सुना",
+    "by_rules": "ऐप के अपने नियमों से समझा",
+    "by_llm": "Sarvam LLM से समझा, ऐप के नियमों ने जाँचा"
+  },
   "try_again": "फिर कोशिश करें",
   "visited_today": "आज मिले",
   "tell_anm": "ANM को बताएं",
@@ -253,5 +257,9 @@
     "tomorrow": "घर पर नहीं: कल",
     "pick": "दूसरा दिन",
     "cancel": "रहने दें"
+  },
+  "aria": {
+    "dark_theme": "डार्क थीम",
+    "app_nav": "ऐप"
   }
 }

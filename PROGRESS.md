@@ -576,6 +576,21 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - Speaker notes: a private page (Claude artifact "Bol-Register finale notes") with both scripts, a 5/3-minute switch, practice timer, demo steps, fallback ladder, mentor try-list, 18 jury answers, the day runbook and links; the same text in `~/Projects/demo/finale/NOTES.md`.
 - `frontend/public/bol-register-deck.pdf` and the showcase now serve the Round 2 deck.
 
+### S5 voice-first and UX (12 Dec)
+- **Hands-free cue:** when the mic opens by itself for her answer, a short rising tone + buzz and the card's orb shows "listening" (buttons stay live); a saved visit plays two bright notes (`voice/cues.ts`). Speech end polls `speechSynthesis.speaking` with a cap that fits the sentence (Android often never fires `onend`). Releasing the orb shows "thinking" at once.
+- **Amber visits:** Today's not-confirmed card carries its read-back: "Hear it" + "Yes, save it" (PATCH `confirmed: true`, closes the due item).
+- **"Not today" on a due house:** not at home → tomorrow, or a picked day (`PATCH /api/due/{id}`, `routes/due.py`). Only a confirmed visit closes a due item.
+- **The orb works on every page:** pressing it on People / a Person page jumps to `/app?listen=1[&person=id]` and listens at once; on a Person page the visit is hers if no name is heard (a spoken name always wins).
+- **"What it heard"** on the confirm card: her words with the words behind each value marked (replaces the old per-tile "Heard" toggle); says whether rules or the LLM understood it.
+- Orb usable during "saved"; page loads fall back to the cached app after 4 s on a weak signal (`sw.js`); aria labels translated.
+- Tests: `test_due.py`, amber confirm in `test_visits.py`; e2e `later.py` (amber, due move, orb from a person page, what it heard). acceptance 8/8, pair, offscript, later all pass on Docker (`DEMO_SANDBOX=on`, no key).
+- Not done: due moves by voice ("Lakshmi not at home"), Ask on keyed STT for Firefox, an axe pass. `e2e/m3.py` and `flow.py` need the Chrome browser itself (not installed here).
+
+### Handoff (12 Dec, 11:10 IST): what is left
+1. S6 freeze: fresh clone + `docker compose up --build` with no keys → acceptance 8/8; record a 30-s referral-loop clip (Playwright video) into `~/Projects/demo/finale/assets/backup-clip.mp4`.
+2. Deploy waits for the user: `fly auth whoami` still shows the non-main account; the local Sarvam key is rejected (403). After `fly auth login` (main) + `fly secrets set SARVAM_API_KEY=… HUMAN_CHECK_SECRET=… -a bol-register`: `fly deploy`, check `/api/health`, live acceptance + pair.
+3. Optional S5 leftovers listed above.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.

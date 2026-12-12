@@ -4,6 +4,7 @@ a due house can be moved ("not at home" -> tomorrow) and leaves today's list.
     uv run --with playwright --with altcha python e2e/later.py <outdir> [base]
 """
 import json
+import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
@@ -65,6 +66,30 @@ with sync_playwright() as p:
     after = page.evaluate("fetch('/api/today?lang=en').then(r => r.json())")["items"]
     ok("moved to tomorrow", len(after) == before - 1 and page.get_by_test_id("due-card").count() == before - 1, f"{before} -> {len(after)}")
     page.screenshot(path=f"{OUT}/later.png", full_page=True)
+
+    # 3. The orb on a Person page jumps to Today (listening starts there).
+    page.goto(f"{BASE}/app/person/{person}")
+    orb = page.get_by_test_id("tab-orb")
+    expect(orb).to_be_visible(timeout=10000)
+    orb.dispatch_event("pointerdown", {"button": 0, "pointerId": 1, "isPrimary": True})
+    page.wait_for_url(f"{BASE}/app", timeout=10000)
+    ok("orb from person page", page.url.rstrip("/").endswith("/app"), page.url)
+
+    # 4. "What it heard" marks the words behind each value.
+    page.reload()
+    page.wait_for_timeout(1200)
+    page.keyboard.press("Escape")
+    box = page.get_by_test_id("type-input").first
+    if not box.is_visible():
+        page.locator("button", has_text=re.compile("Type|టైప్|टाइप")).first.click()
+    box.fill("Padma BP 130 by 90, iron tablets given, next checkup on the 20th")
+    box.press("Enter")
+    heard = page.get_by_test_id("heard-words")
+    expect(heard).to_be_visible(timeout=10000)
+    heard.locator("summary").click()
+    fields = heard.locator("mark").evaluate_all("ms => ms.map(m => m.dataset.field)")
+    ok("what it heard", {"bp", "medicines", "next_visit_date"} <= set(fields), str(fields))
+    page.screenshot(path=f"{OUT}/heard.png")
     ok("no page errors", not errors, "; ".join(errors[:3]))
     browser.close()
 

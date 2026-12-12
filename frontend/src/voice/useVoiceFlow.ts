@@ -40,6 +40,7 @@ export function useVoiceFlow(opts: {
   const stats = useRef<LevelStats>({ peak: 0, floor: 0 })
   const run = useRef(0) // bumps on cancel so stale async steps stop
   const pressedAt = useRef(0)
+  const presetPerson = useRef<number | null>(null)
 
   const go = useCallback((phase: Phase, patch: Partial<FlowState> = {}) => {
     devLog(`${s.current.phase} → ${phase}`, patch)
@@ -105,6 +106,8 @@ export function useVoiceFlow(opts: {
 
   const newVisit = async (text: string, source: Source, lang: string) => {
     const id = ++run.current
+    const preset = presetPerson.current // the Person page she spoke from, if any
+    presetPerson.current = null
     const confidence = source === 'voice' ? heardConfidence.current : null
     heardConfidence.current = null
     const unsure = confidence !== null && confidence < LOW_CONFIDENCE
@@ -115,6 +118,10 @@ export function useVoiceFlow(opts: {
     let res: ParseResult
     try {
       res = await api.parse(text, lang, langs())
+      // Spoken from her Person page and no name heard: the visit is hers (a name she says always wins).
+      if (preset !== null && res.intent === 'visit' && !res.fields.person?.value && res.issues.some((i) => i.code === 'missing_name')) {
+        res = await api.parse(text, lang, langs(), { beneficiary_id: preset })
+      }
     } catch (err) {
       if (id !== run.current) return
       if (!isNetworkError(err)) return go('error', { message: t(errorKey(err)) })
@@ -346,6 +353,12 @@ export function useVoiceFlow(opts: {
   return {
     state: s.current, level: meter.level, interim: rec.interim, recError: rec.error, speaking: tts.speaking, said: tts.said,
     pressMic: mic.press, releaseMic: mic.release, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
+    /** The orb held on another page: listen at once (ends at silence), for that person if she names no one. */
+    listenNow: (personId: number | null) => {
+      presetPerson.current = personId
+      mic.press()
+      mic.release()
+    },
     confirm: () => {
       // Tapping ✔ during the read-back is normal: bump `run` first so the read-back's
       // pending continuation (go('awaiting_answer') etc.) cannot undo the save.

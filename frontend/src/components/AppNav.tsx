@@ -4,11 +4,11 @@ import { useState, type ReactNode } from 'react'
 import MeSheet from './MeSheet'
 import TabBar from './TabBar'
 
-export default function AppNav({ center }: { center?: ReactNode }) {
+export default function AppNav({ center, personId }: { center?: ReactNode; personId?: number }) {
   const [me, setMe] = useState(false)
   return (
     <>
-      <TabBar center={center} onMe={() => setMe(true)} />
+      <TabBar center={center} personId={personId} onMe={() => setMe(true)} />
       <MeSheet open={me} onClose={() => setMe(false)} />
     </>
   )

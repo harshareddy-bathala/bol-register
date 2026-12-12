@@ -64,16 +64,19 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Pages: network first (a new deploy shows at once), the cached shell when offline.
+  // Pages: network first (a new deploy shows at once), the cached shell when offline,
+  // or when a weak signal has not answered within 4 s (the network copy still refreshes the cache).
   if (req.mode === 'navigate') {
+    const net = fetch(req).then((res) => {
+      if (res.ok) {
+        const copy = res.clone()
+        caches.open(SHELL).then((c) => c.put('/app', copy))
+      }
+      return res
+    })
+    const slow = new Promise((resolve) => setTimeout(resolve, 4000)).then(() => caches.match('/app'))
     event.respondWith(
-      fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone()
-          caches.open(SHELL).then((c) => c.put('/app', copy))
-        }
-        return res
-      }).catch(() => caches.match('/app')),
+      Promise.race([net, slow.then((hit) => hit || net)]).catch(() => caches.match('/app')),
     )
     return
   }

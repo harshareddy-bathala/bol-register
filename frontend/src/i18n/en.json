@@ -65,7 +65,11 @@
   "send": "Send",
   "switch_lang": "Try in {lang}?",
   "choose_person": "Which one?",
-  "heard": "Heard",
+  "heard": {
+    "title": "What it heard",
+    "by_rules": "Understood by the app's own rules",
+    "by_llm": "Understood by Sarvam's LLM, checked by the app's rules"
+  },
   "try_again": "Try again",
   "visited_today": "Visited today",
   "tell_anm": "Tell the ANM",
@@ -253,5 +257,9 @@
     "tomorrow": "Not at home: tomorrow",
     "pick": "Pick a day",
     "cancel": "Cancel"
+  },
+  "aria": {
+    "dark_theme": "Dark theme",
+    "app_nav": "App"
   }
 }

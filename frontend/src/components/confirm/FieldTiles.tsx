@@ -1,7 +1,7 @@
 // The card's fields as tiles, two to a row: icon, label, value. Red for high
 // risk, amber for a field being asked again. Tapping a tile re-asks only that
-// field. "What was heard" (the exact words) is one toggle for all tiles.
-import { useState, type ReactNode } from 'react'
+// field. The exact words behind each value are in HeardWords ("What it heard").
+import type { ReactNode } from 'react'
 import type { ParseResult } from '../../api/types'
 import { tr } from '../../i18n'
 import { fieldLines } from '../format'
@@ -22,7 +22,6 @@ interface Props {
 
 export default function FieldTiles({ draft, lang, expect, disabled, onTap }: Props) {
   const t = (k: string) => tr(lang, k)
-  const [heard, setHeard] = useState(false)
   const issues = new Set(draft.issues.map((i) => i.field))
   const lines = fieldLines(draft.fields, lang)
   if (!lines.length) return null
@@ -51,22 +50,11 @@ export default function FieldTiles({ draft, lang, expect, disabled, onTap }: Pro
                   {!disabled && <ChevronIcon className="h-3.5 w-3.5 shrink-0" />}
                 </span>
                 <span className={`nums mt-1.5 block text-[18px] font-semibold leading-snug ${danger ? 'text-risk' : 'text-ink'}`}>{text}</span>
-                {heard && (
-                  <span className="mt-1 block text-micro text-mute">“{draft.fields[field as keyof typeof draft.fields]?.source_text}”</span>
-                )}
               </button>
             </li>
           )
         })}
       </ul>
-      <button
-        type="button"
-        onClick={() => setHeard((h) => !h)}
-        aria-expanded={heard}
-        className="mt-2 min-h-11 text-caption font-medium text-ink-2 underline-offset-4 hover:underline"
-      >
-        {t('heard')} {heard ? '▴' : '▾'}
-      </button>
     </div>
   )
 }

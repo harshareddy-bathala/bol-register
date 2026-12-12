@@ -42,7 +42,7 @@ export default function Header({ subtitle, back, right }: Props) {
             {subtitle && <p className="mt-1 truncate text-micro text-mute">{subtitle}</p>}
           </div>
         </div>
-        <nav aria-label="App" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={t('aria.app_nav')} className="hidden items-center gap-1 lg:flex">
           {links.map(([to, label]) => {
             const on = to === '/app' ? pathname === '/app' : pathname.startsWith(to)
             return (

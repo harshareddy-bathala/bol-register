@@ -140,7 +140,7 @@ export default function Person() {
         )}
       </main>
       <Footer />
-      <AppNav />
+      <AppNav personId={Number(id) || undefined} />
     </div>
   )
 }

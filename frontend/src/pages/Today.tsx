@@ -83,6 +83,14 @@ export default function Today({ profile }: { profile: Profile | null }) {
     if (said) flow.submit(said, 'voice', l)
     else flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
   }, [practice]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The orb held on People / a Person page lands on "/app?listen=1[&person=id]": listen at once.
+  const listenNow = params.get('listen') === '1'
+  useEffect(() => {
+    if (!listenNow) return
+    const person = Number(params.get('person')) || null
+    setParams({}, { replace: true })
+    if (speechOk) flow.listenNow(person)
+  }, [listenNow]) // eslint-disable-line react-hooks/exhaustive-deps
   // "Skip" in onboarding lands on "/app?samples=1": a visitor trying it from the
   // landing page sees the samples at once (on desktop they are always in view).
   const samplesFirst = params.get('samples') === '1'
@@ -122,7 +130,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
       busy={busy}
       speaking={flow.speaking}
       saved={st.phase === 'saved' && !!st.saved}
-      disabled={!speechOk || st.phase === 'saved'}
+      disabled={!speechOk}
       level={flow.level}
       interim={flow.interim}
       label={micLabel}
@@ -290,6 +298,7 @@ export default function Today({ profile }: { profile: Profile | null }) {
           onNo={flow.deny}
           listening={st.phase === 'listening'}
           hearing={st.hearing}
+          transcript={st.transcript}
           speaking={flow.speaking}
           said={flow.said}
           registers={st.saved?.registers_updated}

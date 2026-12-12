@@ -12,6 +12,7 @@ import SavedOverlay from './confirm/SavedOverlay'
 import { nameIn, plain, relationText } from './format'
 import { AlertIcon, CheckIcon, ChevronIcon, MicIcon, PersonIcon } from './icons'
 import MorphText from './motion/MorphText'
+import HeardWords from './confirm/HeardWords'
 import Orb from './motion/Orb'
 import TypeInstead from './TypeInstead'
 import { useDialogFocus } from '../lib/useDialogFocus'
@@ -40,6 +41,7 @@ interface Props {
   onType: (text: string) => void
   registers?: string[]
   learned?: string | null
+  transcript?: string // her words, for "What it heard"
 }
 
 export default function ConfirmCard(p: Props) {
@@ -216,6 +218,7 @@ export default function ConfirmCard(p: Props) {
           )}
 
           <FieldTiles draft={draft} lang={lang} expect={expect} disabled={saved || busy} onTap={p.onTapRow} />
+          {!saved && !choosing && !newStep && <HeardWords transcript={p.transcript ?? ''} draft={draft} lang={lang} />}
 
           {!saved && <TypeInstead lang={lang} disabled={busy} onSubmit={p.onType} />}
           {!saved && (

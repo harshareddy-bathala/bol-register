@@ -6,16 +6,20 @@ import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useT } from '../i18n'
 import MorphLink from '../lib/MorphLink'
+import { useMorphNavigate } from '../lib/navigate'
 import { ChatIcon, HouseIcon, ListIcon, PersonIcon } from './icons'
 import Orb from './motion/Orb'
 
 interface Props {
   center?: ReactNode
   onMe: () => void
+  personId?: number // on a Person page: the visit she speaks is hers unless she names someone
 }
 
-export default function TabBar({ center, onMe }: Props) {
+export default function TabBar({ center, onMe, personId }: Props) {
   const { t } = useT()
+  const go = useMorphNavigate()
+  const listenTo = `/app?listen=1${personId ? `&person=${personId}` : ''}`
   const { pathname } = useLocation()
   const tab = (to: string, label: string, icon: ReactNode, testId: string) => {
     const on = to === '/app' ? pathname === '/app' : pathname.startsWith(to)
@@ -33,7 +37,7 @@ export default function TabBar({ center, onMe }: Props) {
   }
   return (
     <nav
-      aria-label="App"
+      aria-label={t('aria.app_nav')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
@@ -41,11 +45,24 @@ export default function TabBar({ center, onMe }: Props) {
         {tab('/app', t('tab_today'), <HouseIcon className="h-5 w-5" />, 'tab-today')}
         {tab('/app/ask', t('ask_title'), <ChatIcon className="h-5 w-5" />, 'tab-ask')}
         {center ?? (
-          <MorphLink to="/app" aria-label={t('hold_to_speak')} className="-mt-10 flex flex-col items-center">
+          <MorphLink
+            to={listenTo}
+            aria-label={t('hold_to_speak')}
+            className="-mt-10 flex touch-none select-none flex-col items-center"
+            data-testid="tab-orb"
+            onPointerDown={(e) => {
+              // Pressing the orb anywhere starts listening on Today at once (no need to let go first).
+              if (e.button !== 0) return
+              e.preventDefault()
+              go(listenTo)
+            }}
+            onClick={(e) => e.detail !== 0 && e.preventDefault()} // a keyboard Enter still navigates
+            onContextMenu={(e) => e.preventDefault()}
+          >
             <span className="grid h-[84px] w-[84px] place-items-center">
               <Orb state="rest" size={76} vtName="orb" />
             </span>
-            <span className="mt-0.5 text-[10.5px] font-semibold text-ink max-[359px]:text-[10px]">{t('tab_today')}</span>
+            <span className="mt-0.5 text-[10.5px] font-semibold text-ink max-[359px]:text-[10px]">{t('tab_speak')}</span>
           </MorphLink>
         )}
         {tab('/app/people', t('tab_people'), <ListIcon className="h-5 w-5" />, 'tab-people')}
