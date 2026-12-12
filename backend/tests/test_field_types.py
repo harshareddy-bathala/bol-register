@@ -36,3 +36,11 @@ def test_patch_and_parse_context_bad_types(client):
 
 def test_blank_name_rejected(client):
     assert client.post("/api/beneficiaries", json={"name_native": "   "}).status_code == 422
+
+
+def test_numbers_too_big_are_422_not_500(client):
+    r = client.post("/api/visits", json={"beneficiary_id": 1, "fields": {"pregnancy_month": {"value": "1e400"}}})
+    assert r.status_code == 422 and r.json()["detail"]["issues"] == [{"code": "bad_type", "field": "pregnancy_month"}]
+    assert client.post("/api/visits", json={"beneficiary_id": 10**30}).status_code == 422
+    assert client.patch(f"/api/visits/{10**30}", json={}).status_code == 422
+    assert client.get(f"/api/beneficiaries/{10**30}").status_code == 422

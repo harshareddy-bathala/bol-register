@@ -92,7 +92,7 @@ def clean_fields(fields: dict[str, Any]) -> dict[str, Any]:
             continue
         try:
             out[name] = {**f, "value": _clean(name, f["value"])}
-        except (ValueError, TypeError, AttributeError):
+        except (ValueError, TypeError, AttributeError, OverflowError):  # "1e400" -> inf
             bad.append(name)
     if bad:
         raise HTTPException(422, detail={"error": "bad_type", "issues": [{"code": "bad_type", "field": b} for b in bad]})

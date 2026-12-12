@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
         due.router,
     ):
         app.include_router(r)
+    _bad_numbers(app)
     _guard_writes(app)
     _keep_demo_current(app)
     _sandbox(app)  # after (= outside) the demo roll, so the roll uses this browser's copy
@@ -50,6 +51,14 @@ def create_app() -> FastAPI:
     # bundle shrinks ~450 KB → ~140 KB, which matters on a weak rural signal).
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     return app
+
+
+def _bad_numbers(app: FastAPI) -> None:
+    """An id too large for the database (e.g. 10**30) is the client's mistake: 422, not a 500."""
+
+    @app.exception_handler(OverflowError)
+    async def overflow(_: Request, __: OverflowError):
+        return JSONResponse({"error": "bad_type"}, status_code=422)
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
