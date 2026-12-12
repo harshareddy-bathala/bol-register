@@ -23,7 +23,7 @@ def text(loc, n=300):
 try:
     with sync_playwright() as p:
         browser = launch(p, headless=True)
-        page = browser.new_page(viewport={"width": 360, "height": 780})
+        page = browser.new_context(viewport={"width": 360, "height": 780}).new_page()
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -72,7 +72,8 @@ try:
         expect(card).to_be_hidden(timeout=30000)  # keyed: Bulbul reads "saved + tell the ANM" first
 
         # 5. ANM dashboard shows it: high-risk list + red row on top
-        dash = browser.new_page(viewport={"width": 1280, "height": 900})
+        dash = page.context.new_page()  # same browser: the same register when DEMO_SANDBOX is on
+        dash.set_viewport_size({"width": 1280, "height": 900})
         dash.on("pageerror", lambda e: errors.append(str(e)))
         pass_human_check(dash, BASE, "/anm")
         hr = dash.get_by_test_id("high-risk-row")

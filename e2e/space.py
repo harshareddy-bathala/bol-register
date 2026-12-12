@@ -39,7 +39,9 @@ FAKE = """
 """ % SAID
 
 with sync_playwright() as p:
-    browser = launch(p, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
+    # No fake microphone: with a Sarvam key the app would send the fake device's beep
+    # to Sarvam; without a device it uses the (faked) browser transcript, keyed or not.
+    browser = launch(p)
     ctx = browser.new_context(viewport={"width": 1366, "height": 768})
     ctx.add_init_script(FAKE)
     page = ctx.new_page()
@@ -57,10 +59,12 @@ with sync_playwright() as p:
 
     # Hold Space (focus on the page, not a button), let go: the card opens.
     page.locator("body").click(position={"x": 5, "y": 400})
+    y0 = page.evaluate("window.scrollY")
     page.keyboard.down("Space")
     expect(page.get_by_test_id("mic-button")).to_have_attribute("aria-pressed", "true")
     page.wait_for_timeout(900)
-    scrolled = page.evaluate("window.scrollY")
+    scrolled = page.evaluate("window.scrollY") - y0
+    assert scrolled == 0, "Space must not scroll the page"
     page.keyboard.up("Space")
     expect(page.get_by_test_id("confirm-yes")).to_be_visible(timeout=10000)
     print("2 held Space -> card; page scrolled:", scrolled)

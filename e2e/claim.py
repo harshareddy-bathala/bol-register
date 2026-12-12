@@ -19,7 +19,12 @@ BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
 log = []
 
 
+PAGE = None  # the test page: read the claim in its own register (DEMO_SANDBOX)
+
+
 def claim_total():
+    if PAGE is not None:
+        return PAGE.evaluate("fetch('/api/incentive').then(r => r.json()).then(j => j.total)")
     with urllib.request.urlopen(BASE + "/api/incentive") as r:
         return json.load(r)["total"]
 
@@ -30,14 +35,15 @@ def open_samples(page):
 
 with sync_playwright() as p:
     api_write(BASE, "/api/demo/reset")
-    before = claim_total()
     browser = launch(p, headless=True)
-    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
     page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     pass_human_check(page, BASE)
     expect(page.get_by_test_id("due-card").first).to_be_visible()
+    PAGE = page
+    before = claim_total()
 
     # 1. Golden visit -> saved sheet lists the registers
     open_samples(page)
@@ -79,7 +85,8 @@ with sync_playwright() as p:
     page.screenshot(path=f"{OUT}/claim-3-me.png")
 
     # 4. ANM: claim per ASHA and register tabs
-    dash = browser.new_page(viewport={"width": 1440, "height": 1000})
+    dash = page.context.new_page()  # same register as the phone page
+    dash.set_viewport_size({"width": 1440, "height": 1000})
     dash.on("pageerror", lambda e: errors.append(str(e)))
     pass_human_check(dash, BASE, "/anm")
     expect(dash.get_by_test_id("asha-claim").first).to_be_visible(timeout=10000)
