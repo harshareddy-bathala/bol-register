@@ -7,7 +7,7 @@ import { useFetch } from './api/useFetch'
 import RequireHuman from './components/RequireHuman'
 import RouteBoundary from './components/RouteBoundary'
 import { isLang, LangProvider } from './i18n'
-import { isOnboarded } from './lib/firstRun'
+import { isOnboarded, PAIR_EXPIRED_KEY } from './lib/firstRun'
 import { mergeProfile } from './lib/profile'
 import Today from './pages/Today'
 
@@ -34,7 +34,16 @@ function Splash() {
 
 /** First run goes to onboarding; checked when the route renders, so "skip" takes effect at once. */
 function Home({ profile }: { profile: Profile | null }) {
-  return isOnboarded() ? <Today profile={profile} /> : <Navigate to="/app/welcome" replace />
+  if (isOnboarded()) return <Today profile={profile} />
+  // A used/expired pairing QR on a new phone: remember it past onboarding so Today can say so.
+  if (window.location.search.includes('pair=expired')) {
+    try {
+      window.sessionStorage.setItem(PAIR_EXPIRED_KEY, '1')
+    } catch {
+      /* shown only if it arrives on Today directly */
+    }
+  }
+  return <Navigate to="/app/welcome" replace />
 }
 
 /** Every ASHA screen, not only Today, sends a browser with no profile (and no skip) to onboarding. */

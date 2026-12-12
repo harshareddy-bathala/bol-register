@@ -262,5 +262,6 @@
     "dark_theme": "Dark theme",
     "app_nav": "App"
   },
-  "no_due": "No visit is due for her."
+  "no_due": "No visit is due for her.",
+  "pair_expired": "This QR code was already used or has expired. On the laptop, tap “Open on phone” again and scan the new code."
 }

@@ -42,7 +42,7 @@ with sync_playwright() as p:
         phone.get_by_test_id("lang-te").click()
         phone.get_by_test_id("ob-skip").click()
     try:  # Skip lands on Today with the samples already open
-        expect(phone.get_by_test_id("sample-golden-te")).to_be_visible(timeout=3000)
+        expect(phone.get_by_test_id("sample-golden-te")).to_be_visible(timeout=6000)
     except AssertionError:
         phone.get_by_text("ఉదాహరణ ప్రయత్నించండి").first.click()
     phone.get_by_test_id("sample-golden-te").click()
@@ -72,9 +72,13 @@ with sync_playwright() as p:
     expect(laptop.get_by_text("ASHA heard it").first).to_be_visible(timeout=15000)
     laptop.screenshot(path=f"{OUT}/pair-4-heard.png")
     # A used code does not work twice.
-    third = browser.new_context().new_page()
+    # A used code does not work twice, and the phone says so (even after first-run onboarding).
+    third = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+    pass_human_check(third, BASE, "/app")
     third.goto(f"{BASE}/api/pair/{code}")
-    assert third.url.endswith("/app?pair=expired"), third.url
+    third.get_by_test_id("ob-start").click()
+    third.get_by_test_id("ob-skip").click()
+    expect(third.get_by_test_id("pair-expired")).to_be_visible(timeout=10000)
     assert not errors, errors
     print("PASS  pair: QR code, phone joined, high-risk visit appeared on the ANM page by itself")
     print(f"PASS  referral: ANM replied, the phone showed it ({text[:60]}), heard")

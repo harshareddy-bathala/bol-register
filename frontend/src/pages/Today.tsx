@@ -31,7 +31,7 @@ import { useT } from '../i18n'
 import { useMedia } from '../lib/useMedia'
 import { PRACTICE } from '../samples'
 import Coach from '../components/Coach'
-import { PRACTICE_SAID_KEY } from '../lib/firstRun'
+import { PAIR_EXPIRED_KEY, PRACTICE_SAID_KEY } from '../lib/firstRun'
 import { usePending } from '../voice/pending'
 import { useProviders } from '../voice/providers'
 import { speechSupported } from '../voice/speech'
@@ -83,6 +83,21 @@ export default function Today({ profile }: { profile: Profile | null }) {
     if (said) flow.submit(said, 'voice', l)
     else flow.submit(PRACTICE[l] ?? PRACTICE.en, 'sample', l)
   }, [practice]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A used or expired pairing QR lands on "/app?pair=expired": say so, or the phone
+  // would quietly use its own register and the laptop would never see her visits.
+  const [pairExpired, setPairExpired] = useState(() => {
+    let flagged = false
+    try {
+      flagged = window.sessionStorage.getItem(PAIR_EXPIRED_KEY) === '1'
+      window.sessionStorage.removeItem(PAIR_EXPIRED_KEY)
+    } catch {
+      /* no storage */
+    }
+    return flagged || params.get('pair') === 'expired'
+  })
+  useEffect(() => {
+    if (params.get('pair') === 'expired') setParams({}, { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // The orb held on People / a Person page lands on "/app?listen=1[&person=id]": listen at once.
   const listenNow = params.get('listen') === '1'
   useEffect(() => {
@@ -319,6 +334,11 @@ export default function Today({ profile }: { profile: Profile | null }) {
         <ToastLayer dock={!desktop}>
           <FlowNotice state={st} onSwitchLang={flow.setLang} onDismiss={flow.reset} />
           {voiceHelp && !speechOk && <NoVoiceToast lang={lang} where="today" onClose={() => setVoiceHelp(false)} />}
+          {pairExpired && (
+            <Toast lang={lang} tone="wait" onDismiss={() => setPairExpired(false)} testId="pair-expired">
+              {t('pair_expired')}
+            </Toast>
+          )}
           {error && data && !hideLoadError && (
             <Toast
               lang={lang}

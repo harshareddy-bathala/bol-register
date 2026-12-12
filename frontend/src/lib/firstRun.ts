@@ -19,3 +19,6 @@ export function isOnboarded(): boolean {
     return true // storage blocked: never trap her on onboarding
   }
 }
+
+/** sessionStorage flag: this phone opened a used or expired pairing QR (shown once on Today). */
+export const PAIR_EXPIRED_KEY = 'bol-register.pair-expired'
