@@ -648,7 +648,11 @@ Audited with three installed skills (`web-quality-audit` + `accessibility`… fr
 - **Tried and dropped:** preloading the two Latin fonts. It saved ~0.1 s of LCP but moved the dashboard's font swap into view in Lighthouse (CLS 0.002 → 0.64).
 - After: Lighthouse (mobile) landing 95/100/100/100, /anm 96/100/100/100, /app 97/100/100/100, agentic 100; axe 0 violations on every screen in both themes; e2e acceptance 8/8, offline and m3 pass.
 
-## Next
+## Done (12 Dec 2026, late night): audit follow-ups, Fly paused
+
+- Metric-matched fallback fonts (`frontend/scripts/font_fallbacks.py` prints the @font-face rules) and a preload of the two Latin fonts. The dashboard holds its heading, intro and chart space while loading. Dashboard CLS with slow fonts 0.35–0.44 → 0.008–0.073; Lighthouse CLS 0–0.007. Dashboard chart labels 11 → 12 px.
+- **Fly paused to stop charges (user's call, 12 Dec night):** machine and volume `bol_data` destroyed; the app `bol-register` (no machines, free) is kept so the name and the QR links stay ours, with its `SARVAM_API_KEY` secret. Five daily volume snapshots (47 MiB) expire on their own within 5 days; flyctl cannot delete them. Redeploy (planned 13 Dec morning): `fly volumes create bol_data -r sin -s 1 -a bol-register` then `fly deploy`. The sample data starts fresh.
+
 
 - Deploy to Fly once the card is on the main account (`fly auth whoami`, then `fly deploy --ha=false --remote-only`; see DEPLOY.md), then reset the live demo data. Every printed QR already points at bol-register.fly.dev.
 - Test on a real Android phone at https://bol-register.fly.dev (not yet verified):
@@ -661,7 +665,7 @@ Audited with three installed skills (`web-quality-audit` + `accessibility`… fr
 
 ## Known issues
 
-- The dashboard shifts when its fonts arrive late (CLS 0.10 at phone width, 0.44 at laptop width with only the .woff2 files slowed). Fix later with metric-matched fallback fonts (`size-adjust` / `ascent-override`) for Geist and Instrument Serif. LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s): the page draws only after its script runs.
+- LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s; FCP 0.9 s): the main text is drawn by the script, so only prerendering the first screen would bring it under. Not done.
 
 - No ESLint config in `frontend/`, so the `eslint-disable` comments are inert and lint never runs (found 12 Dec; left as is).
 
