@@ -263,5 +263,11 @@
     "app_nav": "App"
   },
   "no_due": "No visit is due for her.",
-  "pair_expired": "This QR code was already used or has expired. On the laptop, tap “Open on phone” again and scan the new code."
+  "pair_expired": "This QR code was already used or has expired. On the laptop, tap “Open on phone” again and scan the new code.",
+  "join_title": "Join the laptop's register?",
+  "join_body": "This phone will use the same sample register as the laptop that showed the QR code. Visits you save here appear on its ANM page.",
+  "join_yes": "Join",
+  "join_no": "Not now",
+  "join_checking": "Checking the link…",
+  "leave_pair": "Back to my own sample register"
 }

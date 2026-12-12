@@ -136,3 +136,13 @@ def cookie_valid(value: str | None, now: float | None = None) -> bool:
         return int(exp) > (now or time.time())
     except (ValueError, UnicodeDecodeError):
         return False
+
+
+def cookie_nonce(value: str | None) -> str | None:
+    """The random part of a valid cookie (one per solved check), else None."""
+    if not cookie_valid(value):
+        return None
+    try:
+        return base64.urlsafe_b64decode(value.encode()).decode().split(".")[1]
+    except (ValueError, UnicodeDecodeError, IndexError):
+        return None

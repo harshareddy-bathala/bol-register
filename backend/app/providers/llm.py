@@ -11,7 +11,7 @@ import json
 from datetime import date
 
 from ..config import sarvam_llm_model
-from .sarvam import ProviderError, client, failed, request_options
+from .sarvam import ProviderError, charge, client, failed, request_options
 
 TIMEOUT_S = 8  # slower than this, the rule-based result is used instead
 
@@ -115,6 +115,7 @@ def json_with_retry(call) -> dict:
     except ProviderError as err:
         if str(err) != "bad_json":
             raise
+    charge()  # the retry is a second call: it counts against the budget too
     return parse_json(call())
 
 

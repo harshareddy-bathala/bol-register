@@ -15,6 +15,7 @@ from ..readback import person_display
 from ..timeutil import today as ist_today
 
 router = APIRouter(prefix="/api", tags=["beneficiaries"])
+MAX_PEOPLE = 300  # per register (each sandbox): keeps name matching fast and the disk small
 
 
 class BeneficiaryIn(BaseModel):
@@ -110,6 +111,8 @@ def _word_score(word: str, key: str) -> int:
 
 @router.post("/beneficiaries", status_code=201)
 def create_beneficiary(body: BeneficiaryIn, session: Session = Depends(get_session)) -> Beneficiary:
+    if len(session.exec(select(Beneficiary.id)).all()) >= MAX_PEOPLE:
+        raise HTTPException(422, detail={"error": "register_full"})
     name_native = body.name_native.strip()
     if not name_native:
         raise HTTPException(422, detail={"error": "missing_name"})

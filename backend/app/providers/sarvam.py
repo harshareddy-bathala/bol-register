@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from contextvars import ContextVar
 import time
 from collections import deque
 
@@ -55,28 +56,49 @@ def bcp47(lang: str) -> str:
 # below that: past it, a call falls back at once (browser voice, built-in
 # parser) instead of waiting on a 429. Nobody is blocked; quality steps down.
 BUDGET_PER_MIN = 50
+# One visitor (one human-check cookie) gets at most this many a minute, so a single
+# script cannot spend everyone's share. The caller is set per request in main.py.
+PER_CALLER_PER_MIN = 20
+caller: ContextVar[str | None] = ContextVar("sarvam_caller", default=None)
 _calls: deque[float] = deque()
+_by_caller: dict[str, deque[float]] = {}
 _budget_lock = threading.Lock()
 
 
 def _within_budget() -> bool:
     now = time.monotonic()
+    who = caller.get()
     with _budget_lock:
         while _calls and now - _calls[0] > 60:
             _calls.popleft()
         if len(_calls) >= BUDGET_PER_MIN:
             return False
+        if who is not None:
+            mine = _by_caller.setdefault(who, deque())
+            while mine and now - mine[0] > 60:
+                mine.popleft()
+            if len(mine) >= PER_CALLER_PER_MIN:
+                return False
+            mine.append(now)
+            if len(_by_caller) > 5000:  # forget idle callers
+                for k in [k for k, q in _by_caller.items() if not q or now - q[-1] > 60]:
+                    _by_caller.pop(k, None)
         _calls.append(now)
         return True
+
+
+def charge() -> None:
+    """Count one more call (e.g. a retry) against the budget; ProviderError past it."""
+    if not _within_budget():
+        log.warning("Sarvam budget reached; falling back")
+        raise ProviderError("budget")
 
 
 def client():
     key = sarvam_key()
     if not key:
         raise KeyNotSet()
-    if not _within_budget():
-        log.warning("Sarvam budget reached; falling back")
-        raise ProviderError("budget")
+    charge()
     from sarvamai import SarvamAI  # imported lazily: no-key mode never loads the SDK
 
     return SarvamAI(api_subscription_key=key, timeout=TIMEOUT_S)

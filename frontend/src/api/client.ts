@@ -132,6 +132,9 @@ export const api = {
   resetDemo: () => post<{ status: string }>('/api/demo/reset', {}),
   /** One-time code + QR that opens this browser's sample register on a phone. */
   pair: () => post<PairResult>('/api/pair', {}),
+  pairStatus: (token: string) => request<{ valid: boolean }>(`/api/pair/${encodeURIComponent(token)}/status`),
+  joinPair: (token: string) => post<{ joined: boolean }>(`/api/pair/${encodeURIComponent(token)}/join`, {}),
+  leavePair: () => post<{ left: boolean }>('/api/pair/leave', {}),
   humanStatus: () => request<{ required: boolean; verified: boolean }>('/api/human/status'),
   humanVerify: (payload: string) => post<{ verified: boolean }>('/api/human/verify', { payload }),
 }

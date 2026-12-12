@@ -5,12 +5,32 @@ Numbers sent as numeric strings are accepted ("7" -> 7)."""
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Any
 
 from fastapi import HTTPException
 
 from .parser.fields import VISIT_FIELDS
+
+# What a client may send (the parser and the LLM schema only ever produce these).
+DANGER_SIGNS = {"bleeding", "swelling", "severe_headache", "blurred_vision", "fits", "reduced_fetal_movement"}
+MAX_ITEMS = 10
+MAX_NAME = 40
+LANGS = {"te", "hi", "en", "ta", "kn", "ml"}
+_TAG = re.compile(r"^[a-z_]{1,24}$")
+
+
+def tag(value: str, default: str) -> str:
+    """A short lowercase label (stt_provider, extractor); anything else becomes the default."""
+    return value if isinstance(value, str) and _TAG.match(value) else default
+
+
+def lang(value: str) -> str:
+    """A supported language code, else 422."""
+    if value not in LANGS:
+        raise HTTPException(422, detail={"error": "bad_type", "issues": [{"code": "bad_type", "field": "language"}]})
+    return value
 
 
 def _num(v: Any, kind: type) -> int | float:
@@ -38,21 +58,21 @@ def _clean(name: str, v: Any) -> Any:
         out = {"sys": _num(v.get("sys"), int), "dia": _num(v.get("dia"), int)} if v.get("dia") is not None else {"sys": _num(v.get("sys"), int), "dia": None}
         return out
     if name == "danger_signs":
-        if not isinstance(v, list) or not all(isinstance(x, str) and x for x in v):
+        if not isinstance(v, list) or len(v) > MAX_ITEMS or not all(isinstance(x, str) and x in DANGER_SIGNS for x in v):
             raise ValueError
-        return v
+        return list(dict.fromkeys(v))
     if name == "medicines":
-        if not isinstance(v, list):
+        if not isinstance(v, list) or len(v) > MAX_ITEMS:
             raise ValueError
         meds = []
         for m in v:
-            if not isinstance(m, dict) or not isinstance(m.get("name"), str) or not m["name"]:
+            if not isinstance(m, dict) or not isinstance(m.get("name"), str) or not m["name"] or len(m["name"]) > MAX_NAME:
                 raise ValueError
             q = m.get("quantity")
             meds.append({"name": m["name"], "quantity": None if q is None else _num(q, int), "given": bool(m.get("given", True))})
         return meds
     if name == "next_visit_date":
-        if not isinstance(v, str):
+        if not isinstance(v, str) or len(v) > 10:
             raise ValueError
         date.fromisoformat(v)
         return v

@@ -3,10 +3,10 @@
 Privacy: transcripts are never logged.
 """
 
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlmodel import Session, select
 
 from ..field_types import clean_fields
@@ -23,14 +23,14 @@ router = APIRouter(prefix="/api", tags=["parse"])
 class ParseContext(BaseModel):
     fields: Optional[dict[str, Any]] = None
     beneficiary_id: Optional[int] = None
-    expect: Optional[str] = None
+    expect: Optional[str] = Field(default=None, max_length=24)
     candidates: Optional[list[int]] = Field(default=None, max_length=10)  # namesakes being chosen between
 
 
 class ParseIn(BaseModel):
     transcript: str = Field(default="", max_length=2000)
-    language: str = "te"
-    languages: list[str] = Field(default_factory=list, max_length=5)
+    language: str = Field(default="te", max_length=8)
+    languages: list[Annotated[str, StringConstraints(max_length=8)]] = Field(default_factory=list, max_length=5)
     context: Optional[ParseContext] = None
 
 

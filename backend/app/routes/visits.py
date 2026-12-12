@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..field_types import clean_fields
+from ..field_types import clean_fields, lang, tag
 from ..dictionary import learn
 from ..incentive import registers_for
 from .. import referrals
@@ -29,15 +29,16 @@ from ..timeutil import today as ist_today, utcnow
 router = APIRouter(prefix="/api", tags=["visits"])
 
 VISIT_TYPES = {"anc", "pnc", "newborn", "immunisation", "general"}
+MAX_VISITS = 3000  # per register (each sandbox), so one visitor cannot fill the disk
 
 
 class VisitIn(BaseModel):
     beneficiary_id: int
-    language: str = "te"
+    language: str = PField(default="te", max_length=8)
     transcript: str = PField(default="", max_length=2000)
-    stt_provider: str = "browser"
-    extractor: str = "rules"
-    visit_type: Optional[str] = None
+    stt_provider: str = PField(default="browser", max_length=24)
+    extractor: str = PField(default="rules", max_length=24)
+    visit_type: Optional[str] = PField(default=None, max_length=24)
     fields: dict[str, Any] = PField(default_factory=dict)  # /api/parse field shape
     confirmed: bool = True
     # A name that was heard but matched nobody, before she said who she meant:
@@ -112,6 +113,8 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     person = session.get(Beneficiary, body.beneficiary_id)
     if person is None:
         raise HTTPException(404, detail={"error": "unknown_beneficiary"})
+    if len(session.exec(select(Visit.id)).all()) >= MAX_VISITS:
+        raise HTTPException(422, detail={"error": "register_full"})
     today = ist_today()
     body.fields = clean_fields(body.fields)
     issues = _check(body.fields, today)
@@ -126,8 +129,8 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     vtype = body.visit_type if body.visit_type in VISIT_TYPES else "general"
 
     visit = Visit(
-        beneficiary_id=person.id, visit_date=today, visit_type=vtype, language=body.language,
-        transcript=body.transcript, stt_provider=body.stt_provider, extractor=body.extractor,
+        beneficiary_id=person.id, visit_date=today, visit_type=vtype, language=lang(body.language),
+        transcript=body.transcript, stt_provider=tag(body.stt_provider, "browser"), extractor=tag(body.extractor, "rules"),
         pregnancy_month=_value(body.fields, "pregnancy_month"), bp_sys=bp.get("sys"), bp_dia=bp.get("dia"),
         weight_kg=_value(body.fields, "weight_kg"), medicines=list(_value(body.fields, "medicines") or []),
         danger_signs=signs, next_visit_date=date.fromisoformat(nxt) if nxt else None,

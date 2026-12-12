@@ -190,9 +190,10 @@ CSV_COLUMNS = [
 
 
 def _safe(value: object) -> str:
-    """Stop spreadsheet formula injection (a cell starting with = + - @)."""
+    """Stop spreadsheet formula injection (a cell starting with = + - @, or a tab / CR
+    that some spreadsheets skip before reading a formula)."""
     text = "" if value is None else str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
 def _csv_row(r: dict) -> list[str]:

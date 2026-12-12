@@ -12,10 +12,11 @@
 Privacy: questions are never logged.
 """
 
+from typing import Annotated
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlmodel import Session
 
 from .. import readback as rb
@@ -52,8 +53,8 @@ COUNT_WORDS = ("how many", "how much", "ఎంత మంది", "ఎన్న�
 
 class AskIn(BaseModel):
     transcript: str = Field(default="", max_length=500)
-    language: str = "te"
-    languages: list[str] = Field(default_factory=list, max_length=5)
+    language: str = Field(default="te", max_length=8)
+    languages: list[Annotated[str, StringConstraints(max_length=8)]] = Field(default_factory=list, max_length=5)
 
 
 def incentive_text(c: dict, lang: str) -> str:

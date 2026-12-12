@@ -12,11 +12,12 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from . import demo, human, sandbox
+from . import demo, guards, human, sandbox
 from .config import static_dir
 from .db import get_engine, init_db
 from .routes import anm, ask, beneficiaries, due, health, incentive, pair, parse, profile, referrals, today, visits, voice
 from .routes import human as human_routes
+from .providers.sarvam import caller as sarvam_caller
 from .seed import seed_if_empty
 
 
@@ -42,7 +43,9 @@ def create_app() -> FastAPI:
     _keep_demo_current(app)
     _sandbox(app)  # after (= outside) the demo roll, so the roll uses this browser's copy
     _cache_headers(app)
+    guards.security_headers(app, static_dir() / "index.html")
     _mount_frontend(app)
+    app.add_middleware(guards.BodyLimit)  # before the body is read by anything
     # Added last = outermost: JS, CSS, JSON and HTML go out gzipped (the main
     # bundle shrinks ~450 KB → ~140 KB, which matters on a weak rural signal).
     app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -68,7 +71,12 @@ def _guard_writes(app: FastAPI) -> None:
             and not human.cookie_valid(request.cookies.get(human.COOKIE))
         ):
             return JSONResponse({"error": "human_check_required"}, status_code=403)
-        return await call_next(request)
+        # Sarvam calls are budgeted per visitor (one solved check), not only in total.
+        token = sarvam_caller.set(human.cookie_nonce(request.cookies.get(human.COOKIE)))
+        try:
+            return await call_next(request)
+        finally:
+            sarvam_caller.reset(token)
 
 
 def _roll_demo() -> None:
@@ -97,9 +105,26 @@ def _sandbox(app: FastAPI) -> None:
         if not sandbox.enabled() or not path.startswith("/api/") or path.startswith(("/api/health", "/api/human/")):
             return await call_next(request)
         ws = request.cookies.get(sandbox.COOKIE)
-        fresh = not sandbox.valid(ws)
-        if fresh:
-            ws = sandbox.new_id()
+        fresh = False
+        if not sandbox.exists(ws):
+            # A copy is only made for a person (human check passed), and only a few a
+            # minute; anyone else reads the shared sample register and creates nothing.
+            nonce = human.cookie_nonce(request.cookies.get(human.COOKIE))
+            is_human = not human.enabled() or nonce is not None
+            mine = sandbox.for_human(nonce)
+            if mine is not None and mine != ws:
+                ws, fresh = mine, True  # this person's copy (made by a request moments ago)
+            elif is_human and sandbox.may_create():
+                # A pruned copy comes back under its old id; otherwise a new one.
+                ws = sandbox.remember_human(nonce, ws if sandbox.valid(ws) else sandbox.new_id())
+                fresh = True
+            else:
+                if is_human and request.method not in SAFE_METHODS:
+                    # Never write into the shared copy: the app keeps the visit and retries.
+                    return JSONResponse({"error": "busy"}, status_code=503, headers={"Retry-After": "30"})
+                ws = None
+        if ws is not None:
+            sandbox.mark_used(ws)
         token = sandbox.current.set(ws)
         try:
             response = await call_next(request)
@@ -135,7 +160,7 @@ def _mount_frontend(app: FastAPI) -> None:
     if (root / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str):
         if path.startswith("api/") or path == "api":
             raise HTTPException(status_code=404, detail="not_found")

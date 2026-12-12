@@ -74,6 +74,8 @@ def ensure_current(session: Session) -> str | None:
     bind = id(session.get_bind())
     if _checked.get(bind) == today:
         return None
+    if len(_checked) > 2000:  # sandboxes come and go: forget old engines (a recheck is cheap)
+        _checked.clear()
     rolling, daily_reset = config.demo_rolling(), config.demo_daily_reset()
     if not (rolling or daily_reset):
         _checked[bind] = today

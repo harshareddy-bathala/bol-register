@@ -21,6 +21,7 @@ const People = lazy(() => import('./pages/People'))
 const Person = lazy(() => import('./pages/Person'))
 const Anm = lazy(() => import('./pages/Anm'))
 const AnmRegisterPrint = lazy(() => import('./pages/AnmRegisterPrint'))
+const Join = lazy(() => import('./pages/Join'))
 
 /** While a page's chunk loads: the same breathing orb as the first paint (styles in index.html). */
 function Splash() {
@@ -91,6 +92,7 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={gate(<Home profile={profile} />)} />
             <Route path="/app/welcome" element={gate(<Onboarding onSaved={reload} />)} />
+            <Route path="/app/join/:token" element={gate(<Join />)} />
             <Route path="/app/ask" element={gate(<FirstRun><Ask profile={profile} /></FirstRun>)} />
             <Route path="/app/people" element={gate(<FirstRun><People /></FirstRun>)} />
             <Route path="/app/person/:id" element={gate(<FirstRun><Person /></FirstRun>)} />

@@ -33,7 +33,10 @@ _ws: dict[str, str] = {}
 
 
 def adopt_ws(page: Page, base: str) -> None:
-    """Wait (briefly) for the page's first API answer, then reuse its sandbox cookie."""
+    """Reuse the page's sandbox cookie. A copy is made on the first API call after the
+    human check (onboarding may not make one), so ask for one if needed."""
+    if not any(c["name"] == "bol_ws" for c in page.context.cookies(base)):
+        page.evaluate("fetch('/api/today').then(() => null, () => null)")
     for _ in range(30):
         for c in page.context.cookies(base):
             if c["name"] == "bol_ws":

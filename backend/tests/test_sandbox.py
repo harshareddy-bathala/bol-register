@@ -55,18 +55,30 @@ def test_reset_only_resets_own_copy(sandboxed):
 def test_pairing_joins_the_same_copy_once(sandboxed):
     a, b = sandboxed
     _visit(a)
+    b.get("/api/today")  # the phone has its own copy first
+    own = b.cookies.get(sandbox.COOKIE)
     pair = a.post("/api/pair").json()
-    assert pair["code"].isdigit() and "<svg" in pair["qr_svg"]
-    r = b.get(f"/api/pair/{pair['code']}", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/app"
-    joined = r.cookies.get(sandbox.COOKIE)
+    token = pair["code"]
+    assert len(token) >= 20 and pair["url"].endswith(f"/app/join/{token}") and "<svg" in pair["qr_svg"]
+    # Opening the link changes nothing until the phone says yes.
+    assert b.get(f"/api/pair/{token}/status").json() == {"valid": True}
+    old = b.get(f"/api/pair/{token}", follow_redirects=False)
+    assert old.status_code == 303 and old.headers["location"] == f"/app/join/{token}"
+    assert b.cookies.get(sandbox.COOKIE) == own
+    r = b.post(f"/api/pair/{token}/join")
+    assert r.status_code == 200 and r.json() == {"joined": True}
+    assert r.cookies.get(sandbox.COOKIE) == a.cookies.get(sandbox.COOKIE)
+    assert r.cookies.get(sandbox.PREV_COOKIE) == own
     b.cookies.clear()
-    b.cookies.set(sandbox.COOKIE, joined)
-    assert b.cookies.get(sandbox.COOKIE) == a.cookies.get(sandbox.COOKIE)
+    b.cookies.set(sandbox.COOKIE, r.cookies.get(sandbox.COOKIE))
+    b.cookies.set(sandbox.PREV_COOKIE, own)
     assert len(b.get("/api/anm/visits").json()) == len(a.get("/api/anm/visits").json())
-    # A code works once.
-    again = b.get(f"/api/pair/{pair['code']}", follow_redirects=False)
-    assert again.headers["location"] == "/app?pair=expired"
+    # A link works once.
+    assert b.get(f"/api/pair/{token}/status").json() == {"valid": False}
+    assert b.post(f"/api/pair/{token}/join").status_code == 410
+    # And the phone can go back to its own copy.
+    back = b.post("/api/pair/leave")
+    assert back.status_code == 200 and back.cookies.get(sandbox.COOKIE) == own
 
 
 def test_health_never_creates_a_copy(sandboxed, tmp_path):

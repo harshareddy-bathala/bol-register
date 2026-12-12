@@ -28,15 +28,21 @@ with sync_playwright() as p:
     pass_human_check(laptop, BASE, "/anm")
     laptop.get_by_test_id("pair-open").first.click()
     expect(laptop.get_by_test_id("pair-qr")).to_be_visible(timeout=8000)
-    code = laptop.get_by_test_id("pair-code").inner_text().strip()
+    url = laptop.get_by_test_id("pair-url").inner_text().strip()
+    code = url.rsplit("/", 1)[-1]
+    assert "/app/join/" in url and len(code) >= 20, url
     laptop.screenshot(path=f"{OUT}/pair-1-qr.png")
     laptop.keyboard.press("Escape")
     before = laptop.get_by_test_id("high-risk-row").count() if laptop.get_by_test_id("high-risk-row").count() else 0
 
     # The phone opens what the QR code holds, then passes its own human check.
-    phone.goto(f"{BASE}/api/pair/{code}")
-    expect(phone).to_have_url(re.compile(r"/app(/welcome)?$"), timeout=8000)
-    pass_human_check(phone, BASE)
+    pass_human_check(phone, BASE, f"/app/join/{code}")
+    # Nothing changes until the phone says yes.
+    expect(phone.get_by_test_id("join-yes")).to_be_visible(timeout=8000)
+    phone.screenshot(path=f"{OUT}/pair-phone-join.png")
+    phone.get_by_test_id("join-yes").click()
+    # A new phone (never set up) goes on to onboarding after the full reload.
+    expect(phone).to_have_url(re.compile(r"/app/welcome$"), timeout=10000)
     if "/welcome" in phone.url:
         phone.get_by_test_id("ob-start").click()
         phone.get_by_test_id("lang-te").click()
@@ -75,7 +81,7 @@ with sync_playwright() as p:
     # A used code does not work twice, and the phone says so (even after first-run onboarding).
     third = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
     pass_human_check(third, BASE, "/app")
-    third.goto(f"{BASE}/api/pair/{code}")
+    third.goto(f"{BASE}/app/join/{code}")
     third.get_by_test_id("ob-start").click()
     third.get_by_test_id("ob-skip").click()
     expect(third.get_by_test_id("pair-expired")).to_be_visible(timeout=10000)

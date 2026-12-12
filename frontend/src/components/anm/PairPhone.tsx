@@ -1,6 +1,7 @@
 // "Open on phone" (DEMO_SANDBOX only): a one-time QR code that opens this
 // browser's own sample register on a phone, so the ASHA phone and this
-// dashboard show the same visits. The code works once, for 10 minutes.
+// dashboard show the same visits. The link works once, for 10 minutes, and the
+// phone asks "join?" before anything changes (pages/Join.tsx).
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { PairResult } from '../../api/types'
@@ -47,9 +48,8 @@ export default function PairPhone() {
           </div>
           {pair && (
             <>
-              <p className="font-display nums text-[34px] tracking-[0.12em]" data-testid="pair-code">{pair.code}</p>
-              <p className="max-w-sm break-all text-micro text-mute">{pair.url}</p>
-              <p className="text-micro text-mute">Works once, for 10 minutes.</p>
+              <p className="max-w-sm break-all text-micro text-mute" data-testid="pair-url">{pair.url}</p>
+              <p className="text-micro text-mute">Works once, for 10 minutes. The phone asks before it joins.</p>
               <p className="max-w-sm rounded-2xl border border-line px-4 py-2.5 text-micro text-ink-2" data-testid="pair-demo-note">
                 Demo only: each visitor gets a private sample register, and this code links a phone to yours.
                 In real use the ASHA logs in and is linked to her ANM by her sub-centre; there is no QR.

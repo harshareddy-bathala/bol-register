@@ -22,3 +22,6 @@ export function isOnboarded(): boolean {
 
 /** sessionStorage flag: this phone opened a used or expired pairing QR (shown once on Today). */
 export const PAIR_EXPIRED_KEY = 'bol-register.pair-expired'
+
+/** localStorage flag: this phone joined a laptop's register by QR; the Me sheet offers the way back. */
+export const PAIRED_KEY = 'bol-register.paired'

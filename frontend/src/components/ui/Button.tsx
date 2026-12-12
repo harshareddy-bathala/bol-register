@@ -19,8 +19,10 @@ const SIZES: Record<Size, string> = {
   lg: 'min-h-14 px-7 text-[17px] gap-2',
 }
 
-export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra = '') {
-  return `press inline-flex items-center justify-center whitespace-nowrap rounded-full disabled:opacity-35 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`
+export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra = '', wrap = false) {
+  // `wrap`: long labels (Tamil, Malayalam) break onto two lines instead of running off a phone screen.
+  const ws = wrap ? 'whitespace-normal text-center leading-tight py-2' : 'whitespace-nowrap'
+  return `press inline-flex items-center justify-center ${ws} rounded-full disabled:opacity-35 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -28,11 +30,12 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: Size
   icon?: ReactNode
   iconEnd?: ReactNode
+  wrap?: boolean
 }
 
-export default function Button({ variant, size, icon, iconEnd, className = '', children, type = 'button', ...rest }: Props) {
+export default function Button({ variant, size, icon, iconEnd, wrap, className = '', children, type = 'button', ...rest }: Props) {
   return (
-    <button type={type} className={buttonClass(variant, size, className)} {...rest}>
+    <button type={type} className={buttonClass(variant, size, className, wrap)} {...rest}>
       {icon}
       {children}
       {iconEnd}
