@@ -18,6 +18,7 @@ import re
 from datetime import date, timedelta
 from typing import Any
 
+from .. import readback as rb
 from .extract import validate
 from .fields import VISIT_FIELDS, Field, issue
 from .names import Person, match_person
@@ -96,9 +97,18 @@ def llm_fields(raw: dict, transcript: str, today: date) -> tuple[dict[str, Field
 
 
 def merge(rules: ParseResult, raw: dict, transcript: str, lang: str, people: list[Person], today: date) -> ParseResult:
+    if any(i["code"] == "second_person" for i in rules.issues):
+        return rules  # two people in one sentence: the model sees both, so only the rules' cut is safe
     fields = {k: Field(**rules.fields[k]) for k in VISIT_FIELDS if k in rules.fields}
     issues = [i for i in rules.issues if i["field"] in fields]  # the rules' own checks on their fields
     proposed, llm_issues = llm_fields(raw, transcript, today)
+    ds = proposed.get("danger_signs")
+    if ds is not None and rules.denied_signs:  # "no bleeding": the rules saw the denial
+        kept = [c for c in ds.value if c not in rules.denied_signs]
+        if kept:
+            proposed["danger_signs"] = Field(kept, ds.source_text, ds.confidence)
+        else:
+            proposed.pop("danger_signs")
     added = {k: f for k, f in proposed.items() if k not in fields}  # only gaps the rules left
     fields.update(added)
     issues += [i for i in llm_issues if i["field"] in added] + validate(added)
@@ -111,8 +121,10 @@ def merge(rules: ParseResult, raw: dict, transcript: str, lang: str, people: lis
     if not fields and not known_person:
         rules.extractor = "llm"  # the model agreed there is nothing usable
         return rules
-    if not fields:
-        issues.append(issue("no_fields", None))
+    if not fields:  # only a name: ask what she checked, never an empty card
+        issues.append(issue("no_fields", "visit"))
+        if pv.get("beneficiary_id"):
+            res.prompt = rb.message("what_checked", lang, name=pv.get("name_display") or pv.get("name_native") or "")
     res.fields = out
     res.issues = ([person_issue] if person_issue else []) + issues
     flags = {"newborn": rules.visit_type == "newborn", "pregnancy": rules.visit_type == "anc" or "pregnancy_month" in out}

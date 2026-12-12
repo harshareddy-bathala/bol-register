@@ -1,0 +1,403 @@
+[
+ {
+  "text": "లక్ష్మికి eight months, BP నూట ముప్పై by తొంభై, ఐరన్ టాబ్లెట్స్ ఇచ్చాను, next checkup ఇరవై వ తేదీ",
+  "lang": "te",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 130,
+    "dia": 90
+   },
+   "pregnancy_month": 8,
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": true
+    }
+   ],
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": [],
+  "note": "golden"
+ },
+ {
+  "text": "పద్మ BP నూట ఇరవై బై ఎనభై",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మకు మూడు నెలలు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ మూడో నెల",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ 3వ నెల",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ బీపీ నూట పది బై డెబ్బై",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 110,
+    "dia": 70
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ ఎయిట్ మంత్స్",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 8
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మకు ఐరన్ మాత్రలు ఇవ్వలేదు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ ఐరన్ మాత్రలు అయిపోయాయి",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": [],
+  "note": "stock over"
+ },
+ {
+  "text": "పద్మ ఎర్ర మాత్రలు ఇచ్చాను",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": true
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ కాల్షియం ఇచ్చాను",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "Calcium",
+     "quantity": null,
+     "given": true
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మకు కాళ్ళు వాచాయి",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "swelling"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మకు రక్తస్రావం లేదు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "పద్మకు వాపు లేదు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "పద్మ తలనొప్పి ఎక్కువ",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "severe_headache"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ బిడ్డ కదలిక తక్కువ",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "reduced_fetal_movement"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ నెక్స్ట్ చెకప్ రేపు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-13"
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ తర్వాత చెకప్ వచ్చే వారం",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-19"
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ నెక్స్ట్ చెకప్ ఇరవయ్యో తేదీ",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ నెక్స్ట్ చెకప్ 20 తారీఖు",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ అంతా బాగుంది",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": []
+  },
+  "absent": []
+ },
+ {
+  "text": "రమేష్ భార్య లక్ష్మి BP 120/80",
+  "lang": "te",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "లక్ష్మి రాప్తాడు BP 120/80",
+  "lang": "te",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "కొత్తపల్లి లో పద్మ BP 120 by 80",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "పద్మ BP 120/80, సునీత కి ఐరన్ ఇచ్చాను",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [
+   "medicines"
+  ]
+ },
+ {
+  "text": "అవును",
+  "lang": "te",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "అవును సరైనది",
+  "lang": "te",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "కాదు",
+  "lang": "te",
+  "intent": "confirm_no",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "రేపు ఎవరి ఇంటికి వెళ్లాలి",
+  "lang": "te",
+  "intent": "ask_tomorrow",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "ఈరోజు ఎవరు",
+  "lang": "te",
+  "intent": "ask_today",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "మీరు ఏం చేస్తారు",
+  "lang": "te",
+  "intent": "help",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "కొత్త పేరు, సుజాత, రాజు భార్య",
+  "lang": "te",
+  "intent": "new_person",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "ఆ... హలో... వినపడుతుందా... ఏం",
+  "lang": "te",
+  "intent": "unclear",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "laxmi ki aath nelalu",
+  "lang": "te",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "pregnancy_month": 8
+  },
+  "absent": []
+ },
+ {
+  "text": "padma ki BP nuta iravai by enabhai",
+  "lang": "te",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ }
+]

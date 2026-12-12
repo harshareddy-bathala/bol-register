@@ -543,6 +543,21 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - e2e: new `e2e/pair.py`; `human.adopt_ws` lets scripts read the browser's own sandbox; acceptance opens the dashboard in the same browser context.
 - Checked: 570 pytest; acceptance 8/8 and pair.py with `DEMO_SANDBOX=on`.
 
+### S2 no wrong data, even off-script (12 Dec)
+- **Off-script set:** `backend/tests/offscript/*.json`, 160 labelled sentences in 6 languages (our own written set, including every sentence that went wrong before these fixes), scored by `tests/offscript/score.py`. `tests/test_offscript.py` asserts **zero wrong results** (a wrong value, a wrong person, a person picked where it must ask, a wrong intent); a missed field is allowed because the app asks again. `scripts/eval_offscript.py [--llm]` prints the numbers: rules only, 0 wrong, 120/121 labelled fields read right.
+- **Dates:** in/after N days/weeks/months, next month, weekdays, dd/mm, ISO, in 6 languages; Hindi कल with a past verb is yesterday; a duration is never a pregnancy month.
+- **Denials:** a denial covers its own clause ("swelling and no bleeding"), lists after it share it ("no bleeding or swelling"), history ("fits last year") and "mild headache" are not signs; "did not give / no iron given / stock over / nahi liya" → not given; "blood test", "दौरा किया" are not signs.
+- **Corrections:** lists change item by item ("30 calcium also" keeps iron); "remove swelling", "no X", "X is not there" take one item off; "no, it's Sunitha" / "పద్మ కాదు, సునీత" changes only the person; "sorry / no wait 140/90" takes the later BP.
+- **Names:** near misses (Vanitha ~ Anitha, score < 95) are asked, never matched silently; a relation that contradicts the register → someone new; "W/O Suresh", "Ramesh's Lakshmi", "ki patni", and the village in the same sentence pick a namesake; "new" needs a name after it; "కొత్తపల్లి" is no longer read as "కొత్త" (new) + an ending (Indic prefix match takes at most a 4-letter ending).
+- **No empty cards:** a name alone asks "What did you check for Padma?" (issue `no_fields` on field `visit`); "she's fine / no danger signs / అంతా బాగుంది" saves an explicit "no danger signs".
+- **Questions and help from the main orb:** a question (who/what/how many…) goes to Ask (intent `ask_other`); "what can you do / మీరు ఏం చేస్తారు" gets a one-line help with an example (intent `help`, 6 languages). A bare "hello" still gets "say it again".
+- **Card replies:** wider yes ("ok fine", "that's right", "save it", "haan sahi hai", "అవును సరైనది") and no ("not right", "galat hai"); with 3+ namesakes each "no" moves to the next; "the second one / రెండవది / दूसरी वाली" picks by place.
+- **Other people's values:** "Padma BP 120/80, Sunitha iron given" keeps Sunitha's iron off Padma's card and says "I heard Sunitha too: tell her visit after this one"; ages in months are not pregnancy months; grams → kg; "8 point 5" → 8.5.
+- **Server:** a correction recomputes her high-risk flag from all her visits (fixing a misheard 150 clears it; a real reason from another visit stays); a confirmed PNC visit moves a pregnant woman to mothers. The LLM merge can't add back a sign she denied, and leaves a two-person sentence to the rules.
+- **Ask without a key** (`app/ask_rules.py`): overdue, who I visited today, any date ("day after tomorrow" used to answer tomorrow), weekdays, this week, counts (pregnant/mothers/children/visits), "who is in month 8" (month aged from when it was said). Rules answer these first even with a key: instant and exact.
+- e2e: new `e2e/offscript.py` (question, help, name only, answer fills the card, change person). Checked: 854 pytest; Docker with `DEMO_SANDBOX=on`: acceptance 8/8, pair.py, offscript.py.
+- Left for later: baby weight is stored as the visit's weight (the visit type says newborn); duplicate-name warning when adding a person.
+
 ## Next
 
 - Deploy this round to Fly (`fly deploy`), then reset the live demo data before judging.

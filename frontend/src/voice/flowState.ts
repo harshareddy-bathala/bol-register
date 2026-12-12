@@ -78,7 +78,8 @@ export function withPerson(draft: ParseResult, c: Candidate): ParseResult {
 export function withCorrection(draft: ParseResult, res: ParseResult): ParseResult {
   const changed = new Set(res.changed_fields)
   // Keep issues for fields that did not change; take fresh ones for those that did.
-  const kept = draft.issues.filter((i) => !i.field || !changed.has(i.field))
+  // 'visit' (only a name was heard) is answered by any field she now says.
+  const kept = draft.issues.filter((i) => !i.field || !(changed.has(i.field) || (i.field === 'visit' && changed.size)))
   return {
     ...draft,
     fields: { ...res.fields, person: draft.fields.person ?? res.fields.person },

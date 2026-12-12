@@ -79,3 +79,31 @@ def test_unconfirmed_visit_keeps_due_items(client):
     before = client.get(f"/api/beneficiaries/{bid}").json()["due_items"]
     client.post("/api/visits", json={"beneficiary_id": bid, "confirmed": False, "fields": {}})
     assert client.get(f"/api/beneficiaries/{bid}").json()["due_items"] == before
+
+
+def _by_name(client, name):
+    return next(b for b in client.get("/api/beneficiaries").json() if b["name_latin"] == name)
+
+
+def test_correcting_a_misheard_bp_clears_the_flag(client):
+    padma = _by_name(client, "Padma")
+    assert padma["high_risk"] is False
+    vid = client.post("/api/visits", json={"beneficiary_id": padma["id"], "fields": _fields(bp={"sys": 150, "dia": 80})}).json()["visit"]["id"]
+    assert _by_name(client, "Padma")["high_risk"] is True
+    client.patch(f"/api/visits/{vid}", json={"fields": _fields(bp={"sys": 115, "dia": 80})})
+    assert _by_name(client, "Padma")["high_risk"] is False
+
+
+def test_a_correction_keeps_reasons_from_other_visits(client):
+    lak = next(b for b in client.get("/api/beneficiaries").json() if b["relation_name"] == "Suresh")
+    assert lak["high_risk"] is True  # seeded: BP 150/96 + swelling
+    vid = client.post("/api/visits", json={"beneficiary_id": lak["id"], "fields": _fields(bp={"sys": 120, "dia": 80})}).json()["visit"]["id"]
+    client.patch(f"/api/visits/{vid}", json={"fields": _fields(bp={"sys": 118, "dia": 78})})
+    assert next(b for b in client.get("/api/beneficiaries").json() if b["id"] == lak["id"])["high_risk"] is True
+
+
+def test_delivered_moves_her_to_mothers(client):
+    padma = _by_name(client, "Padma")
+    client.post("/api/visits", json={"beneficiary_id": padma["id"], "visit_type": "pnc", "confirmed": True,
+                                     "fields": _fields(weight_kg=50)})
+    assert _by_name(client, "Padma")["category"] == "mother"

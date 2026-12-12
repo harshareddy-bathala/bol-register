@@ -124,6 +124,20 @@ def _number_after(text, tokens, used, concept, decimal=True, unit=None):
     return None, range(0)
 
 
+def _weight(text, tokens, used, expect):
+    """'weight 52 kg', '52 kilo', and grams ('baby weight 2800 grams' -> 2.8 kg)."""
+    w, span = _number_after(text, tokens, used, "weight", unit="kg")
+    if w is not None and span.stop < len(tokens) and phrases("terms", "grams").match_at(tokens, span.stop):
+        g = phrases("terms", "grams").match_at(tokens, span.stop)
+        return Field(round(w.value / 1000, 3), span_text(text, tokens, span.start, g.j), w.confidence), range(span.start, g.j)
+    if w is None:
+        w, span = _number_before(text, tokens, used, "grams", False, decimal=False)
+        if w is not None and w.value >= 300:  # "2800 grams"; "5 g" is not a weight
+            return Field(round(w.value / 1000, 3), w.source_text, w.confidence), span
+        w, span = _number_before(text, tokens, used, "kg", expect, decimal=True)
+    return w, span
+
+
 # Words before a sign that deny it ("no", "denies", "doesn't have any", "neither ... nor").
 _NEG_BEFORE = {"no", "not", "without", "koi", "never", "denies", "denied", "deny", "doesn", "didn", "don", "isn",
                "wasn", "hasn", "neither", "nor", "nil", "none", "absent", "negative"}
@@ -245,9 +259,7 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
             issues.append(issue(d.issue, "next_visit_date"))
     used.update(_ages(tokens, used))  # "9 months old" is an age, never a pregnancy month
     take("pregnancy_month", *_number_before(text, tokens, used, "month", expect == "pregnancy_month"))
-    w, span = _number_after(text, tokens, used, "weight", unit="kg")
-    if w is None:
-        w, span = _number_before(text, tokens, used, "kg", expect == "weight_kg", decimal=True)
+    w, span = _weight(text, tokens, used, expect == "weight_kg")
     take("weight_kg", w, span)
     take("hb", *_number_after(text, tokens, used, "hb"))
     meds = find_medicines(text, tokens, used)
@@ -256,6 +268,11 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
     signs, gone_signs = scan_danger_signs(text, tokens, used)
     if signs:
         fields["danger_signs"] = signs
+    else:
+        # "no danger signs" / "she's fine" / "అంతా బాగుంది": an explicit, spoken all-clear.
+        clear = phrases("terms", "all_clear").find_all(tokens, skip=used)
+        if clear:
+            fields["danger_signs"] = Field([], span_text(text, tokens, clear[0].i, clear[0].j), 0.85)
 
     issues += validate(fields)
     if "bp" not in fields and phrases("terms", "bp").find_all(tokens, skip=used):

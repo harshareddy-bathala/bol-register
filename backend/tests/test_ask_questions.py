@@ -1,6 +1,7 @@
 """Free questions on the Ask screen: rule answers without a key, the LLM path
 with one (the model is stubbed: no network in tests), and its fallbacks."""
 
+import pytest
 from datetime import date
 
 from sqlmodel import Session
@@ -63,12 +64,13 @@ def test_free_question_goes_to_the_llm(client, monkeypatch):
 
     def fake(question, lang, reg, means=None, namesakes=None):
         seen.update(question=question, lang=lang, people=len(reg["people"]), namesakes=namesakes)
-        return "సరిత 9 నెలలు.", [7]
+        return "లక్ష్మి (సురేష్ భార్య) కి వాపు.", [7]
 
     monkeypatch.setattr(ask_route, "llm_key_set", lambda: True)
     monkeypatch.setattr(ask_llm, "ask", fake)
-    r = ask(client, "ఎవరికి 9 నెలలు?")
-    assert r["answered_by"] == "llm" and r["answer_text"] == "సరిత 9 నెలలు."
+    # "Who is in month 9?" is now answered by rules (12 Dec); a free question still goes to the LLM.
+    r = ask(client, "ఎవరికి వాపు ఉంది?")
+    assert r["answered_by"] == "llm" and r["answer_text"] == "లక్ష్మి (సురేష్ భార్య) కి వాపు."
     assert [p["id"] for p in r["people"]] == [7] and seen["people"] == 10 and seen["lang"] == "te"
 
 
@@ -156,3 +158,26 @@ def test_tablet_facts_are_not_advice(client, monkeypatch):
     ask(client, "కవితకి ఏ మందు ఇచ్చారు?")
     ask(client, "कविता को कौन सी दवा दी?", "hi")
     assert len(seen) == 5
+
+
+# ---- K. Rule answers without a key (12 Dec) ------------------------------------------
+
+@pytest.mark.parametrize("q,lang,expect", [
+    ("who is overdue", "en", "Overdue"),
+    ("ఎవరు ఆలస్యం", "te", "ఆలస్యమైనవి"),
+    ("who did I visit today", "en", "No visits saved today"),
+    ("who is due this week", "en", "This week"),
+    ("how many pregnant women", "en", "8 pregnant women"),
+    ("कितनी गर्भवती महिलाएं हैं", "hi", "8 गर्भवती"),
+    ("who is in 8th month", "en", "In month 8, 1: Lakshmi"),
+    ("ఎనిమిదో నెలలో ఎవరు ఉన్నారు", "te", "8వ నెలలో 1 మంది"),
+])
+def test_rule_answers_without_a_key(client, q, lang, expect):
+    r = ask(client, q, lang)
+    assert r["answered_by"] == "rules" and expect in r["answer_text"], r["answer_text"]
+
+
+def test_day_after_tomorrow_is_not_tomorrow(client):
+    r = ask(client, "who is due day after tomorrow", "en")
+    tomorrow = ask(client, "who is due tomorrow", "en")
+    assert r["answer_text"] != tomorrow["answer_text"] and r["date"] != tomorrow["date"]

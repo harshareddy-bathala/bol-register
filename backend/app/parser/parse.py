@@ -17,9 +17,9 @@ from .fields import VISIT_FIELDS, Field, issue
 from .intents import detect
 from .names import (
     MATCH_THRESHOLD, NameResult, Person, clean_spoken_name, display_latin, find_relation, is_name_like,
-    match_person, phonetic_key, score,
+    SURE, _denied, match_person, person_score, phonetic_key, score,
 )
-from .text import original, prepare, scripts_in, span_text, tokenize, using_languages
+from .text import phrases, original, prepare, scripts_in, span_text, tokenize, using_languages
 
 
 @dataclass
@@ -50,8 +50,11 @@ class ParseResult:
     extractor: str = "rules"
     fallback: str = ""  # e.g. "llm_failed": a keyed provider failed and the rules answered
 
+    # Signs she denied ("no bleeding"): the LLM merge may never add them back. Not sent to the app.
+    denied_signs: list[str] = field(default_factory=list)
+
     def to_dict(self) -> dict:
-        return dict(self.__dict__)
+        return {k: v for k, v in self.__dict__.items() if k != "denied_signs"}
 
 
 def _display(p: Person, lang: str) -> dict:
@@ -103,11 +106,23 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
         return res
     if guess.intent in ("confirm_yes", "ask_today", "ask_tomorrow", "ask_incentive"):
         return res
+    by_id = {p.id: p for p in people}
+    asked = [by_id[i] for i in (ctx.candidates or []) if i in by_id]  # in the order shown
     if guess.intent == "confirm_no":
+        if len(asked) > 1:
+            # "Ramesh's Lakshmi?" - "no": the next namesake is asked (or picked, if one is left).
+            rest = asked[1:]
+            res.beneficiary_candidates = [_candidate(p, 100, lang) for p in rest]
+            q = rest[0]
+            res.prompt = rb.ambiguous_question(
+                rb.in_script(q.name_native, q.name_latin, lang),
+                rb.relation_text(q.relation_type, q.relation_name_native, q.relation_name, lang), lang,
+                village=q.village if any(_same_relation(q, o) for o in rest[1:]) else None)
+            return res
         res.prompt = rb.message("what_wrong", lang)
         return res
-    if ctx.candidates:  # "which Lakshmi?" answered with her village ("రాప్తాడు")
-        picked = _pick_by_village(tokens, [p for p in people if p.id in ctx.candidates])
+    if asked:  # "which Lakshmi?" answered with her village ("రాప్తాడు") or "the second one"
+        picked = _pick_by_village(tokens, asked) or _pick_by_position(tokens, asked)
         if picked:
             return _village_answer(res, picked, people, ctx, lang)
     if ctx.expect == "new_person":  # editing a new person's name/relation before saving
@@ -119,6 +134,10 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
         return _person_answer(res, text, tokens, people, ctx, lang)
 
     used = set(range(guess.start))
+    # "Padma BP 120/80, Sunitha iron given": what follows Sunitha is never given to Padma.
+    second = _second_person(tokens, people, used) if ctx.fields is None else None
+    if second:
+        used |= set(range(second[0], len(tokens)))
     fields, issues, used, flags = extract(text, tokens, today, used, ctx.expect)
     name = match_person(tokens, people, used)
     by_id = {p.id: p for p in people}
@@ -131,6 +150,14 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     if ctx.fields is not None and (fields or guess.intent == "maybe_correction" or flags["gone_signs"] or flags["gone_meds"]):
         return _correction(res, fields, issues, ctx, lang, chosen, people, flags)
 
+    if not fields and phrases("terms", "help").find_all(tokens):
+        res.intent = "help"  # "what can you do?" / "మీరు ఏం చేస్తారు": one line + examples
+        res.prompt = rb.message("help", lang)
+        return res
+    q = phrases("terms", "question").find_all(tokens)
+    if not fields and q and (not issues or q[0].i == guess.start):
+        res.intent = "ask_other"  # "who is high risk?", "what is Padma's BP?": Ask answers it
+        return res
     if not fields and name.status not in ("matched", "ambiguous"):
         res.intent = "unclear"
         res.issues = [issue("no_fields", None)]
@@ -138,15 +165,42 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
         return res
 
     res.intent = "visit"
+    res.denied_signs = list(flags["gone_signs"])
     out = {k: v.to_dict() for k, v in fields.items()}
     person_issue = _apply_person(res, out, name, chosen, lang, tokens)
-    if not fields:
-        issues.append(issue("no_fields", None))
+    if not fields and not issues:
+        # Only a name: never offer an empty card to say yes to. Ask what she checked.
+        issues.append(issue("no_fields", "visit"))
+        if not person_issue:
+            p = (out.get("person") or {}).get("value") or {}
+            res.prompt = rb.message("what_checked", lang, name=p.get("name_display") or p.get("name_native") or "")
     res.fields = out
     res.issues = ([person_issue] if person_issue else []) + issues
     res.visit_type = _visit_type(flags, out, res, by_id)
     _finish(res, out, lang)
+    if second:
+        q = second[1]
+        res.issues.append(issue("second_person", None))
+        res.readback = rb.message("second_person", lang, name=rb.in_script(q.name_native, q.name_latin, lang)) + " " + res.readback
     return res
+
+
+def _second_person(tokens, people: list[Person], used: set[int]) -> tuple[int, Person] | None:
+    """A second register name later in the sentence (not the relation, not denied): (index, person)."""
+    rel = find_relation(tokens, used)
+    skip = set(used) | ({rel.name_token} if rel else set())
+    first = None
+    for idx, tok in enumerate(tokens):
+        if idx in skip or not is_name_like(tok) or _denied(tokens, idx):
+            continue
+        hits = [q for q in people if person_score(tok.norm, q) >= SURE]
+        if not hits:
+            continue
+        if first is None:
+            first = {q.id for q in hits}
+        elif not first & {q.id for q in hits}:
+            return idx, hits[0]
+    return None
 
 
 def _apply_person(
@@ -186,6 +240,14 @@ def _apply_person(
         return issue("unknown_person", "person")
     res.prompt = rb.message("missing_name", lang)
     return issue("missing_name", "person")
+
+
+def _pick_by_position(tokens, cands: list[Person]) -> Person | None:
+    """"the second one" / "రెండవది" / "दूसरी वाली": the namesake in that place on the screen."""
+    for n in range(1, 5):
+        if n <= len(cands) and phrases("terms", f"ordinal_{n}").find_all(tokens):
+            return cands[n - 1]
+    return None
 
 
 def _same_relation(a: Person, b: Person) -> bool:

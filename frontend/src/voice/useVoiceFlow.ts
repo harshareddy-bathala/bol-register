@@ -5,7 +5,7 @@ import { api, ApiError, errorKey, isNetworkError, type SaveVisitBody } from '../
 import type { Candidate, Issue, ParseResult } from '../api/types'
 import { scriptLang, SUPPORTED, tr } from '../i18n'
 import {
-  ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection,
+  ANSWER_PHASES, firstFieldIssue, initialFlow, needsPerson, personIssue, withCorrection, withPersonAnswer,
   type FlowState, type Phase, type Source,
 } from './flowState'
 import { saveAsk } from './askHistory'
@@ -86,7 +86,9 @@ export function useVoiceFlow(opts: {
     const fieldIssue = firstFieldIssue(draft.issues)
     if (fieldIssue) {
       go('asking_field', { draft, personId, expect: fieldIssue.field })
-      if (await say(t(`reask.${fieldIssue.field}`))) await autoListen()
+      // 'visit': only a name was heard -> "What did you check for Padma?" (never an empty card)
+      const ask = fieldIssue.field === 'visit' ? draft.prompt || t('reask.visit') : t(`reask.${fieldIssue.field}`)
+      if (await say(ask)) await autoListen()
       return
     }
     go('confirming', { draft, personId, expect: null, personStep: null })
@@ -153,7 +155,14 @@ export function useVoiceFlow(opts: {
       if (await say(res.person_readback)) await autoListen()
       return
     }
-    if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow' || res.intent === 'ask_incentive') return askQuestion(text, lang)
+    if (res.intent === 'ask_today' || res.intent === 'ask_tomorrow' || res.intent === 'ask_incentive' || res.intent === 'ask_other') {
+      return askQuestion(text, lang)
+    }
+    if (res.intent === 'help') {
+      go('retry', { noFields: 0 })
+      await say(res.prompt)
+      return
+    }
     if (res.intent !== 'visit') {
       go('retry')
       await say(t('nothing_open'))
@@ -202,6 +211,11 @@ export function useVoiceFlow(opts: {
       return people.answer(res)
     }
     if (res.intent === 'confirm_yes' && prev !== 'asking_field') return save(true)
+    if (res.intent === 'person' && res.fields.person?.value?.beneficiary_id) {
+      // "no, it's Sunitha" on an open card: change only the person, keep every field.
+      s.current = { ...s.current, personId: res.fields.person.value.beneficiary_id, personStep: null }
+      return advance(withPersonAnswer(draft, res))
+    }
     if (res.intent === 'confirm_no') {
       go('awaiting_answer')
       if (await say(res.prompt)) await autoListen()

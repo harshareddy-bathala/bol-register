@@ -101,7 +101,8 @@
     "hb": "Please say the Hb again",
     "medicines": "Please say the medicines again",
     "danger_signs": "Please say the danger signs again",
-    "person": "Please say the name again"
+    "person": "Please say the name again",
+    "visit": "What did you check? Say the BP, month, tablets or danger signs"
   },
   "new_badge": "New",
   "new_person_q": "Someone new?",

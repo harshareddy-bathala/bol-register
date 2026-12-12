@@ -1,0 +1,1034 @@
+[
+ {
+  "text": "Padma BP 120 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma blood pressure 118 over 76",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 118,
+    "dia": 76
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma, 3 months, BP 110 by 70, iron given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 110,
+    "dia": 70
+   },
+   "pregnancy_month": 3,
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": true
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma is 3 months pregnant",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma third month",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "Sunitha 4 months, weight 52 kg",
+  "lang": "en",
+  "intent": "visit",
+  "person": "sunitha",
+  "fields": {
+   "pregnancy_month": 4,
+   "weight_kg": 52
+  },
+  "absent": []
+ },
+ {
+  "text": "Sunitha weight 52.5 kg",
+  "lang": "en",
+  "intent": "visit",
+  "person": "sunitha",
+  "fields": {
+   "weight_kg": 52.5
+  },
+  "absent": []
+ },
+ {
+  "text": "Sunitha weight 52 point 5 kg",
+  "lang": "en",
+  "intent": "visit",
+  "person": "sunitha",
+  "fields": {
+   "weight_kg": 52.5
+  },
+  "absent": []
+ },
+ {
+  "text": "Kavitha Hb 10.5",
+  "lang": "en",
+  "intent": "visit",
+  "person": "kavitha",
+  "fields": {
+   "hb": 10.5
+  },
+  "absent": []
+ },
+ {
+  "text": "Kavitha hemoglobin 9 point 8",
+  "lang": "en",
+  "intent": "visit",
+  "person": "kavitha",
+  "fields": {
+   "hb": 9.8
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next visit in two weeks",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-26"
+  },
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "Padma next checkup after 2 weeks",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-26"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma come back in 10 days",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-22"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup next month",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2027-01-12"
+  },
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "Padma next visit after one month",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2027-01-12"
+  },
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "Padma next checkup on Monday",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-14"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup on the 20th",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup 5th",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2027-01-05"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup tomorrow",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-13"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup day after tomorrow",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-14"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next week",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-19"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next checkup 20/12",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma next visit 2027-01-03",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2027-01-03"
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma doesn't have any bleeding",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma no bleeding",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma has no swelling or bleeding",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma neither bleeding nor swelling",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma denies headache",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma swelling and no bleeding",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "swelling"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma has swelling in legs",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "swelling"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma bleeding since morning",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "bleeding"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma severe headache and blurred vision",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "severe_headache",
+    "blurred_vision"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma mild headache",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma had fits last year",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma fits in last pregnancy",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma baby is not moving much",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "reduced_fetal_movement"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma blood test done, BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma blood pressure normal 120 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma fit and fine",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "Padma did not give iron",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma iron not given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma no iron given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma iron stock over",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma refused iron tablets",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma iron given, calcium not given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": true
+    },
+    {
+     "name": "Calcium",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma gave 30 iron tablets",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": 30,
+     "given": true
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma TT injection given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "Td",
+     "quantity": null,
+     "given": true
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "Divya 9 months old, weight 8 kg",
+  "lang": "en",
+  "intent": "visit",
+  "person": "divya",
+  "fields": {
+   "weight_kg": 8
+  },
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "Divya is 9 months old",
+  "lang": "en",
+  "intent": "visit",
+  "person": "divya",
+  "fields": {},
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "Padma BP 120/80, sorry, 140/90",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 140,
+    "dia": 90
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma BP 120/80 no wait 140/90",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 140,
+    "dia": 90
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma BP 120/80, Sunitha iron given",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [
+   "medicines"
+  ]
+ },
+ {
+  "text": "Padma BP 120/80 and Sunitha BP 130/90",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Renuka baby weight 2800 grams",
+  "lang": "en",
+  "intent": "visit",
+  "person": "renuka",
+  "fields": {
+   "weight_kg": 2.8
+  },
+  "absent": []
+ },
+ {
+  "text": "Lakshmi W/O Suresh BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "lakshmi_s",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Ramesh's Lakshmi BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Lakshmi from Gonipeta BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "lakshmi_s",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Lakshmi wife of Ramesh 8 months BP 130 by 90",
+  "lang": "en",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 130,
+    "dia": 90
+   },
+   "pregnancy_month": 8
+  },
+  "absent": []
+ },
+ {
+  "text": "Lakshmi BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [],
+  "note": "two Lakshmis: must ask"
+ },
+ {
+  "text": "Laxmi BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Vanitha BP 120 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [],
+  "note": "near miss of Anitha"
+ },
+ {
+  "text": "Kavya BP 120 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [],
+  "note": "near miss of Kavitha"
+ },
+ {
+  "text": "Padma wife of Kumar BP 120 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "new",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": [],
+  "note": "relation contradicts the register"
+ },
+ {
+  "text": "new BP for Padma 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Meena BP 120/80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "new",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma she's fine",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": []
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma no danger signs",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": []
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs",
+   "bp",
+   "medicines"
+  ]
+ },
+ {
+  "text": "um Padma uh BP one twenty by eighty",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma BP one hundred and twenty over eighty",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Padma BP 1 20 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [],
+  "note": "split digits: may ask, must not guess 1/20"
+ },
+ {
+  "text": "Padma BP 300 by 80",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "bp"
+  ]
+ },
+ {
+  "text": "Padma BP 80 by 120",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "bp"
+  ]
+ },
+ {
+  "text": "Padma 12 months pregnant",
+  "lang": "en",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "pregnancy_month"
+  ]
+ },
+ {
+  "text": "who is high risk",
+  "lang": "en",
+  "intent": "ask_other",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "what is Padma's BP",
+  "lang": "en",
+  "intent": "ask_other",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "who is due tomorrow",
+  "lang": "en",
+  "intent": "ask_tomorrow",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "who is due today",
+  "lang": "en",
+  "intent": "ask_today",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "what can you do",
+  "lang": "en",
+  "intent": "help",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "the weather is nice today",
+  "lang": "en",
+  "intent": "unclear",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "asdf qwerty",
+  "lang": "en",
+  "intent": "unclear",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "",
+  "lang": "en",
+  "intent": "unclear",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "yes",
+  "lang": "en",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "ok fine",
+  "lang": "en",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "that's right",
+  "lang": "en",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "no",
+  "lang": "en",
+  "intent": "confirm_no",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "not right",
+  "lang": "en",
+  "intent": "confirm_no",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "new person Sujatha wife of Raju",
+  "lang": "en",
+  "intent": "new_person",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "new patient Meena wife of Raju",
+  "lang": "en",
+  "intent": "new_person",
+  "person": null,
+  "fields": {},
+  "absent": []
+ }
+]

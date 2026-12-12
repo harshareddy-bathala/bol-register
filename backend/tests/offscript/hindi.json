@@ -1,0 +1,363 @@
+[
+ {
+  "text": "लक्ष्मी आठ महीने, बीपी एक सौ तीस बाय नब्बे, आयरन की गोली दी, अगला चेकअप बीस तारीख",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "ask",
+  "fields": {
+   "bp": {
+    "sys": 130,
+    "dia": 90
+   },
+   "pregnancy_month": 8,
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": true
+    }
+   ],
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा बीपी एक सौ बीस बाय अस्सी",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा तीन महीने",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा तीसरा महीना",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "pregnancy_month": 3
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा को आयरन की गोली नहीं दी",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा ने आयरन नहीं लिया",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "padma ne iron nahi liya",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा आयरन की गोली खत्म",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "medicines": [
+    {
+     "name": "IFA",
+     "quantity": null,
+     "given": false
+    }
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा को सूजन है",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "swelling"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "padma ko sujan hai",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "swelling"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा को खून आ रहा है",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "bleeding"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "padma khoon aa raha hai",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "bleeding"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा को सूजन नहीं है",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "पद्मा का खून की जांच हुई",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ]
+ },
+ {
+  "text": "पद्मा ने दौरा किया",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "danger_signs"
+  ],
+  "note": "दौरा = a trip"
+ },
+ {
+  "text": "पद्मा को दौरे पड़ रहे हैं",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": [
+    "fits"
+   ]
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा अगला चेकअप कल",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-13"
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा कल खून आया था",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {},
+  "absent": [
+   "next_visit_date"
+  ],
+  "note": "कल = yesterday here"
+ },
+ {
+  "text": "पद्मा अगले हफ्ते",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-19"
+  },
+  "absent": []
+ },
+ {
+  "text": "padma agle hafte",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-19"
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा अगला चेकअप बीस तारीख",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "next_visit_date": "2026-12-20"
+  },
+  "absent": []
+ },
+ {
+  "text": "रमेश की पत्नी लक्ष्मी बीपी 120/80",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "Ramesh ki patni Lakshmi BP 120/80",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "lakshmi_r",
+  "fields": {
+   "bp": {
+    "sys": 120,
+    "dia": 80
+   }
+  },
+  "absent": []
+ },
+ {
+  "text": "पद्मा सब ठीक है",
+  "lang": "hi",
+  "intent": "visit",
+  "person": "padma",
+  "fields": {
+   "danger_signs": []
+  },
+  "absent": []
+ },
+ {
+  "text": "हाँ",
+  "lang": "hi",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "haan sahi hai",
+  "lang": "hi",
+  "intent": "confirm_yes",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "नहीं",
+  "lang": "hi",
+  "intent": "confirm_no",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "galat hai",
+  "lang": "hi",
+  "intent": "confirm_no",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "कल किसके घर जाना है",
+  "lang": "hi",
+  "intent": "ask_tomorrow",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "कौन हाई रिस्क है",
+  "lang": "hi",
+  "intent": "ask_other",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "आप क्या कर सकते हो",
+  "lang": "hi",
+  "intent": "help",
+  "person": null,
+  "fields": {},
+  "absent": []
+ },
+ {
+  "text": "नया नाम सुनीता, रमेश की पत्नी",
+  "lang": "hi",
+  "intent": "new_person",
+  "person": null,
+  "fields": {},
+  "absent": []
+ }
+]

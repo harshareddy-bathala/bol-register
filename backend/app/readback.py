@@ -108,7 +108,7 @@ def field_parts(fields: dict, lang: str, only: list[str] | None = None) -> list[
             parts.append(f"{name}{qty} {t['given'] if med.get('given', True) else t['not_given']}")
     if want("danger_signs"):
         signs = [t["signs"].get(s, s) for s in fields["danger_signs"]["value"]]
-        parts.append(t["danger"].format(v=t["sep"].join(signs)))
+        parts.append(t["danger"].format(v=t["sep"].join(signs)) if signs else t["no_danger"])
     if want("next_visit_date"):
         parts.append(t["next"].format(d=format_date(fields["next_visit_date"]["value"], lang)))
     return parts

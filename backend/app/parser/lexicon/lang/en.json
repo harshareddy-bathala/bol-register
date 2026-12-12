@@ -173,7 +173,12 @@
       "who",
       "whose",
       "which",
-      "whom"
+      "whom",
+      "what",
+      "how",
+      "how many",
+      "when",
+      "where"
     ],
     "danger_negator": [
       "no",
@@ -286,6 +291,113 @@
       "not there",
       "is not there",
       "isn t there"
+    ],
+    "all_clear": [
+      "no danger signs",
+      "no danger sign",
+      "no problems",
+      "no problem",
+      "no complaints",
+      "no issues",
+      "she is fine",
+      "she s fine",
+      "all fine",
+      "all normal",
+      "everything normal",
+      "everything is normal",
+      "everything fine",
+      "everything is fine",
+      "everything ok",
+      "all ok",
+      "all good",
+      "doing well",
+      "she is healthy",
+      "fine",
+      "doing fine"
+    ],
+    "help": [
+      "help",
+      "namaste",
+      "what can you do",
+      "how does this work",
+      "how to use",
+      "what is this",
+      "who are you"
+    ],
+    "ordinal_1": [
+      "first",
+      "first one",
+      "the first",
+      "1st"
+    ],
+    "ordinal_2": [
+      "second",
+      "second one",
+      "the second",
+      "2nd",
+      "other one",
+      "the other"
+    ],
+    "ordinal_3": [
+      "third",
+      "third one",
+      "3rd"
+    ],
+    "ordinal_4": [
+      "fourth",
+      "4th"
+    ],
+    "overdue": [
+      "overdue",
+      "missed",
+      "pending",
+      "late",
+      "not visited yet"
+    ],
+    "visited": [
+      "visited",
+      "did i visit",
+      "i visited",
+      "i went",
+      "went to",
+      "have i seen",
+      "did i see",
+      "i saw"
+    ],
+    "this_week": [
+      "this week",
+      "in this week",
+      "rest of the week"
+    ],
+    "group_mother": [
+      "mothers",
+      "mother",
+      "delivered",
+      "new mothers"
+    ],
+    "group_child": [
+      "children",
+      "child",
+      "babies",
+      "baby",
+      "kids"
+    ],
+    "group_pregnant": [
+      "pregnant",
+      "pregnant women",
+      "pregnant ladies",
+      "pregnancies"
+    ],
+    "visits_word": [
+      "visits",
+      "visit"
+    ],
+    "grams": [
+      "grams",
+      "gram",
+      "gm",
+      "gms",
+      "g"
     ]
   },
   "medicines": {
@@ -378,13 +490,39 @@
       "correct",
       "right",
       "ok",
-      "okay"
+      "okay",
+      "ok fine",
+      "fine",
+      "that s right",
+      "thats right",
+      "that is right",
+      "all right",
+      "alright",
+      "save",
+      "save it",
+      "please save",
+      "yes save",
+      "sure",
+      "perfect",
+      "all correct",
+      "correct save it",
+      "looks good",
+      "good",
+      "go ahead",
+      "done",
+      "confirm",
+      "confirmed"
     ],
     "no": [
       "no",
       "nope",
       "wrong",
-      "not correct"
+      "not correct",
+      "not right",
+      "that s wrong",
+      "incorrect",
+      "don t save",
+      "do not save"
     ],
     "new_person": [
       "new name",

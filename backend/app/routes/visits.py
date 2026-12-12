@@ -96,6 +96,16 @@ def _mark_person(session: Session, person: Beneficiary, reasons: list[str]) -> N
         session.add(person)
 
 
+def _recount_person(session: Session, person: Beneficiary) -> None:
+    """After a correction: her flag is the union of her visits' reasons, so fixing a
+    misheard BP (150 -> 115) takes her off the high-risk list; a real reason stays."""
+    session.flush()
+    visits = session.exec(select(Visit).where(Visit.beneficiary_id == person.id)).all()
+    reasons = sorted({r for v in visits for r in (v.risk_reasons or [])})
+    person.high_risk, person.risk_reasons = bool(reasons), reasons
+    session.add(person)
+
+
 @router.post("/visits", status_code=201)
 def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     person = session.get(Beneficiary, body.beneficiary_id)
@@ -126,6 +136,9 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
     session.add(visit)
 
     _mark_person(session, person, reasons)
+    if vtype == "pnc" and person.category == "pregnant" and body.confirmed:
+        person.category = "mother"  # "delivered": she now gets mother (PNC) visits
+        session.add(person)
     due_created = _update_due(session, person, visit, today) if body.confirmed else None
     learned = learn(session, person, body.heard_name) if body.confirmed else None
     session.commit()
@@ -188,7 +201,8 @@ def patch_visit(visit_id: int, body: VisitPatch, session: Session = Depends(get_
     visit.risk_reasons = risk_reasons(visit.bp_sys, visit.bp_dia, list(visit.danger_signs or []))
     visit.high_risk = bool(visit.risk_reasons)
     person = session.get(Beneficiary, visit.beneficiary_id)
-    _mark_person(session, person, visit.risk_reasons)
+    session.add(visit)
+    _recount_person(session, person)
 
     due_created = None
     if body.confirmed and not visit.confirmed:

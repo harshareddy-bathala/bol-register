@@ -104,6 +104,14 @@ export function personSteps(k: FlowKit) {
       const cands = d.beneficiary_candidates
       if (res.intent === 'confirm_yes') return choose(cands[0])
       if (res.intent === 'confirm_no' && cands.length === 2) return choose(cands[1])
+      if (res.intent === 'confirm_no' && res.beneficiary_candidates.length) {
+        // Three or more namesakes: each "no" moves on to the next one.
+        const rest = res.beneficiary_candidates
+        if (rest.length === 1) return choose(rest[0])
+        k.s.current = { ...k.s.current, draft: { ...d, beneficiary_candidates: rest, prompt: res.prompt } }
+        k.go('choosing_person')
+        return ask(res.prompt)
+      }
       // She named the village ("Rapthadu"): the server picked that namesake.
       const picked = res.intent === 'person' && cands.find((c) => c.id === res.fields.person?.value?.beneficiary_id)
       if (picked) return choose(picked)

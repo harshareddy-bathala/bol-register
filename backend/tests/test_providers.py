@@ -242,3 +242,19 @@ def test_sarvam_budget_falls_back_instead_of_waiting(monkeypatch):
     monkeypatch.setattr(sarvam, "_calls", sarvam.deque([sarvam.time.monotonic()] * sarvam.BUDGET_PER_MIN))
     with _pytest.raises(sarvam.ProviderError):
         sarvam.client()
+
+
+def test_llm_cannot_add_back_a_denied_sign():
+    raw = {**EMPTY, "person_name": {"value": "Padma", "source_text": "Padma"},
+           "danger_signs": [{"code": "bleeding", "source_text": "bleeding"}],
+           "bp": {"sys": 110, "dia": 70, "source_text": "BP 110/70"}}
+    r = run("Padma BP 110/70, no bleeding", raw, "en")
+    assert val(r, "danger_signs") is None and r.high_risk is False
+
+
+def test_llm_keeps_the_rules_cut_for_a_second_person():
+    raw = {**EMPTY, "person_name": {"value": "Padma", "source_text": "Padma"},
+           "medicines": [{"name": "IFA", "given": True, "source_text": "iron given"}],
+           "bp": {"sys": 120, "dia": 80, "source_text": "BP 120/80"}}
+    r = run("Padma BP 120/80, Sunitha iron given", raw, "en")
+    assert val(r, "medicines") is None and val(r, "person")["beneficiary_id"] == ID["padma"]

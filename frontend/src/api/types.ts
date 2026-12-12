@@ -120,6 +120,10 @@ export interface Issue {
 
 export type Intent =
   | 'visit' | 'correction' | 'confirm_yes' | 'confirm_no' | 'ask_today' | 'ask_tomorrow' | 'ask_incentive' | 'new_person' | 'person' | 'unclear'
+  /** A question said into the main orb ("who is high risk?"): Ask answers it. */
+  | 'ask_other'
+  /** "what can you do?": prompt holds a one-line help with examples. */
+  | 'help'
 
 export interface ParseResult {
   intent: Intent

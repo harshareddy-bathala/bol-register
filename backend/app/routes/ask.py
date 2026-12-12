@@ -1,7 +1,8 @@
 """POST /api/ask — any question about her register, spoken or typed.
 
-- "రేపు ఎవరి ఇంటికి వెళ్లాలి?", "who is due today?" and "my incentive?" are
-  answered by rules, instantly and the same way every time.
+- "రేపు ఎవరి ఇంటికి వెళ్లాలి?", "who is due today?", "my incentive?", and (12 Dec)
+  overdue, visited today, a date or this week, counts and "who is in month 8?"
+  (app/ask_rules.py) are answered by rules, instantly and the same way every time.
 - Anything else ("Lakshmi's last BP?", "who is in month 8?", "how many visits
   this week?") goes to Sarvam's LLM with a copy of her register as its only
   source (providers/ask_llm.py), when the key is set.
@@ -20,6 +21,7 @@ from sqlmodel import Session
 from .. import readback as rb
 from ..ask import answer_text, help_text
 from ..ask_data import high_risk_answer, person_answer, register
+from ..ask_rules import rule_answer
 from ..config import llm_key_set
 from ..db import get_session
 from ..incentive import claim
@@ -75,6 +77,7 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
         intent = detect(tokens).intent
         named = match_person(tokens, people_from_db(session), set())
         risky = _has_phrase(tokens, *RISK_WORDS)
+        ruled = None if named.status in ("matched", "ambiguous") else rule_answer(session, tokens, today, lang)
         advice = _has_phrase(tokens, *ADVICE_WORDS)
         # A question about a person, a value or a count is not the plain due list.
         topical = (named.status in ("matched", "ambiguous") or risky or _has_phrase(tokens, *COUNT_WORDS)
@@ -84,6 +87,11 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
     if intent == "ask_incentive":
         c = claim(session, today.strftime("%Y-%m"))
         return _reply(intent, incentive_text(c, lang), "rules", claim=c)
+    if ruled and not risky:
+        # Overdue, visited today, a date / this week, counts, month N: straight from the database.
+        items = [i.model_dump() for i in ruled["items"]]
+        return _reply("question", ruled["text"], "rules", items, people=person_rows(session, lang, ruled["ids"][:8]),
+                      date=ruled["date"])
     if intent in ("ask_today", "ask_tomorrow") and not topical:
         return _due(session, intent, lang)
 

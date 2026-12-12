@@ -200,3 +200,89 @@ def test_remove_items_by_voice(text, signs, meds):
     first = p("Padma swelling and bleeding, iron and calcium given")
     r = p(text, fields=first.fields, beneficiary_id=ID["padma"])
     assert val(r, "danger_signs") == signs and [m["name"] for m in val(r, "medicines")] == meds
+
+
+# ---- J. No empty cards; questions and help from the main orb ------------------------
+
+def test_name_only_asks_what_was_checked():
+    r = p("Padma")
+    assert {"code": "no_fields", "field": "visit"} in r.issues and "Padma" in r.prompt
+
+
+@pytest.mark.parametrize("text,lang", [("Padma she's fine", "en"), ("Padma no danger signs", "en"), ("పద్మ అంతా బాగుంది", "te"),
+                                       ("पद्मा सब ठीक है", "hi")])
+def test_all_clear_is_an_explicit_empty_list(text, lang):
+    r = p(text, lang)
+    assert val(r, "danger_signs") == [] and not codes(r) and r.readback
+
+
+@pytest.mark.parametrize("text,lang", [("who is high risk", "en"), ("what is Padma's BP", "en"), ("कौन हाई रिस्क है", "hi"),
+                                       ("how many visits this month", "en")])
+def test_questions_into_the_orb_go_to_ask(text, lang):
+    assert p(text, lang).intent == "ask_other"
+
+
+@pytest.mark.parametrize("text,lang", [("help", "en"), ("what can you do", "en"), ("మీరు ఏం చేస్తారు", "te"), ("आप क्या कर सकते हो", "hi")])
+def test_help_gets_a_spoken_example(text, lang):
+    r = p(text, lang)
+    assert r.intent == "help" and r.prompt
+
+
+def test_hello_alone_is_still_say_it_again():
+    assert p("ఆ... హలో... వినపడుతుందా... ఏం", "te").intent == "unclear"
+
+
+# ---- I. Card replies -----------------------------------------------------------------
+
+@pytest.mark.parametrize("text,lang", [
+    ("ok fine", "en"), ("that's right", "en"), ("save it", "en"), ("correct save it", "en"), ("all correct", "en"),
+    ("haan sahi hai", "hi"), ("हाँ सही है", "hi"), ("అవును సరైనది", "te"), ("అవును సేవ్ చేయండి", "te"),
+])
+def test_wider_yes(text, lang):
+    assert p(text, lang).intent == "confirm_yes"
+
+
+@pytest.mark.parametrize("text,lang", [("not right", "en"), ("galat hai", "hi")])
+def test_wider_no(text, lang):
+    assert p(text, lang).intent == "confirm_no"
+
+
+def _three_lakshmis():
+    from dataclasses import replace
+    base = next(q for q in PEOPLE_LIST if q.id == ID["lakshmi_r"])
+    third = replace(base, id=99, relation_name="Mahesh", relation_name_native="మహేష్", village="Bandameedapalli")
+    return PEOPLE_LIST + [third]
+
+
+def test_no_moves_to_the_next_namesake():
+    people = _three_lakshmis()
+    first = parse("Lakshmi BP 120/80", "en", people, TODAY, ALL)
+    ids = [c["id"] for c in first.beneficiary_candidates]
+    assert len(ids) == 3
+    r = parse("no", "en", people, TODAY, ALL, Context(fields=first.fields, candidates=ids))
+    assert [c["id"] for c in r.beneficiary_candidates] == ids[1:] and r.prompt
+
+
+@pytest.mark.parametrize("text,lang,place", [("the second one", "en", 1), ("రెండవది", "te", 1), ("दूसरी वाली", "hi", 1),
+                                             ("third", "en", 2)])
+def test_pick_a_namesake_by_position(text, lang, place):
+    people = _three_lakshmis()
+    first = parse("Lakshmi BP 120/80", "en", people, TODAY, ALL)
+    ids = [c["id"] for c in first.beneficiary_candidates]
+    r = parse(text, lang, people, TODAY, ALL, Context(fields=first.fields, candidates=ids))
+    assert r.intent == "person" and val(r, "person")["beneficiary_id"] == ids[place]
+
+
+# ---- E/F. Other people's values ---------------------------------------------------
+
+@pytest.mark.parametrize("text,lang", [("Padma BP 120/80, Sunitha iron given", "en"), ("Padma BP 120/80 and Sunitha BP 130/90", "en"),
+                                       ("పద్మ BP 120/80, సునీత కి ఐరన్ ఇచ్చాను", "te")])
+def test_a_second_person_keeps_her_own_values(text, lang):
+    r = p(text, lang)
+    assert val(r, "person")["beneficiary_id"] == ID["padma"] and val(r, "bp") == {"sys": 120, "dia": 80}
+    assert val(r, "medicines") is None and "second_person" in codes(r) and r.readback.count("120/80") == 1
+
+
+@pytest.mark.parametrize("text,kg", [("Renuka baby weight 2800 grams", 2.8), ("Padma weight 52000 grams", 52.0), ("Padma weight 52 kg", 52)])
+def test_grams_are_kg(text, kg):
+    assert val(p(text), "weight_kg") == kg
