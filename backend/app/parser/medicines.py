@@ -19,6 +19,8 @@ from .text import Token, phrases, span_text
 
 _BREAK = re.compile(r"[,.;!?।\n]")
 _JOINERS = {"and", "మరియు", "और", "aur", "ఇంకా"}
+# "no iron given", "did not give iron": a denial word right before the verb or the medicine.
+_DENY = {"no", "not", "never", "didn", "nahi", "nahin", "नहीं", "नही"}
 FORWARD_WINDOW = 5
 BACKWARD_WINDOW = 3
 
@@ -86,16 +88,21 @@ def find_medicines(text: str, tokens: list[Token], used: set[int]) -> Field | No
                 verdict, v_end = v.concept, v.j
                 break
         # Otherwise look back ("refused iron", "gave iron").
-        if verdict is None:
+        # Not across a clause start: in "no, 30 calcium also" the "no" is the correction.
+        if verdict is None and g_start not in breaks:
             for k in range(g_start - 1, max(-1, g_start - 1 - BACKWARD_WINDOW), -1):
-                if k + 1 in breaks and k + 1 != g_start:
+                if k + 1 in breaks:
                     break
                 v = verbs.match_at(tokens, k)
                 if v and v.j <= g_start:
                     verdict, v_start = v.concept, k
+                    # "did not give iron": a denial just before "give".
+                    if v.concept == "given" and any(tokens[q].norm in _DENY for q in range(max(0, k - 2), k)):
+                        verdict, v_start = "negation", max(0, k - 2)
                     break
-                if g_start in breaks:
-                    break
+        # "no iron given": a denial right before the medicines turns the verb around.
+        if verdict == "given" and g_start - 1 >= 0 and g_start not in breaks and tokens[g_start - 1].norm in _DENY:
+            verdict, v_start = "negation", g_start - 1
         given = verdict != "negation"
         all_verbs = all_verbs and verdict is not None
         for name, _, _, qty in group:

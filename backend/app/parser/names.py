@@ -20,6 +20,7 @@ from .text import PhraseSet, Token, active_languages, load, normalise_word, phra
 
 MATCH_THRESHOLD = 80  # minimum rapidfuzz ratio to call it the same name
 CLEAR_MARGIN = 10  # the best must beat the next by this much to be "clear"
+SURE = 95  # below this a single match is still asked about ("Vanitha" ~ Anitha = 88)
 
 # Applied in order. Collapses spelling variants of the same sound.
 _RULES: list[tuple[str, str]] = [
@@ -170,6 +171,9 @@ def find_relation(tokens: list[Token], used: set[int]) -> Relation | None:
         # "wife of Ramesh"
         if m.j + 1 < len(tokens) and tokens[m.j].norm == "of" and is_name_like(tokens[m.j + 1]):
             return Relation(m.concept, m.j + 1, m.i, m.j + 2)
+        # "W/O Suresh", "D/O Swapna" (as written on forms)
+        if tokens[m.j - 1].norm == "o" and m.j < len(tokens) and is_name_like(tokens[m.j]):
+            return Relation(m.concept, m.j, m.i, m.j + 1)
         # "రమేష్ భార్య", "रमेश की पत्नी", "Ramesh's wife"
         k = m.i - 1
         while k >= 0 and tokens[k].norm in links:
@@ -198,7 +202,17 @@ def _narrow_by_relation(tokens: list[Token], cands: list[tuple[Person, int]], re
         if score(rel_word, phonetic_key(p.relation_name)) >= MATCH_THRESHOLD
         and p.relation_type == relation.relation_type
     ]
-    return narrowed or cands
+    return narrowed  # empty = the relation she said fits none of them
+
+
+def _narrow_by_possessive(tokens: list[Token], idx: int, cands: list[tuple[Person, int]]):
+    """"Ramesh's Lakshmi": the name before 's picks the namesake (any relation)."""
+    if idx >= 2 and tokens[idx - 1].norm == "s" and is_name_like(tokens[idx - 2]) and len(cands) > 1:
+        rel_word = tokens[idx - 2].norm
+        mine = [(p, s) for p, s in cands if score(rel_word, phonetic_key(p.relation_name)) >= MATCH_THRESHOLD]
+        if mine:
+            return mine
+    return cands
 
 
 def _is_multi_word(p: Person) -> bool:
@@ -223,10 +237,21 @@ def _multi_word_match(tokens: list[Token], people: list[Person], skip: set[int],
             if best < MATCH_THRESHOLD + 5:  # a little stricter: windows can glue unrelated words
                 continue
             cands = [(p, s) for p, s in scored if s >= best - CLEAR_MARGIN + 1]
-            cands = _narrow_by_relation(tokens, cands, relation)
+            cands = _narrow_by_relation(tokens, cands, relation) if relation else cands
+            if not cands:
+                continue
             spoken = " ".join(tokens[k].text for k in span)
             return NameResult("matched" if len(cands) == 1 else "ambiguous", cands, idx, spoken, relation)
     return None
+
+
+_NOT_BEFORE = {"not", "no"}
+_NOT_AFTER = {"కాదు", "kaadu", "kadu", "नहीं", "नही", "nahi", "அல்ல", "இல்லை", "ಅಲ್ಲ", "അല്ല", "not"}
+
+
+def _denied(tokens: list[Token], idx: int) -> bool:
+    return (idx > 0 and tokens[idx - 1].norm in _NOT_BEFORE) or (
+        idx + 1 < len(tokens) and tokens[idx + 1].norm in _NOT_AFTER)
 
 
 def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> NameResult:
@@ -245,10 +270,15 @@ def match_person(tokens: list[Token], people: list[Person], used: set[int]) -> N
         scored = sorted(((p, person_score(tok.norm, p)) for p in people), key=lambda x: -x[1])
         if not scored or scored[0][1] < MATCH_THRESHOLD:
             continue
+        if _denied(tokens, idx) and any(is_name_like(t) for t in tokens[idx + 1:]):
+            continue  # "not Padma, Sunitha" / "పద్మ కాదు, సునీత": the next name is the one
         best = scored[0][1]
         cands = [(p, s) for p, s in scored if s >= max(MATCH_THRESHOLD, best - CLEAR_MARGIN + 1)]
-        cands = _narrow_by_relation(tokens, cands, relation)
-        status = "matched" if len(cands) == 1 else "ambiguous"
+        cands = _narrow_by_relation(tokens, cands, relation) if relation else _narrow_by_possessive(tokens, idx, cands)
+        if not cands:  # "Padma wife of Kumar": the register's Padma is Venkatesh's wife
+            return NameResult("unknown", [], idx, clean_spoken_name(tok), relation)
+        # A near miss ("Vanitha" ~ Anitha) is asked about, never saved silently.
+        status = "matched" if len(cands) == 1 and best >= SURE else "ambiguous"
         return NameResult(status, cands, idx, tok.text, relation)
 
     # Nobody known. If the sentence starts with a name-like word, it is a new person.

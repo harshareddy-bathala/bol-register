@@ -104,6 +104,9 @@ def is_number_word(tok: Token) -> bool:
     return tok.is_digit or tok.norm in L.values or tok.norm in L.ordinals or tok.norm in L.hundreds or tok.norm in L.prefix
 
 
+_POINT = {"point", "पॉइंट", "दशमलव", "పాయింట్", "புள்ளி", "ಪಾಯಿಂಟ್", "പോയിന്റ്"}
+
+
 def parse_number(tokens: list[Token], i: int, allow_decimal: bool = False) -> Number | None:
     """Parse the number starting at tokens[i], or None if there is none."""
     if i >= len(tokens):
@@ -115,6 +118,10 @@ def parse_number(tokens: list[Token], i: int, allow_decimal: bool = False) -> Nu
         value: float = float(tok.norm) if "." in tok.norm else int(tok.norm)
         j = i + 1
         ordinal = False
+        # "8 point 5" (said, or how STT writes "8.5" when spoken).
+        if (allow_decimal and isinstance(value, int) and j + 1 < len(tokens)
+                and tokens[j].norm in _POINT and tokens[j + 1].is_digit and "." not in tokens[j + 1].norm):
+            return Number(float(f"{value}.{tokens[j + 1].norm}"), i, j + 2, False)
         if j < len(tokens) and tokens[j].norm in L.markers:
             ordinal, j = True, j + 1
         return Number(value, i, j, ordinal)

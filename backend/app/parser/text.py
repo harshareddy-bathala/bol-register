@@ -221,11 +221,16 @@ class PhraseSet:
         return out
 
 
+MAX_SUFFIX = 4  # code points: లు, గా, కి, లో, గారికి is handled by names.strip_suffixes
+
+
 def _word_matches(tok: Token, word: str, last: bool) -> bool:
     if tok.norm == word:
         return True
-    # Telugu/Hindi words take suffixes (నెల -> నెలలు, వాపు -> వాపుగా).
-    return last and tok.is_indic and len(word) >= 3 and tok.norm.startswith(word)
+    # Telugu/Hindi words take suffixes (నెల -> నెలలు, వాపు -> వాపుగా, లక్ష్మి -> లక్ష్మికి),
+    # but only short ones: "కొత్తపల్లి" (a village) is not "కొత్త" (new) + an ending.
+    return (last and tok.is_indic and len(word) >= 3 and tok.norm.startswith(word)
+            and len(tok.norm) - len(word) <= MAX_SUFFIX)
 
 
 def phrases(lexicon: str, *keys: str) -> PhraseSet:

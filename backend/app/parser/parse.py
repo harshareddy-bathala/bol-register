@@ -124,8 +124,12 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     by_id = {p.id: p for p in people}
     chosen = by_id.get(ctx.beneficiary_id) if ctx.beneficiary_id else None
 
-    if ctx.fields is not None and (fields or guess.intent == "maybe_correction"):
-        return _correction(res, fields, issues, ctx, lang, chosen, people)
+    # "no, it's Sunitha" / "Padma kaadu, Sunitha" on an open card: change only the person.
+    if (ctx.fields is not None and not fields and name.status == "matched"
+            and (chosen is None or name.candidates[0][0].id != chosen.id)):
+        return _village_answer(res, name.candidates[0][0], people, ctx, lang)
+    if ctx.fields is not None and (fields or guess.intent == "maybe_correction" or flags["gone_signs"] or flags["gone_meds"]):
+        return _correction(res, fields, issues, ctx, lang, chosen, people, flags)
 
     if not fields and name.status not in ("matched", "ambiguous"):
         res.intent = "unclear"
@@ -152,8 +156,14 @@ def _apply_person(
     cands = name.candidates
     if chosen is not None:
         cands = [(chosen, 100)]
+    elif name.status == "ambiguous" and len(cands) > 1:
+        # "Lakshmi from Gonipeta" / "లక్ష్మి రాప్తాడు": the village said in the same sentence picks her.
+        picked = _pick_by_village(tokens, [p for p, _ in cands])
+        if picked:
+            cands = [(picked, 100)]
     res.beneficiary_candidates = [_candidate(p, s, lang) for p, s in cands]
-    if len(cands) == 1:
+    # One candidate is used only when sure; a near miss ("Vanitha" ~ Anitha) is asked.
+    if len(cands) == 1 and (chosen is not None or name.status == "matched" or cands[0][1] == 100):
         p, s = cands[0]
         out["person"] = Field(_person_value(p, lang), name.spoken or "", s / 100).to_dict()
         return None
@@ -239,8 +249,10 @@ def _finish(res: ParseResult, out: dict, lang: str, only: list[str] | None = Non
             res.prompt = rb.reask(field_issue["field"], lang)
 
 
-def _correction(res, fields, issues, ctx, lang, chosen, people) -> ParseResult:
-    """'కాదు, BP నూట నలభై' -> change only BP, keep everything else."""
+def _correction(res, fields, issues, ctx, lang, chosen, people, flags=None) -> ParseResult:
+    """'కాదు, BP నూట నలభై' -> change only BP, keep everything else.
+    Lists change item by item: "30 calcium also" adds calcium and keeps iron;
+    "no swelling" / "remove iron" takes one item off."""
     res.intent = "correction"
     merged = dict(ctx.fields or {})
     changed = []
@@ -250,8 +262,25 @@ def _correction(res, fields, issues, ctx, lang, chosen, people) -> ParseResult:
             old = (merged.get("bp") or {}).get("value") or {}
             if new["value"].get("dia") is None and old.get("dia") is not None:
                 new["value"]["dia"] = old["dia"]  # "BP నూట నలభై" keeps the old diastolic
+        old_list = (merged.get(name) or {}).get("value") or []
+        if name == "danger_signs" and old_list:
+            new["value"] = list(dict.fromkeys(list(old_list) + list(new["value"])))
+        if name == "medicines" and old_list:
+            by_name = {m["name"]: m for m in old_list}
+            by_name.update({m["name"]: m for m in new["value"]})
+            new["value"] = list(by_name.values())
         merged[name] = new
         changed.append(name)
+    for name, gone, key in (("danger_signs", (flags or {}).get("gone_signs", []), None),
+                            ("medicines", (flags or {}).get("gone_meds", []), "name")):
+        cur = (merged.get(name) or {}).get("value") or []
+        keep = [x for x in cur if (x[key] if key else x) not in gone]
+        if gone and len(keep) != len(cur):
+            merged[name] = {**merged[name], "value": keep or None} if keep else None
+            if merged[name] is None:
+                merged.pop(name)
+            if name not in changed:
+                changed.append(name)
     if not changed:
         res.prompt = rb.message("what_wrong", lang)
         res.fields = merged

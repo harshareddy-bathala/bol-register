@@ -63,7 +63,8 @@ def detect(tokens: list[Token]) -> IntentGuess:
     # "కొత్త పేరు, సుజాత, రాజు భార్య" — only at the start of the sentence.
     first = 1 if tokens[0].norm in _fillers() and len(tokens) > 1 else 0
     m = phrases("intents", "new_person").match_at(tokens, first)
-    if m and m.j < len(tokens):
+    # A name must follow: "new BP for Padma" is a visit, not a new person called "BP".
+    if m and m.j < len(tokens) and _name_follows(tokens, m.j):
         return IntentGuess("new_person", m.j)
 
     # "కాదు, BP నూట నలభై" — a "no" word followed by something else.
@@ -77,3 +78,11 @@ def _has_phrase(tokens: list[Token], *texts: str) -> bool:
     from .text import PhraseSet
 
     return bool(PhraseSet({"x": list(texts)}).find_all(tokens))
+
+
+def _name_follows(tokens: list[Token], k: int) -> bool:
+    from .names import is_name_like
+
+    while k < len(tokens) and tokens[k].norm in ("name", "person", "is", "ka", "का", "పేరు", "నామ"):
+        k += 1
+    return k < len(tokens) and is_name_like(tokens[k])

@@ -150,7 +150,8 @@ def test_tamil_sentence_for_telugu_only_asha():
 
 def test_kannada_sentence_for_hindi_only_asha():
     r = p("ಪದ್ಮಳಿಗೆ ಆರು ತಿಂಗಳು, ಬಿಪಿ ನೂರ ಹತ್ತು ಬೈ ಎಪ್ಪತ್ತು", "hi", ["hi"])
-    assert r.fields["person"]["value"]["beneficiary_id"] == ID["padma"]
+    # An unusual ending scores below "sure" (12 Dec): Padma is offered and asked, not assumed.
+    assert [c["id"] for c in r.beneficiary_candidates] == [ID["padma"]]
     assert val(r, "bp") == {"sys": 110, "dia": 70} and val(r, "pregnancy_month") == 6
 
 

@@ -52,11 +52,24 @@ def _bp_numbers(tokens, k, used, require_sep=False):
     return (sys_, None, j) if not s else None
 
 
+def _self_corrected(tokens, end, used):
+    """'BP 120/80, sorry, 140/90' / 'no wait 140/90': the reading after the slip wins."""
+    fix = phrases("terms", "self_correction")
+    for k in range(end, min(end + 2, len(tokens))):
+        f = fix.match_at(tokens, k)
+        if f:
+            r = _bp_numbers(tokens, _skip_gap(tokens, f.j), used, require_sep=False)
+            if r and r[1] is not None:
+                return r
+    return None
+
+
 def find_bp(text, tokens, used, expect=False):
     bp = phrases("terms", "bp")
     for m in bp.find_all(tokens, skip=used):
         r = _bp_numbers(tokens, _skip_gap(tokens, m.j), used)
         if r:
+            r = _self_corrected(tokens, r[2], used) or r
             sys_, dia, end = r
             return Field({"sys": sys_, "dia": dia}, span_text(text, tokens, m.i, end), 0.95), range(m.i, end)
     # No BP word: "130/90", "130 by 90" anywhere, or any numbers when we asked for BP.
@@ -111,21 +124,101 @@ def _number_after(text, tokens, used, concept, decimal=True, unit=None):
     return None, range(0)
 
 
+# Words before a sign that deny it ("no", "denies", "doesn't have any", "neither ... nor").
+_NEG_BEFORE = {"no", "not", "without", "koi", "never", "denies", "denied", "deny", "doesn", "didn", "don", "isn",
+               "wasn", "hasn", "neither", "nor", "nil", "none", "absent", "negative"}
+# A list after a denied sign shares the denial ("no bleeding or swelling").
+_LIST = {"or", "nor", "ya", "या", "లేదా", "அல்லது", "ಅಥವಾ", "അല്ലെങ്കിൽ"}
+# A new thought starts: a denial before it does not reach past it.
+_STOP = {"and", "but", "however", "also", "aur", "और", "par", "lekin", "लेकिन", "पर", "మరియు", "కానీ", "ఇంకా",
+         "ஆனால்", "மற்றும்", "ಆದರೆ", "ಮತ್ತು", "പക്ഷേ", "ഒപ്പം"}
+BACK = 4  # tokens to look back for a denial
+
+
 def find_danger_signs(text, tokens, used) -> Field | None:
-    signs = phrases("danger_signs")
+    return scan_danger_signs(text, tokens, used)[0]
+
+
+def scan_danger_signs(text, tokens, used) -> tuple[Field | None, list[str]]:
+    """Danger signs said as present. A sign is left out when it is denied
+    ("no bleeding", "వాపు లేదు", "doesn't have any bleeding", "neither X nor Y"),
+    when it is history ("fits in last pregnancy"), or (headache only) mild.
+    A denial only covers its own clause: "swelling and no bleeding" keeps the swelling."""
+    from .medicines import _breaks  # clause breaks: punctuation between tokens
+
+    found = phrases("danger_signs").find_all(tokens, skip=used)
     neg = phrases("terms", "danger_negator")
+    remove = phrases("terms", "remove")
+    gone: list[str] = []  # signs she denied or asked to remove (a correction takes them off the card)
+    hist, mild = phrases("terms", "history"), phrases("terms", "mild")
+    breaks = _breaks(text, tokens)
+    starts = {m.i for m in found}
+    denied: dict[int, bool] = {}
     codes, spans = [], []
-    for m in signs.find_all(tokens, skip=used):
-        after = any(neg.match_at(tokens, k) for k in range(m.j, min(m.j + 2, len(tokens))))
-        before = m.i > 0 and tokens[m.i - 1].norm in ("no", "not", "without", "koi")
-        if after or before:
-            continue  # "వాపు లేదు" / "no bleeding": a negated sign is not recorded
+    for m in found:
+        if m.concept == "not_a_sign":  # "blood test", "दौरा किया" (a visit)
+            continue
+        # Look back within the clause for a denial, or a denied sign this one is listed with.
+        before, k = False, m.i - 1
+        while k >= 0 and m.i - k <= BACK and (k + 1) not in breaks:
+            prev = next((x for x in found if x.i <= k < x.j), None)
+            if prev is not None:
+                between = [tokens[q].norm for q in range(prev.j, m.i)]
+                before = denied.get(prev.i, False) and bool(between) and all(w in _LIST for w in between)
+                break
+            if tokens[k].norm in _STOP:
+                break
+            if tokens[k].norm in _NEG_BEFORE:
+                before = True
+                break
+            k -= 1
+        # Look just after: "వాపు లేదు", "सूजन नहीं" — but a "no" that starts the next sign is that sign's.
+        after = False
+        for k in range(m.j, min(m.j + 2, len(tokens))):
+            if k in breaks or k in starts:
+                break
+            n = neg.match_at(tokens, k)
+            if n:
+                after = not (n.j in starts or n.j + 1 in starts)
+                break
+        clause = [k for k in range(max(0, m.i - BACK), min(len(tokens), m.j + 5))
+                  if not any(b in breaks for b in range(min(k, m.i) + 1, max(k, m.j - 1) + 1))]
+        past = any(hist.match_at(tokens, k) for k in clause if k < m.i or k >= m.j)
+        soft = m.concept == "severe_headache" and any(mild.match_at(tokens, k) for k in range(max(0, m.i - 2), m.i))
+        denied[m.i] = before or after
+        removed = any(remove.match_at(tokens, k) for k in range(max(0, m.i - 2), min(len(tokens), m.j + 2)) if k < m.i or k >= m.j)
+        if before or after or removed:
+            if m.concept not in gone:
+                gone.append(m.concept)
+            continue
+        if past or soft:
+            continue
         if m.concept not in codes:
             codes.append(m.concept)
         spans.append(span_text(text, tokens, m.i, m.j))
+    gone = [c for c in gone if c not in codes]
     if not codes:
-        return None
-    return Field(codes, " … ".join(spans), 0.85)
+        return None, gone
+    return Field(codes, " … ".join(spans), 0.85), gone
+
+
+def _ages(tokens, used) -> set[int]:
+    """Token spans of '<number> <month|year> old' / '9 నెలల పాప' (a child's age)."""
+    age = phrases("terms", "age_unit")
+    unit = phrases("terms", "month")
+    out: set[int] = set()
+    for i in range(len(tokens)):
+        n = parse_number(tokens, i)
+        if not _free(n, used) or n.j >= len(tokens):
+            continue
+        a = age.match_at(tokens, n.j)
+        u = unit.match_at(tokens, n.j)
+        after_unit = age.match_at(tokens, u.j) if u and u.j < len(tokens) else None
+        if after_unit:
+            out.update(range(i, after_unit.j))
+        elif a:
+            out.update(range(i, a.j))
+    return out
 
 
 # ---- Everything -------------------------------------------------------------
@@ -142,7 +235,7 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
             used.update(span)
 
     take("bp", *find_bp(text, tokens, used, expect == "bp"))
-    take("pregnancy_month", *_number_before(text, tokens, used, "month", expect == "pregnancy_month"))
+    # The date goes before the month: "after 1 month" is a date, not month 1.
     d = find_date(tokens, today, used, expect=expect == "next_visit_date")
     if d:
         value = d.value.isoformat() if d.value else None
@@ -150,6 +243,8 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
         used.update(range(d.i, d.j))
         if d.issue:
             issues.append(issue(d.issue, "next_visit_date"))
+    used.update(_ages(tokens, used))  # "9 months old" is an age, never a pregnancy month
+    take("pregnancy_month", *_number_before(text, tokens, used, "month", expect == "pregnancy_month"))
     w, span = _number_after(text, tokens, used, "weight", unit="kg")
     if w is None:
         w, span = _number_before(text, tokens, used, "kg", expect == "weight_kg", decimal=True)
@@ -158,7 +253,7 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
     meds = find_medicines(text, tokens, used)
     if meds:
         fields["medicines"] = meds
-    signs = find_danger_signs(text, tokens, used)
+    signs, gone_signs = scan_danger_signs(text, tokens, used)
     if signs:
         fields["danger_signs"] = signs
 
@@ -169,8 +264,21 @@ def extract(text: str, tokens: list[Token], today: date, used: set[int], expect:
     flags = {
         "pregnancy": bool(phrases("terms", "pregnancy").find_all(tokens)) or "pregnancy_month" in fields,
         "newborn": bool(phrases("terms", "newborn").find_all(tokens)),
+        "gone_signs": gone_signs,  # denied / removed: a correction takes these off the card
+        "gone_meds": removed_medicines(tokens),
     }
     return fields, issues, used, flags
+
+
+def removed_medicines(tokens) -> list[str]:
+    """Medicines she asked to take off the card: "remove iron", "ఐరన్ తీసేయండి"."""
+    remove = phrases("terms", "remove")
+    out = []
+    for m in phrases("medicines").find_all(tokens):
+        near = [k for k in range(max(0, m.i - 2), min(len(tokens), m.j + 2)) if k < m.i or k >= m.j]
+        if any(remove.match_at(tokens, k) for k in near) and m.concept not in out:
+            out.append(m.concept)
+    return out
 
 
 def validate(fields: dict[str, Field], partial_bp_ok: bool = False) -> list[dict]:
