@@ -38,6 +38,7 @@ export function micControls(k: MicKit) {
 
   const press = () => {
     const st = s.current
+    if (st.phase === 'listening' && st.tap) return stop() // a second click (or Space) ends a click-listen
     if (st.phase === 'processing' || st.phase === 'listening') return
     run.current++
     tts.stop()
@@ -65,10 +66,11 @@ export function micControls(k: MicKit) {
   }
 
   const release = () => {
-    if (s.current.phase !== 'listening') return
+    if (s.current.phase !== 'listening' || s.current.tap) return
     if (Date.now() - pressedAt.current < TAP_MS) {
-      // A tap, not a hold: keep the mic open until she stops talking.
+      // A tap, not a hold: keep the mic open until she stops talking (or presses Stop).
       stats.current = meter.stop()
+      go('listening', { tap: true })
       void tapListen()
       return
     }
@@ -76,6 +78,24 @@ export function micControls(k: MicKit) {
     // Show "thinking" the moment her finger lifts, not when the browser finishes (up to 1.5 s).
     go('processing')
     rec.release()
+  }
+
+  /** Stop a click-listen now and use what was heard so far. */
+  const stop = () => {
+    if (s.current.phase !== 'listening') return
+    stats.current = meter.stop()
+    go('processing')
+    rec.release()
+  }
+
+  /** Esc: close the mic and drop what was heard. */
+  const cancel = () => {
+    const st = s.current
+    if (st.phase !== 'listening') return
+    run.current++
+    rec.cancel()
+    meter.stop()
+    go(st.resume ?? 'idle', { resume: null })
   }
 
   /**
@@ -134,5 +154,5 @@ export function micControls(k: MicKit) {
     else micBlocked(s.current.phase)
   }
 
-  return { press, release, listenAnswer }
+  return { press, release, stop, cancel, listenAnswer }
 }

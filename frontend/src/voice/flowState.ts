@@ -34,11 +34,12 @@ export interface FlowState {
   stt: 'browser' | 'sarvam' // which speech-to-text produced the visit transcript
   heardName: string | null // a name heard but matched to nobody; learned if she then picks someone
   hearing: boolean // the mic opened by itself for her answer (shown as listening)
+  tap: boolean // listening after a click/tap (not a hold): ends at a pause, or on Stop
 }
 
 export const initialFlow = (lang: string): FlowState => ({
   phase: 'idle', lang, source: 'voice', transcript: '', draft: null, personId: null, expect: null,
-  message: '', showText: false, noFields: 0, unclear: 0, saved: null, suggestLang: null, resume: null, hearing: false,
+  message: '', showText: false, noFields: 0, unclear: 0, saved: null, suggestLang: null, resume: null, hearing: false, tap: false,
   voiceLang: null, personStep: null, standalone: false, ask: null,
   stt: 'browser', heardName: null,
 })

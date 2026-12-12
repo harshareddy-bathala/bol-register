@@ -21,6 +21,7 @@ import MicButton from '../components/MicButton'
 import Chip from '../components/ui/Chip'
 import { useMedia } from '../lib/useMedia'
 import { speechSupported } from '../voice/speech'
+import { useSpaceToTalk } from '../voice/useSpaceToTalk'
 import { NoVoiceChip, NoVoiceToast } from '../components/FlowBanner'
 import { Toast, ToastLayer } from '../components/Toast'
 import { useLevelMeter } from '../voice/useLevelMeter'
@@ -63,16 +64,38 @@ export default function Ask({ profile }: { profile: Profile | null }) {
     void meter.start()
     void rec.hold(languages[0] ?? lang).then((text) => {
       meter.stop()
+      window.clearTimeout(tapTimer.current)
+      setTapping(false)
       setListening(false) // also when the browser refused the mic while she still holds the orb
       if (text.trim()) return void ask(text.trim())
       // Never silent: the mic or speech-service problem, else "I didn't hear anything".
       setMicError(recErrorKey(rec.lastError()) ?? 'empty')
     })
   }
-  const release = () => {
-    if (Date.now() - pressedAt.current < 400) window.setTimeout(rec.release, 4500)
-    else rec.release()
+  // A tap (or click) listens for a few seconds, with a Stop button; a second press stops it.
+  const [tapping, setTapping] = useState(false)
+  const tapTimer = useRef(0)
+  const stopListen = () => {
+    window.clearTimeout(tapTimer.current)
+    setTapping(false)
+    rec.release()
   }
+  const release = () => {
+    if (!listening || tapping) return
+    if (Date.now() - pressedAt.current < 400) {
+      setTapping(true)
+      tapTimer.current = window.setTimeout(stopListen, 4500)
+    } else rec.release()
+  }
+  const cancelListen = () => {
+    if (!listening) return
+    window.clearTimeout(tapTimer.current)
+    setTapping(false)
+    rec.cancel()
+    meter.stop()
+    setListening(false)
+  }
+  useSpaceToTalk({ press: () => (tapping ? stopListen() : press()), release, cancel: cancelListen, enabled: speechOk })
   const mic = (variant: 'bar' | 'panel') => (
     <MicButton
       variant={variant}
@@ -83,8 +106,10 @@ export default function Ask({ profile }: { profile: Profile | null }) {
       level={meter.level}
       interim={rec.interim}
       label={listening ? t('listening') : t('hold_to_speak')}
-      onPress={press}
+      onPress={() => (tapping ? stopListen() : press())}
       onRelease={release}
+      tapping={tapping}
+      onStop={stopListen}
     />
   )
 

@@ -13,7 +13,7 @@ export default function PracticeStep({ lang, onGo }: { lang: string; onGo: (said
         “{PRACTICE[lang] ?? PRACTICE.en}”
       </blockquote>
       <div className="mt-8">
-        <HoldOrb lang={lang} size={104} label={tr(lang, 'ob_practice_say')} onText={(t) => t && onGo(t)} />
+        <HoldOrb space lang={lang} size={104} label={tr(lang, 'ob_practice_say')} onText={(t) => t && onGo(t)} />
       </div>
       <Button variant="secondary" size="lg" onClick={() => onGo()} className="mt-4" icon={<PlayIcon className="h-5 w-5" />} data-testid="ob-practice">
         {tr(lang, 'ob_practice_sample')}

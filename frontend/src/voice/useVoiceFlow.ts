@@ -44,7 +44,7 @@ export function useVoiceFlow(opts: {
 
   const go = useCallback((phase: Phase, patch: Partial<FlowState> = {}) => {
     devLog(`${s.current.phase} → ${phase}`, patch)
-    s.current = { ...s.current, hearing: false, ...patch, phase } // any move ends hands-free listening
+    s.current = { ...s.current, hearing: false, tap: false, ...patch, phase } // any move ends hands-free listening
     render()
   }, [])
 
@@ -377,7 +377,7 @@ export function useVoiceFlow(opts: {
 
   return {
     state: s.current, level: meter.level, interim: rec.interim, recError: rec.error, speaking: tts.speaking, said: tts.said,
-    pressMic: mic.press, releaseMic: mic.release, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
+    pressMic: mic.press, releaseMic: mic.release, stopMic: mic.stop, cancelMic: mic.cancel, submit, reset, tapRow, listenAnswer: () => void mic.listenAnswer(),
     /** The orb held on another page: listen at once (ends at silence), for that person if she names no one. */
     listenNow: (personId: number | null) => {
       presetPerson.current = personId

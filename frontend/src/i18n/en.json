@@ -280,5 +280,7 @@
   "claim_details": "Details",
   "langs_save": "Save languages",
   "langs_saved": "Languages changed. The app now listens in {lang} first.",
-  "redo_setup": "Set up again from the start"
+  "redo_setup": "Set up again from the start",
+  "space_hint": "Hold Space to talk · or click the circle",
+  "tap_hint": "Stops when you pause"
 }

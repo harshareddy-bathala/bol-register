@@ -35,6 +35,7 @@ import { PAIR_EXPIRED_KEY, PRACTICE_SAID_KEY } from '../lib/firstRun'
 import { usePending } from '../voice/pending'
 import { useProviders } from '../voice/providers'
 import { speechSupported } from '../voice/speech'
+import { useSpaceToTalk } from '../voice/useSpaceToTalk'
 import { recorderSupported } from '../voice/useRecorder'
 import { useRetryPending } from '../voice/useRetryPending'
 import { useVoiceFlow } from '../voice/useVoiceFlow'
@@ -138,6 +139,12 @@ export default function Today({ profile }: { profile: Profile | null }) {
   const [hideLoadError, setHideLoadError] = useState(false)
   useEffect(() => setHideLoadError(false), [error])
 
+  // On a laptop: hold Space anywhere to talk (also to answer an open card), Esc cancels.
+  useSpaceToTalk({
+    press: flow.pressMic, release: flow.releaseMic, cancel: flow.cancelMic,
+    enabled: speechOk && !samplesOpen, overButtons: cardOpen,
+  })
+
   const mic = (variant: 'bar' | 'panel') => (
     <MicButton
       variant={variant}
@@ -151,6 +158,8 @@ export default function Today({ profile }: { profile: Profile | null }) {
       label={micLabel}
       onPress={flow.pressMic}
       onRelease={flow.releaseMic}
+      tapping={st.tap}
+      onStop={flow.stopMic}
     />
   )
 

@@ -10,7 +10,7 @@ export default function MicStep({ lang, onHeard }: { lang: string; onHeard: () =
   const [heard, setHeard] = useState('')
   return (
     <div className="mt-10 flex flex-col items-center">
-      <HoldOrb
+      <HoldOrb space
         lang={lang}
         label={tr(lang, 'hold_to_speak')}
         testId="ob-mic"

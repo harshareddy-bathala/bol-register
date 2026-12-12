@@ -222,7 +222,7 @@ export default function ConfirmCard(p: Props) {
 
           {!saved && <TypeInstead lang={lang} disabled={busy} onSubmit={p.onType} />}
           {!saved && (
-            <button type="button" onClick={p.onCancel} className="mt-1 block min-h-11 w-full text-center text-[14px] text-mute underline-offset-4 hover:underline">
+            <button type="button" onClick={p.onCancel} data-testid="confirm-cancel" className="mt-1 block min-h-11 w-full text-center text-[14px] text-mute underline-offset-4 hover:underline">
               {t('cancel')}
             </button>
           )}

@@ -23,6 +23,9 @@ interface Props {
   left?: ReactNode
   right?: ReactNode
   variant?: 'dock' | 'panel' | 'bar'
+  /** Listening after a click (not a hold): show Stop; it also ends at a pause. */
+  tapping?: boolean
+  onStop?: () => void
 }
 
 export default function MicButton(p: Props) {
@@ -48,6 +51,13 @@ export default function MicButton(p: Props) {
             ? 'disabled'
             : 'rest'
   const dock = (p.variant ?? 'dock') === 'dock'
+  const stopButton = p.listening && p.tapping && p.onStop && (
+    <button type="button" onClick={p.onStop} data-testid="mic-stop"
+      className="press pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-small font-semibold text-paper">
+      <span className="h-2.5 w-2.5 rounded-[2px] bg-paper" aria-hidden />
+      {t('ob_stop')}
+    </button>
+  )
 
   const orbButton = (size: number) => (
     <button
@@ -61,8 +71,10 @@ export default function MicButton(p: Props) {
       onPointerUp={up}
       onPointerCancel={up}
       onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && p.onPress()}
-      onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && p.onRelease()}
+      // Space is handled page-wide (voice/useSpaceToTalk.ts); Enter works on the focused orb.
+      onKeyDown={(e) => e.key === 'Enter' && !e.repeat && p.onPress()}
+      onKeyUp={(e) => e.key === 'Enter' && p.onRelease()}
+      data-space-talk
       className="pointer-events-auto grid touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed"
       style={{ width: size + 8, height: size + 8 }}
     >
@@ -82,6 +94,7 @@ export default function MicButton(p: Props) {
               <div className="flex flex-col items-center gap-2 rounded-[22px] border border-line bg-surface px-4 py-3 shadow-lg">
                 <LevelBars level={p.level} />
                 <p className="min-h-6 text-center text-[17px] leading-snug text-ink" aria-live="polite">{p.interim || '…'}</p>
+                {stopButton}
               </div>
             )}
           </div>
@@ -117,7 +130,14 @@ export default function MicButton(p: Props) {
       <span className="text-[16px] font-semibold text-ink">
         <MorphText>{p.label}</MorphText>
       </span>
-      <span className="min-h-4 text-[12.5px] text-mute">{p.listening ? t('release_to_stop') : ''}</span>
+      {stopButton || <span className="min-h-4 text-[12.5px] text-mute">{p.listening ? t('release_to_stop') : ''}</span>}
+      {p.listening && p.tapping && <span className="text-[12.5px] text-mute">{t('tap_hint')}</span>}
+      {/* Laptops only (fine pointer, wide screen): the keyboard way to hold the orb. */}
+      {!p.listening && !p.disabled && (
+        <span className="hidden text-center text-[12.5px] text-mute lg:pointer-fine:block" data-testid="space-hint">
+          {t('space_hint')}
+        </span>
+      )}
     </div>
   )
 
