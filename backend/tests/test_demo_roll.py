@@ -78,3 +78,40 @@ def test_old_database_without_anchor_rolls(client):
         s.commit()
     demo.forget()
     assert _counts(client) == (4, 1, 4)
+
+
+def test_simultaneous_first_requests_roll_once(tmp_path):
+    """A page's first requests of a new day arrive together: the dates move once, not once each."""
+    import threading
+    from datetime import timedelta
+
+    from app.models import DueItem
+    from app.seed import seed_if_empty
+
+    from sqlmodel import SQLModel, create_engine
+
+    eng = create_engine(f"sqlite:///{tmp_path / 'roll.db'}", connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(eng)
+    with Session(eng) as s:
+        seed_if_empty(s)
+        before = sorted(d.due_date for d in s.exec(select(DueItem)).all())
+        demo.shift(s, -1)  # as if seeded yesterday
+        demo.set_anchor(s, today() - timedelta(days=1))
+        s.commit()
+    demo.forget()
+
+    start = threading.Barrier(6)
+
+    def first_request():
+        with Session(eng) as s:
+            start.wait()
+            demo.ensure_current(s)
+
+    threads = [threading.Thread(target=first_request) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    with Session(eng) as s:
+        assert sorted(d.due_date for d in s.exec(select(DueItem)).all()) == before
+        assert s.exec(select(DemoMeta)).one().anchor == today()

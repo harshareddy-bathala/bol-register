@@ -13,6 +13,8 @@ the first API request of a new IST day we either:
 A real deployment would turn both off: real records must never move.
 """
 
+import threading
+import weakref
 from datetime import date, datetime, timedelta, timezone
 
 from sqlmodel import Session, select
@@ -21,8 +23,13 @@ from . import config, timeutil
 from .models import AshaProfile, Beneficiary, CorrectionLog, DemoMeta, DueItem, NameAlias, Referral, Visit
 
 # Remember the day each engine was last checked, so most requests skip the DB
-# (one engine per sandbox when DEMO_SANDBOX is on).
-_checked: dict[int, date] = {}
+# (one engine per sandbox when DEMO_SANDBOX is on). Keyed by the engine itself,
+# weakly: a closed sandbox engine drops out, and a new one never inherits its day
+# (an id() could be reused by the next engine and skip that copy's roll).
+_checked: "weakref.WeakKeyDictionary[object, date]" = weakref.WeakKeyDictionary()
+# A page's first requests of a new day arrive together: only one may roll the
+# dates, or each would shift them again (+5 days instead of +1, seen 12 Dec).
+_roll_lock = threading.Lock()
 
 
 def set_anchor(session: Session, day: date) -> None:
@@ -71,33 +78,36 @@ def shift(session: Session, days: int) -> None:
 def ensure_current(session: Session) -> str | None:
     """Roll or reset the demo data if the IST day has changed. Returns what it did."""
     today = timeutil.today()
-    bind = id(session.get_bind())
+    bind = session.get_bind()
     if _checked.get(bind) == today:
         return None
-    if len(_checked) > 2000:  # sandboxes come and go: forget old engines (a recheck is cheap)
-        _checked.clear()
-    rolling, daily_reset = config.demo_rolling(), config.demo_daily_reset()
-    if not (rolling or daily_reset):
+    with _roll_lock:
+        if _checked.get(bind) == today:  # another request rolled it while we waited
+            return None
+        did = _roll(session, today)
         _checked[bind] = today
+        return did
+
+
+def _roll(session: Session, today: date) -> str | None:
+    """Called with _roll_lock held, so the anchor read here is the committed one."""
+    if not (config.demo_rolling() or config.demo_daily_reset()):
         return None
     anchor = _anchor(session)
-    did = None
     if anchor is not None and anchor < today:
-        if daily_reset:
+        if config.demo_daily_reset():
             from .seed import reset  # late import: seed imports this module
 
             reset(session)
-            did = "reset"
-        else:
-            shift(session, (today - anchor).days)
-            set_anchor(session, today)
-            session.commit()
-            did = "rolled"
-    elif anchor is not None and not session.exec(select(DemoMeta)).first():
+            return "reset"
+        shift(session, (today - anchor).days)
+        set_anchor(session, today)
+        session.commit()
+        return "rolled"
+    if anchor is not None and not session.exec(select(DemoMeta)).first():
         set_anchor(session, anchor)
         session.commit()
-    _checked[bind] = today
-    return did
+    return None
 
 
 def forget() -> None:
