@@ -175,3 +175,17 @@ def test_short_links_open_the_app(client):
     for path, target in (("/try", "/app"), ("/try/", "/app"), ("/try/anm", "/anm")):
         r = client.get(path, follow_redirects=False)
         assert r.status_code == 307 and r.headers["location"] == target
+
+
+def test_sandbox_cookie_secure_behind_two_proxies():
+    from types import SimpleNamespace
+
+    from starlette.responses import Response
+
+    from app import sandbox
+
+    for proto, secure in (("https,http", True), ("https", True), ("http", False)):
+        req = SimpleNamespace(headers={"x-forwarded-proto": proto}, url=SimpleNamespace(scheme="http"))
+        res = Response()
+        sandbox.set_cookie(res, "ws", req)
+        assert ("secure" in res.headers["set-cookie"].lower()) is secure, proto

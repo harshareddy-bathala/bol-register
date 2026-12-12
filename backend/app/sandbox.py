@@ -231,5 +231,7 @@ def claim(code: str) -> str | None:
 
 
 def set_cookie(response, ws: str, request, name: str = COOKIE) -> None:
-    secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    # The first value is the client's own scheme ("https,http" behind two proxies).
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    secure = proto == "https"
     response.set_cookie(name, ws, max_age=MAX_AGE, httponly=True, samesite="lax", secure=secure, path="/")
