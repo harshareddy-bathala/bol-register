@@ -34,7 +34,7 @@ export default function AnmNav({ onReset }: { onReset: () => void }) {
     return (
       <aside className="border-r border-line">
         <div className="sticky top-0 flex h-dvh flex-col px-5 py-6">
-          <MorphLink to="/" className="font-display text-[26px] leading-none">Bol-Register</MorphLink>
+          <MorphLink to="/" className="font-display text-[26px] leading-none relative before:absolute before:-inset-y-3 before:-inset-x-1 before:content-['']">Bol-Register</MorphLink>
           <p className="mt-1.5 text-[13px] text-mute">ANM dashboard</p>
           <nav className="mt-8 flex flex-col gap-1" aria-label="Dashboard">
             {NAV.map(([href, label, icon]) => (
@@ -60,7 +60,7 @@ export default function AnmNav({ onReset }: { onReset: () => void }) {
     <header className="sticky top-0 z-20 border-b border-line bg-paper">
       <div className="flex items-center justify-between gap-3 px-[max(4vw,16px)] py-3">
         <div>
-          <MorphLink to="/" className="font-display block text-[22px] leading-none">Bol-Register</MorphLink>
+          <MorphLink to="/" className="font-display block w-fit text-[22px] leading-none relative before:absolute before:-inset-y-3 before:-inset-x-1 before:content-['']">Bol-Register</MorphLink>
           <p className="mt-1 text-[12.5px] text-mute">ANM dashboard</p>
         </div>
         <MorphLink to="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13.5px] font-medium">

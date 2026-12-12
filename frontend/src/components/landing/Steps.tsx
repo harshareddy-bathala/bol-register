@@ -35,7 +35,7 @@ export default function Steps({ lang = 'te' }: { lang?: DemoLang }) {
           </span>
         </figcaption>
       </figure>
-      <ol className="mt-14 flex flex-col gap-6 max-sm:-mx-4 max-sm:mt-8 max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 lg:grid lg:grid-cols-3">
+      <ol tabIndex={0} aria-label="How it works" className="mt-14 flex flex-col gap-6 outline-offset-4 max-sm:-mx-4 max-sm:mt-8 max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 lg:grid lg:grid-cols-3">
         {STEPS.map((s, i) => (
           <li
             key={s.title}

@@ -152,8 +152,8 @@ export default function Anm() {
             </p>
             <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat n={sum?.totals.visits ?? '–'} label="Visits recorded" sub={sum ? `${sum.totals.people} people on the register` : undefined} />
-              <Stat n={risky?.length ?? '–'} label="High risk, open" tone="risk" sub="BP ≥ 140/90 or a danger sign" />
-              <Stat n={sum?.totals.unconfirmed ?? '–'} label="Not confirmed" tone="wait" sub="Saved without a yes" />
+              <Stat n={risky?.length ?? '–'} label="High risk, open" tone={risky?.length ? 'risk' : undefined} sub="BP ≥ 140/90 or a danger sign" />
+              <Stat n={sum?.totals.unconfirmed ?? '–'} label="Not confirmed" tone={sum?.totals.unconfirmed ? 'wait' : undefined} sub="Saved without a yes" />
               <Stat n={sum?.totals.due_today ?? '–'} label="Houses due today" sub={sum?.totals.overdue ? `${sum.totals.overdue} overdue` : 'None overdue'} />
             </div>
             {sum ? (

@@ -200,7 +200,8 @@ export default function Today({ profile }: { profile: Profile | null }) {
           )}
 
           {/* Quick actions: a sample (no microphone needed) and the tomorrow question */}
-          <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {/* Scrolls sideways on a phone: the right edge fades so a cut-off chip reads as "more". */}
+          <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] lg:[mask-image:none]">
             {!desktop && (
               <Chip onClick={() => setSamplesOpen(true)} data-coach="samples" className="border-ink">
                 <ListIcon className="h-4 w-4" /> {t('try_sample')}

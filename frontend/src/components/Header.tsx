@@ -36,7 +36,7 @@ export default function Header({ subtitle, back, right }: Props) {
             </MorphLink>
           )}
           <div className="min-w-0">
-            <MorphLink to="/app" className="font-display block text-[22px] leading-none text-ink">
+            <MorphLink to="/app" className="font-display block w-fit text-[22px] leading-none text-ink relative before:absolute before:-inset-y-3 before:-inset-x-1 before:content-['']">
               Bol-Register
             </MorphLink>
             {subtitle && <p className="mt-1 truncate text-micro text-mute">{subtitle}</p>}
