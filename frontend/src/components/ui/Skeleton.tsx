@@ -19,3 +19,16 @@ export function SkeletonCards({ count = 3, label }: { count?: number; label: str
     </div>
   )
 }
+
+/** The size of TodaySummary (ring + two lines), held while Today loads so nothing below moves. */
+export function SkeletonSummary() {
+  return (
+    <div aria-hidden className="flex items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+      <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <Skeleton className="h-5 w-1/2" />
+        <Skeleton className="h-3.5 w-2/5" />
+      </div>
+    </div>
+  )
+}

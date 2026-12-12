@@ -14,6 +14,7 @@ import PregnancyBar from '../components/person/PregnancyBar'
 import { AlertIcon, CalendarIcon } from '../components/icons'
 import Tag from '../components/Tag'
 import EmptyState from '../components/ui/EmptyState'
+import { SkeletonCards } from '../components/ui/Skeleton'
 import MorphLink from '../lib/MorphLink'
 import { useT } from '../i18n'
 
@@ -62,6 +63,12 @@ export default function Person() {
           </div>
         )}
         {error && !notFound && <p className="mt-4 text-risk">{t('error_api')}</p>}
+        {/* While she loads: a placeholder tall enough to keep the footer off screen, so it never jumps. */}
+        {!data && !error && (
+          <div className="min-h-[100svh] lg:col-span-2">
+            <SkeletonCards count={3} label={t('loading')} />
+          </div>
+        )}
         {b && data && (
           <>
             <section className="lg:sticky lg:top-24 lg:self-start">

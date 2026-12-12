@@ -95,7 +95,8 @@ export default function People() {
         </div>
 
         <div className="mt-6">
-          {loading && !data && <SkeletonCards count={5} label={t('loading')} />}
+          {/* Tall enough that the footer stays off screen until the list arrives (nothing jumps). */}
+          {loading && !data && <div className="min-h-[100svh]"><SkeletonCards count={5} label={t('loading')} /></div>}
           {error && !data && (
             <div className="rounded-3xl border border-wait-line bg-wait-bg p-4 text-wait">
               <p>{t('error_api')}</p>

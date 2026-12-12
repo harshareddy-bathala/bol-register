@@ -21,7 +21,7 @@ import MicButton from '../components/MicButton'
 import TodaySummary from '../components/TodaySummary'
 import Chip from '../components/ui/Chip'
 import EmptyState from '../components/ui/EmptyState'
-import { SkeletonCards } from '../components/ui/Skeleton'
+import { SkeletonCards, SkeletonSummary } from '../components/ui/Skeleton'
 import PendingCard from '../components/PendingCard'
 import SamplesSheet, { SamplesList } from '../components/SamplesPanel'
 import TypeInstead from '../components/TypeInstead'
@@ -176,7 +176,8 @@ export default function Today({ profile }: { profile: Profile | null }) {
       >
         {t('skip_to_speak')}
       </button>
-      <Header subtitle={profile ? `${profile.name} · ${profile.village}` : undefined} />
+      {/* A blank line until her profile loads, so the header keeps its height. */}
+      <Header subtitle={profile ? `${profile.name} · ${profile.village}` : '\u00a0'} />
 
       <div className="mx-auto max-w-md px-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:px-8">
         <main className="min-w-0 pt-5">
@@ -184,19 +185,19 @@ export default function Today({ profile }: { profile: Profile | null }) {
           {!speechSupported() && <NoVoiceChip lang={lang} show={!speechOk} open={voiceHelp} onToggle={() => setVoiceHelp((v) => !v)} />}
 
           <div className="mt-2">
-            {data && (
-              <p className="text-caption text-mute">
-                {profile ? `${t('ob_hello')}, ${profile.name} · ` : ''}
-                {formatDate(data.date, lang, true)}
-              </p>
-            )}
+            {/* The line is there from the first paint (empty while loading), so the heading never moves. */}
+            <p className="text-caption text-mute">
+              {data ? `${profile ? `${t('ob_hello')}, ${profile.name} · ` : ''}${formatDate(data.date, lang, true)}` : '\u00a0'}
+            </p>
             <h1 className="font-display mt-1 text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('today_title')}</h1>
           </div>
 
-          {data && (
+          {data ? (
             <div className="mt-5">
               <TodaySummary done={data.visited.length} total={data.items.length + data.visited.length} due={data.items.length} risk={riskCount} />
             </div>
+          ) : (
+            loading && <div className="mt-5"><SkeletonSummary /></div>
           )}
 
           {/* Quick actions: a sample (no microphone needed) and the tomorrow question */}
@@ -220,7 +221,9 @@ export default function Today({ profile }: { profile: Profile | null }) {
           <div className="mt-5">
             {st.ask && <AskAnswer result={st.ask} onClose={flow.reset} speaking={flow.speaking} />}
 
-            {loading && !data && <SkeletonCards count={4} label={t('loading')} />}
+            {/* Tall enough to keep what sits below the list (typing, footer) off screen until the
+                real cards arrive, so they never jump when the list fills in. */}
+            {loading && !data && <div className="min-h-[100svh]"><SkeletonCards count={4} label={t('loading')} /></div>}
             {error && !data && (
               <div className="mb-4 rounded-3xl border border-wait-line bg-wait-bg p-4 text-wait">
                 <p>{t('error_api')}</p>

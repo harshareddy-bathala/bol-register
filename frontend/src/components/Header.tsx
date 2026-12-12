@@ -57,7 +57,9 @@ export default function Header({ subtitle, back, right }: Props) {
             )
           })}
         </nav>
-        <div className="flex min-w-0 max-w-full items-center gap-2">
+        {/* On a phone the chip always has its own row: its text arrives after the first
+            paint, and a row that wrapped only then would push the whole screen down. */}
+        <div className="flex min-w-0 max-w-full items-center gap-2 max-lg:basis-full">
           {right}
           <StatusChip />
           <button
