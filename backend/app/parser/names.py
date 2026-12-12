@@ -249,7 +249,12 @@ _NOT_BEFORE = {"not", "no"}
 _NOT_AFTER = {"కాదు", "kaadu", "kadu", "नहीं", "नही", "nahi", "அல்ல", "இல்லை", "ಅಲ್ಲ", "അല്ല", "not"}
 
 
+_AT_HOME = {"at", "home", "in", "here", "there", "available", "around"}  # "Padma not at home": not a denial
+
+
 def _denied(tokens: list[Token], idx: int) -> bool:
+    if idx + 2 < len(tokens) and tokens[idx + 1].norm == "not" and tokens[idx + 2].norm in _AT_HOME:
+        return False
     return (idx > 0 and tokens[idx - 1].norm in _NOT_BEFORE) or (
         idx + 1 < len(tokens) and tokens[idx + 1].norm in _NOT_AFTER)
 

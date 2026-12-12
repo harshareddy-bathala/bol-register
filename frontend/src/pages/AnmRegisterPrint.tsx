@@ -53,7 +53,7 @@ export default function AnmRegisterPrint() {
             <div className="text-right text-xs">
               <div>PHC: <b>{profile.data?.phc ?? ''}</b></div>
               <div>ASHA: <b>{profile.data?.name ?? ''}</b> · {profile.data?.village ?? ''}</div>
-              <div>Printed {dateText(new Date().toISOString().slice(0, 10))}</div>
+              <div>Printed {dateText(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))}</div>
             </div>
           </header>
 

@@ -18,7 +18,8 @@ router = APIRouter(prefix="/api", tags=["incentive"])
 
 def _month(month: Optional[str]) -> str:
     month = month or ist_today().strftime("%Y-%m")
-    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+    # Years kept to a sane window: 9999-12 would overflow the month's end date (a 500).
+    if not re.fullmatch(r"(19|20)\d{2}-(0[1-9]|1[0-2])", month):
         raise HTTPException(status_code=422, detail="month must be YYYY-MM")
     return month
 

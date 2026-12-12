@@ -166,7 +166,9 @@ export function isNetworkError(err: unknown): boolean {
   return !(err instanceof ApiError) || [502, 503, 504].includes(err.status) || err.detail === HUMAN_REQUIRED
 }
 
-/** The message for a failure that is not the network: too long, or our own bug. */
-export function errorKey(err: unknown): 'too_long' | 'server_error' {
-  return err instanceof ApiError && err.status === 422 ? 'too_long' : 'server_error'
+/** The message for a failure that is not the network: the register is full, too long, or our own bug. */
+export function errorKey(err: unknown): 'register_full' | 'too_long' | 'server_error' {
+  if (!(err instanceof ApiError)) return 'server_error'
+  if ((err.detail as { error?: string } | undefined)?.error === 'register_full') return 'register_full'
+  return err.status === 422 || err.status === 413 ? 'too_long' : 'server_error'
 }

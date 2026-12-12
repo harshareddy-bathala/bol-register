@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from datetime import date
 
 from sqlmodel import Session, select
@@ -35,6 +36,7 @@ PLAN_SCHEMA = {
         "got_all": {"type": "array", "items": S}, "got_none": {"type": "array", "items": S},
         "refused": {"type": "array", "items": S}, "signs": {"type": "array", "items": S},
         "visit_from": S, "visit_to": S, "visited_in_range": B, "overdue": B, "due_from": S, "due_to": S,
+        "no_signs": {"type": "array", "items": S}, "bp_sys_min": I, "bp_dia_min": I, "month_min": I, "unknown_name": S,
     },
 }
 
@@ -52,6 +54,10 @@ Do not answer the question. Fill every field; use "" / [] / 0 / false for a filt
 - got_none: medicines NOT received at all ("who did not get iron", "who has no calcium").
 - refused: medicines recorded as refused / not given / out of stock.
 - signs: danger signs she asks about: bleeding, swelling, severe_headache, blurred_vision, fits, reduced_fetal_movement.
+- no_signs: danger signs she asks who did NOT have ("who has no swelling").
+- bp_sys_min / bp_dia_min: "BP above 140" -> bp_sys_min 140; "BP 140/90 or more" -> 140 and 90; else 0.
+- month_min: "7th month or more" -> 7; "who will deliver soon" -> 8; else 0.
+- unknown_name: a person's name she asks about that is NOT in the people list below (as she said it), else "".
 - visit_from / visit_to: ISO dates limiting WHICH VISITS count, when she gives a time for the visits or medicines
   ("this month" = 1st of this month to today, "last week" = the 7 days before today, "today" = today, "in November").
 - visited_in_range: true for "who did I visit (today / this week / …)".
@@ -68,6 +74,9 @@ Examples (today 2026-12-12, Saturday):
 "how many high risk women in Rapthadu?" -> high_risk "yes", village "Rapthadu"
 "what was Padma's last BP?" -> person_ids [Padma's id]
 "how many visits did I do this month?" -> all empty (not about choosing people)
+"who did not have swelling?" -> no_signs ["swelling"]
+"whose BP is above 140?" -> bp_sys_min 140
+"did Meena get iron?" (no Meena in the list) -> unknown_name "Meena"
 
 People (id: name, relation, village): {people}
 """
@@ -133,6 +142,10 @@ def plan(session: Session, question: str, today: date, means: list[int] | None, 
         p["person_ids"] = means[:1]
     elif namesakes:  # she did not say whose wife: every namesake
         p["person_ids"] = list(namesakes)
+    if means or namesakes or not said_in(p["unknown_name"], question):
+        # Our name matcher found her, or the "name" is not words she said (the model once put its own
+        # notes there): never answer "… is not in the register" then.
+        p["unknown_name"] = ""
     if p["person_ids"]:
         # About named people: select them only, and answer from all their facts ("did Padma get iron?" ->
         # "No, …"), instead of filtering them away and saying "nobody".
@@ -148,7 +161,7 @@ def repair(p: dict, meds: set[str], signs: set[str], village: str, negated: bool
     have = set(p["got_all"]) | set(p["got_none"]) | set(p["refused"])
     for m in sorted(meds - have):
         p["got_none" if negated else "got_all"].append(m)
-    p["signs"] += sorted(signs - set(p["signs"]))
+    p["no_signs" if negated else "signs"] += sorted(signs - set(p["signs"]) - set(p["no_signs"]))
     if village and not p["village"]:
         p["village"] = village
     return p
@@ -163,12 +176,33 @@ def plain_list(session: Session, lang: str, today: date, p: dict) -> tuple[str, 
     return (f"{len(labels)}: " if len(labels) > 1 else "") + ", ".join(labels) + ".", [b.id for b in found][:6]
 
 
+def said_in(name: str, question: str) -> bool:
+    """A name of 1-3 plain words that she actually said."""
+    words = name.split()
+    # Letters and the vowel signs of Indian scripts (Unicode L* and M*), nothing else.
+    return (0 < len(words) <= 3 and all(unicodedata.category(c)[0] in "LM" for w in words for c in w)
+            and name.lower() in question.lower())
+
+
+def not_in_register(question: str, lang: str, name: str) -> str:
+    """"Meena is not in the register." in her language (no model call in English)."""
+    sentence = f"{name} is not in the register."
+    if lang == "en":
+        return sentence
+    data = _call(NOBODY.format(language=LANGS.get(lang, "English"), sentence=sentence), question, NOBODY_SCHEMA, "nobody")
+    answer = data.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        raise ProviderError("empty_answer")
+    return answer.strip()
+
+
 def agrees(p: dict, meds: set[str], signs: set[str], village: bool) -> bool:
     """Our parser's check on the model's filters: every medicine and danger sign she said, and a village if she
     named one, must be in them. A filter the model dropped would give a wrong list, so it is never used."""
     named = p["person_ids"]
     got = set(p["got_all"]) | set(p["got_none"]) | set(p["refused"])
-    return (named or meds <= got) and (named or signs <= set(p["signs"])) and (named or not village or bool(p["village"]))
+    return (bool(p["unknown_name"]) or named or meds <= got) and (named or bool(p["unknown_name"])
+            or signs <= set(p["signs"]) | set(p["no_signs"])) and (named or not village or bool(p["village"]))
 
 
 def phrase(session: Session, question: str, lang: str, today: date, p: dict) -> tuple[str, list[int]]:
@@ -191,6 +225,9 @@ def phrase(session: Session, question: str, lang: str, today: date, p: dict) -> 
     else:
         answer = f"{len(labels)}: {', '.join(labels)}."
     answer = FIELD.sub(lambda m: m.group(0).replace("_", " "), answer)  # never read a field name out
+    head = f"{len(labels)} "
+    if answer.startswith(head) and any(answer[len(head):].startswith(x.split(" (")[0]) for x in labels):
+        answer = f"{len(labels)}: {answer[len(head):]}"  # "2 Lakshmi and Saritha" would sound like two Lakshmis
     if len(labels) > 1 and not p["person_ids"] and not re.search(rf"(?<!\d){len(labels)}(?!\d)", answer):
         answer = f"{len(labels)}: {answer}"  # "how many…?" must hear the number
     allowed = [b.id for b in found]

@@ -44,6 +44,7 @@
   "network_error": "No network. Please try again.",
   "server_error": "Something went wrong on our side. Please try again.",
   "too_long": "That was too long. Please say it in a shorter way.",
+  "register_full": "This sample register is full. Reset the demo on the ANM page to start again.",
   "nothing_open": "Please say the visit first",
   "mic_blocked": "Microphone is blocked. Allow it in browser settings.",
   "mic_missing": "No microphone found. Plug one in or check the phone's settings.",

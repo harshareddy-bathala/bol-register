@@ -56,7 +56,8 @@ def _month_name_at(tokens: list[Token], k: int) -> int | None:
 def find_date(tokens: list[Token], today: date, used: set[int], expect: bool = False) -> DateHit | None:
     """Find the first next-visit date. `expect` = we just asked for the date,
     so a bare number counts as a day of month."""
-    cue = phrases("terms", "next", "checkup")
+    # "not at home, come on Monday / on the 25th": the day after "not at home" is when to come again.
+    cue = phrases("terms", "next", "checkup", "not_home")
     has_cue = expect or bool(cue.find_all(tokens))
     terms = phrases("terms", "tomorrow", "day_after", "next_week", "next_month")
     past = phrases("terms", "past_marker")

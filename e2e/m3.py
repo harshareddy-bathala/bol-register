@@ -16,9 +16,11 @@ BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000"
 log = []
 
 
+PAGE = None  # the browser page: its cookies pick this browser's own register (DEMO_SANDBOX=on)
+
+
 def people():
-    with urllib.request.urlopen(f"{BASE}/api/beneficiaries") as r:
-        return [b["name_latin"] for b in json.load(r)]
+    return [b["name_latin"] for b in PAGE.request.get(f"{BASE}/api/beneficiaries").json()]
 
 
 def text(loc):
@@ -30,6 +32,7 @@ try:
         browser = launch(p, headless=True)
         ctx = browser.new_context(viewport={"width": 360, "height": 780})
         page = ctx.new_page()
+        PAGE = page
         page.add_init_script("localStorage.setItem('bol-register.onboarded', '1'); localStorage.setItem('bol-register.skipped', '1')")  # skip first-run onboarding
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))

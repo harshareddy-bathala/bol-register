@@ -1,5 +1,6 @@
 """Beneficiaries: list, create (a new person spoken at the doorstep) and one person's timeline."""
 
+from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -46,8 +47,12 @@ def person_rows(session: Session, lang: str, ids: list[int] | None = None) -> li
         by_id = {b.id: b for b in people}
         people = [by_id[i] for i in ids if i in by_id]
     last: dict[int, Visit] = {}
+    said: dict[int, tuple[int, date]] = {}
+    today = ist_today()
     for v in session.exec(select(Visit).order_by(Visit.visit_date, Visit.id)).all():
         last[v.beneficiary_id] = v  # ascending, so the last one wins
+        if v.pregnancy_month:
+            said[v.beneficiary_id] = (v.pregnancy_month, v.visit_date)  # the last month she said
     next_due: dict[int, DueItem] = {}
     for d in session.exec(select(DueItem).where(DueItem.done == False).order_by(DueItem.due_date.desc())).all():  # noqa: E712
         next_due[d.beneficiary_id] = d  # descending, so the earliest wins
@@ -55,7 +60,11 @@ def person_rows(session: Session, lang: str, ids: list[int] | None = None) -> li
     for b in people:
         v = last.get(b.id)
         d = next_due.get(b.id)
-        month = v.pregnancy_month if v and v.pregnancy_month else b.pregnancy_month_at_registration
+        # The month now: the last one said, moved on by the months since (same as the Ask answers).
+        m, on = said.get(b.id) or (b.pregnancy_month_at_registration, b.registered_on)
+        month = min(10, m + round(max(0, (today - (on or today)).days) / 30.4)) if m else None
+        if b.category != "pregnant":  # a mother or child: the month last said, not moved on
+            month = m
         out.append({
             **b.model_dump(),
             # Recomputed from the name, so it always follows the current matching rules.

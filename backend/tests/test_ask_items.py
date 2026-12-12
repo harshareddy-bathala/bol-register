@@ -283,3 +283,52 @@ def test_field_names_are_retried_away(monkeypatch):
     v = Visit(beneficiary_id=1, visit_date=today(), medicines=[{"name": "IFA", "given": True}, {"name": "Calcium", "given": False}],
               danger_signs=["severe_headache"])
     assert ask_select.summary([v]) == "Given: iron tablets (IFA). Not given: calcium tablets. Danger signs: severe headache."
+
+
+# ---- 13 Dec: negated signs, BP and month thresholds, a name not in the register -----------
+
+def test_select_no_signs_bp_and_month(client):
+    rows = visits(client)
+    people = client.get("/api/beneficiaries?lang=en").json()
+    swollen = {i for *_, i, v in rows if "swelling" in (v.get("danger_signs") or [])}
+    assert swollen and found(client, no_signs=["swelling"]) == {b["id"] for b in people} - swollen
+    last = {}
+    for *_, i, v in sorted(rows, key=lambda r: r[4]["visit_date"]):
+        if v.get("bp_sys") and v.get("bp_dia"):
+            last[i] = (v["bp_sys"], v["bp_dia"])
+    assert found(client, bp_sys_min=140) == {i for i, (s, d) in last.items() if s >= 140}
+    assert found(client, bp_sys_min=140, bp_dia_min=90) == {i for i, (s, d) in last.items() if s >= 140 or d >= 90}
+    late = found(client, month_min=7)
+    assert late == {b["id"] for b in people if b["category"] == "pregnant" and (b["pregnancy_month"] or 0) >= 7}
+
+
+def test_clean_new_fields():
+    p = ask_select.clean({"no_signs": ["swelling", "x"], "bp_sys_min": 999, "bp_dia_min": 90, "month_min": 8,
+                          "unknown_name": "  Meena "}, set(), set(), date(2026, 12, 12))
+    assert (p["no_signs"], p["bp_sys_min"], p["bp_dia_min"], p["month_min"], p["unknown_name"]) == (["swelling"], 0, 90, 8, "Meena")
+    assert not ask_select.is_filtered(dict(ask_select.EMPTY, unknown_name="Meena"))
+
+
+def test_name_not_in_register_is_said_not_swapped(client, monkeypatch):
+    monkeypatch.setattr("app.routes.ask.llm_key_set", lambda: True)
+    monkeypatch.setattr(ask_plan, "_call", lambda *a, **k: dict(ask_select.EMPTY, unknown_name="Meena", got_all=["IFA"]))
+    monkeypatch.setattr(ask_plan, "phrase", lambda *a, **k: ("a list", []))
+    r = ask(client, "did Meena get iron?")
+    assert r["answer_text"] == "Meena is not in the register." and r["answered_by"] == "llm"
+    # Our matcher found Padma: the model's "unknown" is ignored.
+    r = ask(client, "did Padma get iron?")
+    assert r["answer_text"] == "a list"
+
+
+def test_negated_sign_is_repaired_as_without(client, monkeypatch):
+    seen = {}
+    monkeypatch.setattr("app.routes.ask.llm_key_set", lambda: True)
+    monkeypatch.setattr(ask_plan, "plan", lambda *a, **k: dict(ask_select.EMPTY))
+    monkeypatch.setattr(ask_plan, "phrase", lambda s, q, lang, t, p: seen.update(p=p) or ("ok", []))
+    ask(client, "who did not have swelling?")
+    assert seen["p"]["no_signs"] == ["swelling"] and seen["p"]["signs"] == []
+
+
+def test_any_is_not_a_name(client):
+    r = ask(client, "any bleeding cases?")
+    assert "Anitha" not in r["answer_text"]

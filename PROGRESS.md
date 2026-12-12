@@ -704,6 +704,32 @@ Live tests showed the one-step LLM (whole register as JSON) invented or dropped 
   asking more than ~6 questions a minute hits the 20-calls-a-minute limit and gets the rule answer.
   Telugu-script village names are not checked by the parser (the model's village filter is used as is).
 
+## Done (13 Dec 2026, early morning): edge-case sweep of the whole app
+
+Probed every API with odd input (in-process, no key) and ran every browser script on a no-key build.
+Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept to a few calls.
+
+- Parser: "Padma not at home, come on the 25th / on Monday" lost Padma (read as "not Padma") and the day;
+  Telugu "25 న" and Hindi "25 को" are now day-of-month forms; after "not at home" a weekday or bare day is
+  the new date. "BP 130 by 90 no 140 by 90" keeps 140/90 ("no" / కాదు / नहीं … as a slip word, only between
+  two BP readings). A woman's own weight under 25 kg on an ANC/PNC visit is asked again (a baby's weight
+  or a mishearing). "any", "all", "show", "list", "tell" are never names ("any bleeding?" matched Anitha).
+- Ask with a key: the plan step also gives `no_signs` ("who had no swelling"), `bp_sys_min/bp_dia_min`
+  ("BP above 140", last BP), `month_min` ("7th month or more", "deliver soon") and `unknown_name` ("did Meena
+  get iron?" -> "Meena is not in the register.", never another woman's record; ignored when our name matcher
+  found her; only accepted when it is 1-3 words she actually said: the model once put its own notes there).
+  A negated sign the model missed is repaired as `no_signs`. "2 Lakshmi and Saritha" -> "2: Lakshmi …".
+  Live (9 + 2 questions, once): all right against the register. No new no-key Ask rules.
+- People list: a pregnant woman's month is the month now (last said, moved on), the same as Ask; before,
+  a visit without a month fell back to the registration month. Mothers and children keep the month said.
+- Phone: "register full" (300 people / 3000 visits) said "That was too long"; now its own message in all
+  six languages. Print page date in IST (it used UTC: wrong between 00:00 and 05:30 IST).
+  `/api/incentive?month=9999-12` was a 500; years outside 1900–2099 are a 422.
+- e2e/m3.py read people without the browser's cookie (a different sandbox): now through the page.
+- Known no-key limits (left as they are, by decision: no new rules): "is Padma high risk?" answers the
+  high-risk list, "did Meena get iron?" lists everyone who got iron, "who did I visit yesterday?" answers
+  today, "Who got iron in November?" ignores the month, Telugu-script villages are not read.
+
 ## Known issues
 
 - LCP is 2.6–2.8 s in Lighthouse's slow-4G simulation (target 2.5 s; FCP 0.9 s): the main text is drawn by the script, so only prerendering the first screen would bring it under. Not done.

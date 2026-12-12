@@ -128,6 +128,11 @@ def post_ask(body: AskIn, session: Session = Depends(get_session)) -> dict:
                 filters = ask_plan.repair(filters, meds_said, signs_said, village_said, negated)
         except (KeyNotSet, ProviderError):
             filters = None
+        if filters and filters["unknown_name"] and named.status not in ("matched", "ambiguous"):
+            try:  # "did Meena get iron?": she is not in the register; never someone else's record
+                return _reply("question", ask_plan.not_in_register(q, lang, filters["unknown_name"]), "llm")
+            except (KeyNotSet, ProviderError):
+                filters = None
         if filters and ask_select.is_filtered(filters):
             try:
                 answer, ids = ask_plan.phrase(session, q, lang, today, filters)

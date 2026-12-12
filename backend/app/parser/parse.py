@@ -181,6 +181,11 @@ def _parse(transcript: str, lang: str, people: list[Person], today: date, ctx: C
     res.fields = out
     res.issues = ([person_issue] if person_issue else []) + issues
     res.visit_type = _visit_type(flags, out, res, by_id)
+    # A woman's own weight under 25 kg is a baby's weight or a mishearing ("had a baby, 2.5 kg"): ask again.
+    w = (out.get("weight_kg") or {}).get("value")
+    if (res.visit_type in ("anc", "pnc") and isinstance(w, (int, float)) and w < 25
+            and not any(i["field"] == "weight_kg" for i in res.issues)):
+        res.issues.append(issue("weight_out_of_range", "weight_kg"))
     _finish(res, out, lang)
     if second:
         q = second[1]

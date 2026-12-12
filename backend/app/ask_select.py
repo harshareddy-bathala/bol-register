@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .timeutil import today as ist_today
+
 from sqlmodel import Session, select
 
 from . import readback as rb
@@ -20,13 +22,14 @@ SIGNS = ("bleeding", "swelling", "severe_headache", "blurred_vision", "fits", "r
 GROUPS = ("pregnant", "mother", "child", "other")
 EMPTY = {"village": "", "group": "", "high_risk": "", "person_ids": [], "pregnancy_month": 0, "got_all": [],
          "got_none": [], "refused": [], "signs": [], "visit_from": "", "visit_to": "", "visited_in_range": False,
-         "overdue": False, "due_from": "", "due_to": ""}
+         "overdue": False, "due_from": "", "due_to": "", "no_signs": [], "bp_sys_min": 0, "bp_dia_min": 0,
+         "month_min": 0, "unknown_name": ""}
 
 
 def clean(plan: dict, villages: set[str], known_ids: set[int], today: date | None = None) -> dict:
     """Keep only well-formed filters; anything odd is dropped, never guessed."""
     out = dict(EMPTY)
-    now = today or date.today()
+    now = today or ist_today()
 
     def day(v):
         try:
@@ -47,6 +50,12 @@ def clean(plan: dict, villages: set[str], known_ids: set[int], today: date | Non
         out[k] = sorted({x for x in plan.get(k) or [] if x in allowed})
     for k in ("visit_from", "visit_to", "due_from", "due_to"):
         out[k] = day(plan.get(k))
+    out["no_signs"] = sorted({x for x in plan.get("no_signs") or [] if x in SIGNS})
+    for k, lo, hi in (("bp_sys_min", 60, 250), ("bp_dia_min", 30, 150), ("month_min", 1, 10)):
+        x = plan.get(k)
+        out[k] = x if isinstance(x, int) and lo <= x <= hi else 0
+    u = plan.get("unknown_name")
+    out["unknown_name"] = u.strip()[:40] if isinstance(u, str) else ""
     out["visited_in_range"] = plan.get("visited_in_range") is True
     out["overdue"] = plan.get("overdue") is True
     return out
@@ -54,7 +63,7 @@ def clean(plan: dict, villages: set[str], known_ids: set[int], today: date | Non
 
 def is_filtered(plan: dict) -> bool:
     """True when the plan chooses people. A date range alone ("how many visits this month?") does not."""
-    return any(plan[k] for k in EMPTY if k not in ("visit_from", "visit_to"))
+    return any(plan[k] for k in EMPTY if k not in ("visit_from", "visit_to", "unknown_name"))
 
 
 def run(session: Session, plan: dict, today: date) -> list[Beneficiary]:
@@ -70,6 +79,11 @@ def run(session: Session, plan: dict, today: date) -> list[Beneficiary]:
     due: dict[int, list[DueItem]] = {}
     for d in session.exec(select(DueItem).where(DueItem.done == False)).all():  # noqa: E712
         due.setdefault(d.beneficiary_id, []).append(d)
+
+    latest_bp: dict[int, tuple[int, int]] = {}  # her last recorded BP, whatever range was asked
+    for v in sorted(session.exec(select(Visit)).all(), key=lambda v: v.visit_date):
+        if v.bp_sys and v.bp_dia:
+            latest_bp[v.beneficiary_id] = (v.bp_sys, v.bp_dia)
 
     def given(vs, code, ok=True):
         return any(m.get("name") == code and bool(m.get("given", True)) == ok for v in vs for m in v.medicines or [])
@@ -95,6 +109,15 @@ def run(session: Session, plan: dict, today: date) -> list[Beneficiary]:
             continue
         if plan["signs"] and not any(s in (v.danger_signs or []) for v in vs for s in plan["signs"]):
             continue
+        if plan["no_signs"] and any(s in (v.danger_signs or []) for v in vs for s in plan["no_signs"]):
+            continue
+        if plan["month_min"] and (b.category != "pregnant" or (_month_now(session, b, today) or 0) < plan["month_min"]):
+            continue
+        if plan["bp_sys_min"] or plan["bp_dia_min"]:  # "BP above 140/90": either number at or over it
+            bp = latest_bp.get(b.id)
+            if not bp or not ((plan["bp_sys_min"] and bp[0] >= plan["bp_sys_min"])
+                              or (plan["bp_dia_min"] and bp[1] >= plan["bp_dia_min"])):
+                continue
         if plan["visited_in_range"] and not vs:
             continue
         open_due = due.get(b.id, [])
@@ -177,6 +200,12 @@ def describe(plan: dict) -> str:
         parts.append(f"who refused or were not given {' or '.join(NAMES[c] for c in plan['refused'])}")
     if plan["signs"]:
         parts.append("with the danger sign " + " or ".join(s.replace("_", " ") for s in plan["signs"]))
+    if plan["no_signs"]:
+        parts.append("without " + " or ".join(s.replace("_", " ") for s in plan["no_signs"]))
+    if plan["month_min"]:
+        parts.append(f"in month {plan['month_min']} of pregnancy or later")
+    if plan["bp_sys_min"] or plan["bp_dia_min"]:
+        parts.append(f"whose last BP is {plan['bp_sys_min'] or '-'}/{plan['bp_dia_min'] or '-'} or higher")
     if plan["visited_in_range"]:
         parts.append("who had a visit")
     if plan["visit_from"] or plan["visit_to"]:
