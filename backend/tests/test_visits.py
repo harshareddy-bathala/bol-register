@@ -169,3 +169,18 @@ def test_resent_visit_is_saved_once(client):
 def test_client_id_shape_is_checked(client):
     bid = _lakshmi_suresh(client)
     assert client.post("/api/visits", json={"beneficiary_id": bid, "client_id": "x';--"}).status_code == 422
+
+
+def test_hb_correction_is_logged_as_numbers(client):
+    from sqlmodel import Session, select
+
+    from app import db
+    from app.models import CorrectionLog
+
+    bid = _lakshmi_suresh(client)
+    vid = client.post("/api/visits", json={"beneficiary_id": bid, "fields": _fields(hb=9.5)}).json()["visit"]["id"]
+    assert client.patch(f"/api/visits/{vid}", json={"fields": _fields(hb=9.5)}).json()["changed"] == []  # same value: no log
+    assert client.patch(f"/api/visits/{vid}", json={"fields": _fields(hb=10.5)}).json()["changed"] == ["hb"]
+    with Session(db.get_engine()) as s:
+        log = s.exec(select(CorrectionLog).where(CorrectionLog.visit_id == vid)).all()
+    assert [(c.old_value, c.new_value) for c in log] == [("9.5", "10.5")]

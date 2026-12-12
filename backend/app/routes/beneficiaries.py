@@ -4,7 +4,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from .. import dictionary
 from ..db import get_session
@@ -111,7 +111,7 @@ def _word_score(word: str, key: str) -> int:
 
 @router.post("/beneficiaries", status_code=201)
 def create_beneficiary(body: BeneficiaryIn, session: Session = Depends(get_session)) -> Beneficiary:
-    if len(session.exec(select(Beneficiary.id)).all()) >= MAX_PEOPLE:
+    if session.exec(select(func.count(Beneficiary.id))).one() >= MAX_PEOPLE:
         raise HTTPException(422, detail={"error": "register_full"})
     name_native = body.name_native.strip()
     if not name_native:

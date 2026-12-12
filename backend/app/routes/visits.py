@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field as PField
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from ..db import get_session
 from ..field_types import clean_fields, lang, tag
@@ -132,7 +132,7 @@ def save_visit(body: VisitIn, session: Session = Depends(get_session)) -> dict:
         prior = session.exec(select(Visit).where(Visit.client_id == body.client_id)).first()
         if prior is not None:
             return _already_saved(session, prior)
-    if len(session.exec(select(Visit.id)).all()) >= MAX_VISITS:
+    if session.exec(select(func.count(Visit.id))).one() >= MAX_VISITS:
         raise HTTPException(422, detail={"error": "register_full"})
     today = ist_today()
     body.fields = clean_fields(body.fields)
@@ -193,8 +193,11 @@ def _get(visit: Visit, name: str) -> Any:
         return {"sys": visit.bp_sys, "dia": visit.bp_dia} if visit.bp_sys is not None else None
     if name == "next_visit_date":
         return visit.next_visit_date.isoformat() if visit.next_visit_date else None
-    if name == "hb":
-        return visit.notes or None
+    if name == "hb":  # stored as "Hb 10.5" in notes; compared and logged as the number
+        try:
+            return float(visit.notes[3:]) if visit.notes.startswith("Hb ") else None
+        except ValueError:
+            return None
     return getattr(visit, name)
 
 
