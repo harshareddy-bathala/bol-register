@@ -15,7 +15,7 @@ const clean = (s: string) => s.replace(/[.,!?।]+$/u, '').trim()
 
 export default function AboutStep({ lang, name, village, setName, setVillage }: Props) {
   const field =
-    'min-h-14 w-full min-w-0 flex-1 rounded-2xl border border-line-strong bg-surface px-4 text-[18px] text-ink outline-none placeholder:text-mute focus:border-ink'
+    'min-h-14 w-full min-w-0 flex-1 rounded-2xl border border-line-strong bg-surface px-4 text-[18px] text-ink outline-none placeholder:text-mute focus:border-ink focus:shadow-[0_0_0_3px_var(--line)]'
   const row = (label: string, value: string, set: (v: string) => void, testId: string, auto?: string) => (
     <label className="block">
       <span className="text-small font-medium text-ink-2">{label}</span>

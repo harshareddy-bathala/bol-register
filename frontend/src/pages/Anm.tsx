@@ -129,7 +129,7 @@ export default function Anm() {
     return r.from === filters.from && r.to === filters.to
   })?.[0]
   const dateLine = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
-  const input = 'min-h-11 rounded-full border border-line-strong bg-surface px-4 text-[14px] text-ink outline-none focus:border-ink'
+  const input = 'min-h-11 rounded-full border border-line-strong bg-surface px-4 text-[14px] text-ink outline-none focus:border-ink focus:shadow-[0_0_0_3px_var(--line)]'
 
   return (
     <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)]" lang="en">
@@ -203,7 +203,7 @@ export default function Anm() {
             <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => e.preventDefault()} aria-label="Filters">
               <label className="min-w-[200px] flex-1">
                 <span className="sr-only">Search by name or village</span>
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or village" className={`${input} w-full`} data-testid="visits-search" />
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or village…" className={`${input} w-full`} data-testid="visits-search" />
               </label>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Date range">
                 {PRESETS.map(([label, days]) => (

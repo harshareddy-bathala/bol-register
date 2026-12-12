@@ -80,7 +80,7 @@ export default function Coach({ ready }: { ready: boolean }) {
       {/* Spotlight: a transparent box whose huge shadow dims everything else */}
       <div
         aria-hidden
-        className="pointer-events-none absolute rounded-[28px] transition-all duration-300"
+        className="pointer-events-none absolute rounded-[28px] transition-[left,top,width,height] duration-300"
         style={{
           left: box.left - pad,
           top: box.top - pad,

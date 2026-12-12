@@ -81,7 +81,7 @@ export default function People() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('people_search')}
             data-testid="people-search"
-            className="min-h-14 w-full rounded-full border border-line-strong bg-surface px-5 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink"
+            className="min-h-14 w-full rounded-full border border-line-strong bg-surface px-5 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink focus:shadow-[0_0_0_3px_var(--line)]"
           />
         </label>
         <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('people_title')}>

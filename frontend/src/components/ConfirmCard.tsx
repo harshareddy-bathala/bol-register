@@ -10,7 +10,7 @@ import Caption from './confirm/Caption'
 import FieldTiles from './confirm/FieldTiles'
 import SavedOverlay from './confirm/SavedOverlay'
 import { nameIn, plain, relationText } from './format'
-import { AlertIcon, CheckIcon, ChevronIcon, MicIcon, PersonIcon } from './icons'
+import { AlertIcon, CheckIcon, ChevronIcon, MicIcon, PersonIcon, CloseIcon } from './icons'
 import MorphText from './motion/MorphText'
 import HeardWords from './confirm/HeardWords'
 import Orb from './motion/Orb'
@@ -181,8 +181,9 @@ export default function ConfirmCard(p: Props) {
                 {personStep === 'is_new' ? draft.prompt || t('new_person_q') : t('new_person_check')}
               </p>
               {personStep === 'is_new' && (
-                <button type="button" onClick={p.onNo} data-testid="not-new" className="press mt-3 min-h-12 w-full rounded-full border border-wait-line bg-surface text-[15px] font-medium text-wait">
-                  {t('not_new_btn')}
+                <button type="button" onClick={p.onNo} data-testid="not-new" className="press mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-wait-line bg-surface text-[15px] font-medium text-wait">
+                  <CloseIcon className="h-4 w-4" />
+                  {plain(t('not_new_btn'))}
                 </button>
               )}
             </div>

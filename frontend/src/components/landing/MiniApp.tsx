@@ -65,7 +65,7 @@ function MiniApp({ lang, stage, words, crop, live }: Props) {
 
       {/* What she is saying, above the orb */}
       <div
-        className={`absolute inset-x-3 bottom-[118px] rounded-[18px] border border-line bg-surface p-3 text-[13px] leading-snug transition-all duration-500 ${
+        className={`absolute inset-x-3 bottom-[118px] rounded-[18px] border border-line bg-surface p-3 text-[13px] leading-snug transition-[translate,opacity] duration-500 ${
           stage === 'listen' || stage === 'think' ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
         }`}
       >
@@ -75,7 +75,7 @@ function MiniApp({ lang, stage, words, crop, live }: Props) {
 
       {/* Saved toast */}
       <div
-        className={`absolute left-1/2 top-12 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[11.5px] font-semibold text-paper transition-all duration-500 ${
+        className={`absolute left-1/2 top-12 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[11.5px] font-semibold text-paper transition-[translate,opacity] duration-500 ${
           saved ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
         }`}
       >

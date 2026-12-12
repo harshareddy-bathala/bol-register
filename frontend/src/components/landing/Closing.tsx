@@ -86,6 +86,7 @@ export default function Closing({ onApp, onAnm, onCovered }: Props) {
     <section
       ref={section}
       id="closing"
+      aria-labelledby="closing-title" // a named section is a landmark (axe "region")
       data-pausable
       className="sticky z-0 flex min-h-[var(--screen)] flex-col items-center justify-center bg-surface px-[max(5vw,16px)] py-[clamp(32px,7svh,72px)] text-center"
       style={{ top }}
@@ -94,7 +95,7 @@ export default function Closing({ onApp, onAnm, onCovered }: Props) {
         <div className="sd-grow"><Orb state="rest" size={136} /></div>
       </div>
       <div ref={words} className="flex w-full flex-col items-center will-change-transform">
-        <h2 className="font-display mt-[clamp(20px,4svh,40px)] max-w-3xl text-section">Try it in 30 seconds.</h2>
+        <h2 id="closing-title" className="font-display mt-[clamp(20px,4svh,40px)] max-w-3xl text-section">Try it in 30 seconds.</h2>
         <ol className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-small text-ink-2">
           {PATH.map((p, i) => (
             <li key={p} className="flex items-center gap-2">

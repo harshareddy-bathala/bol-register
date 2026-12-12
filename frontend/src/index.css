@@ -136,6 +136,9 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom: two quick taps on a big button must not zoom the page.
+     Pinch zoom still works (the orb itself is touch-none for hold-to-talk). */
+  touch-action: manipulation;
   background: var(--paper);
   color: var(--ink);
   text-rendering: optimizeLegibility;
