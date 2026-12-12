@@ -40,3 +40,12 @@ def test_api_json_is_gzipped(client):
     assert r.status_code == 200
     assert r.headers.get("content-encoding") == "gzip"
     assert isinstance(r.json(), list)
+
+
+def test_missing_files_are_404_not_the_app_page(built, client):
+    """Tools ask for llms.txt, sitemap.xml, .well-known/…json: our HTML must not pose as them."""
+    for path in ("/llms.txt", "/sitemap.xml", "/.well-known/ard.json", "/assets/gone-abc.js"):
+        r = client.get(path)
+        assert r.status_code == 404 and "Bol-Register" not in r.text, path
+    for route in ("/app/person/3", "/app/join/Ab_c-9xYz", "/anm"):  # app routes still get the page
+        assert client.get(route).status_code == 200, route

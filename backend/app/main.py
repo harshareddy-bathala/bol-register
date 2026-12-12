@@ -3,6 +3,7 @@
 Privacy: we never log request bodies, transcripts or health data.
 """
 
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -162,6 +163,9 @@ def _cache_headers(app: FastAPI) -> None:
         return response
 
 
+MISSING_FILE = re.compile(r"\.[A-Za-z0-9]{1,8}$")
+
+
 def _mount_frontend(app: FastAPI) -> None:
     """Serve the Vite build; any non-API path falls back to index.html (SPA)."""
     root = static_dir()
@@ -182,6 +186,10 @@ def _mount_frontend(app: FastAPI) -> None:
         # Real files at the root of the build (favicon etc.), never outside it.
         if path and candidate.is_file() and root.resolve() in candidate.parents:
             return FileResponse(candidate)
+        # A missing *file* (llms.txt, sitemap.xml, .well-known/…json) is a 404, not the app
+        # page: tools and crawlers would read our HTML as that file. App routes have no dot.
+        if MISSING_FILE.search(path):
+            return PlainTextResponse("Not found", status_code=404)
         if index.is_file():
             return FileResponse(index)
         return PlainTextResponse(
