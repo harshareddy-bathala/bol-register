@@ -748,6 +748,8 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 
 - Checked against the official finale rules page: README opens with who the user is, what we built vs. what comes from APIs, and what happens if a service fails (the three questions mentors are told to ask). The landing page's deck (`frontend/public/bol-register-deck.pdf`) is now the current Round 2 deck (957 tests; Risks slide says what we don't know yet).
 
+- Polish sweep (e2e/shots.py, every screen at 360/390/768/1366, light and dark, no keys): no console errors, no sideways page overflow. The Ask and People chip rows now fade at the right edge like Today's, since their scrollbar is hidden.
+
 ## Next (finale day, Sun 13 Dec 2026)
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,

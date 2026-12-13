@@ -75,7 +75,7 @@ export default function People() {
         <h1 className="font-display text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('people_title')}</h1>
 
         <VoiceSearch value={q} onChange={setQ} lang={lang} />
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('people_title')}>
+        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] lg:[mask-image:none]" role="group" aria-label={t('people_title')}>
           {filters.map(([f, label]) => (
             <Chip key={f} on={filter === f} onClick={() => setFilter(f)} data-testid={`people-filter-${f}`}>
               {f === 'risk' && <span className={`h-1.5 w-1.5 rounded-full ${filter === f ? 'bg-paper' : 'bg-risk'}`} />}
