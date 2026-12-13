@@ -746,6 +746,8 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 
 - People search has a mic inside the field (`components/VoiceSearch.tsx`): tap, say a name, and it fills the search in her first language (the server then matches by sound). A second tap stops early. Silence or a blocked mic shows the usual message and keeps the old search. Hidden where the browser has no speech recognition. A monochrome clear button replaces Chrome's blue one. New strings `people_say`, `people_clear` in all six languages. Checked with a fake recognizer at 360 px (లక్ష్మి → the two Lakshmis; silence → "ఏమీ వినపడలేదు"); `e2e/offline.py` passes.
 
+- Checked against the official finale rules page: README opens with who the user is, what we built vs. what comes from APIs, and what happens if a service fails (the three questions mentors are told to ask). The landing page's deck (`frontend/public/bol-register-deck.pdf`) is now the current Round 2 deck (957 tests; Risks slide says what we don't know yet).
+
 ## Next (finale day, Sun 13 Dec 2026)
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,

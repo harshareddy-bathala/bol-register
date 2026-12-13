@@ -11,6 +11,13 @@ Built for the Scaler HackOS × Wispr "India Runs on Voice" hackathon (Round 2 an
 
 > **Status:** feature-complete prototype. The final acceptance test passes on a fresh clone with no keys (`e2e/acceptance.py`). Optional Sarvam providers are live-tested. See [PROGRESS.md](PROGRESS.md) for details and known issues.
 
+## In one minute: who it is for, what we built, what if a service fails
+
+- **Who the user is.** An ASHA worker: a village woman with school-level education and a basic Android phone. She speaks Telugu (or Hindi, Tamil, Kannada, Malayalam) mixed with English words, at a doorstep, with her hands busy. Her supervisor, the ANM nurse, uses the dashboard.
+- **What we built ourselves.** The understanding layer: spoken numbers, dates, names matched by sound, denial ("did not give iron"), corrections by voice ("no, BP 140") and questions, in 6 languages, with read-backs from our own templates. Also the voice flow (listen → read back → "yes" → save), the risk flags, the ANM dashboard, the referral loop back to her phone, the monthly incentive claim, offline sending, and one private sample register per visitor. 957 automated tests, plus 160 off-script sentences we wrote to break it (0 wrong saves).
+- **What comes from outside.** Speech to text and the read-back voice: the browser's own (free, the default) or Sarvam Saaras and Bulbul with a key. Sarvam's LLM is optional: it can read a visit or a free question, but our code checks every value it gives, and it never chooses who is in an answer.
+- **If the voice or AI service fails.** No key: browser voice plus our own parser run the whole app (that is the default). The LLM is slow, fails or goes over budget: our rules answer at once, and the header chip says so. Paid voice fails: browser voice; with no voice for her language, the read-back shows large with a tone. No signal: her words wait on the phone and are sent later. Nothing is ever saved without her "yes".
+
 ## For judges: what was promised in Round 1, and where it is
 
 | Round 1 promise | Where to see it |
