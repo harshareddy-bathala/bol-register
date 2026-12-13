@@ -744,6 +744,8 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 - The dark theme switch is only in the Me sheet now. The ASHA app footer no longer has the moon button. The ANM dashboard and the landing page keep theirs, because neither has a settings sheet.
 - Checked at 360 px (Playwright, no keys): no page-level sideways overflow on /app, /app/ask, /app/people; chip rows still scroll; no toggle in any app footer; the Me sheet switch is there.
 
+- People search has a mic inside the field (`components/VoiceSearch.tsx`): tap, say a name, and it fills the search in her first language (the server then matches by sound). A second tap stops early. Silence or a blocked mic shows the usual message and keeps the old search. Hidden where the browser has no speech recognition. A monochrome clear button replaces Chrome's blue one. New strings `people_say`, `people_clear` in all six languages. Checked with a fake recognizer at 360 px (లక్ష్మి → the two Lakshmis; silence → "ఏమీ వినపడలేదు"); `e2e/offline.py` passes.
+
 ## Next (finale day, Sun 13 Dec 2026)
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,

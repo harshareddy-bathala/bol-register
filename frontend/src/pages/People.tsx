@@ -1,5 +1,5 @@
 // People: everyone she looks after (GET /api/beneficiaries), searchable by name
-// in either script, filtered by group, and grouped by village with high risk
+// in either script (typed, or said into the mic in the search field), filtered by group, and grouped by village with high risk
 // first. Each row shows the month or age, risk and the next due date.
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
@@ -11,6 +11,7 @@ import Header from '../components/Header'
 import PersonRowCard from '../components/PersonRowCard'
 import Chip from '../components/ui/Chip'
 import EmptyState from '../components/ui/EmptyState'
+import VoiceSearch from '../components/VoiceSearch'
 import { SkeletonCards } from '../components/ui/Skeleton'
 import { useT } from '../i18n'
 
@@ -73,17 +74,7 @@ export default function People() {
       <main className="mx-auto max-w-md px-4 pt-5 lg:max-w-3xl lg:px-8">
         <h1 className="font-display text-[36px] leading-[1.05] text-ink lg:text-[44px]">{t('people_title')}</h1>
 
-        <label className="mt-5 block">
-          <span className="sr-only">{t('people_search')}</span>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('people_search')}
-            data-testid="people-search"
-            className="min-h-14 w-full rounded-full border border-line-strong bg-surface px-5 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink focus:shadow-[0_0_0_3px_var(--line)]"
-          />
-        </label>
+        <VoiceSearch value={q} onChange={setQ} lang={lang} />
         <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('people_title')}>
           {filters.map(([f, label]) => (
             <Chip key={f} on={filter === f} onClick={() => setFilter(f)} data-testid={`people-filter-${f}`}>
