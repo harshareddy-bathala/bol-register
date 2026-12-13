@@ -84,7 +84,7 @@ export default function People() {
             className="min-h-14 w-full rounded-full border border-line-strong bg-surface px-5 text-[17px] text-ink outline-none placeholder:text-mute focus:border-ink focus:shadow-[0_0_0_3px_var(--line)]"
           />
         </label>
-        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('people_title')}>
+        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('people_title')}>
           {filters.map(([f, label]) => (
             <Chip key={f} on={filter === f} onClick={() => setFilter(f)} data-testid={`people-filter-${f}`}>
               {f === 'risk' && <span className={`h-1.5 w-1.5 rounded-full ${filter === f ? 'bg-paper' : 'bg-risk'}`} />}

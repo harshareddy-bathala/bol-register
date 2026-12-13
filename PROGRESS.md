@@ -738,6 +738,12 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 - Fix: the sandbox id and tag checks used `match` with `$`, which also accepts a trailing newline (a quoted
   cookie can carry `\012`). Now `fullmatch`, with a test. pytest **957 pass** (decks still say 956).
 
+## Done (13 Dec 2026, finale day): phone polish
+
+- The sideways chip rows (Today quick actions, Ask questions, People filters) hide their scrollbar (`.no-scrollbar` in `index.css`). Mobile browsers flashed one on first open, over the card borders above; the right-edge fade still says "more".
+- The dark theme switch is only in the Me sheet now. The ASHA app footer no longer has the moon button. The ANM dashboard and the landing page keep theirs, because neither has a settings sheet.
+- Checked at 360 px (Playwright, no keys): no page-level sideways overflow on /app, /app/ask, /app/people; chip rows still scroll; no toggle in any app footer; the Me sheet switch is there.
+
 ## Next (finale day, Sun 13 Dec 2026)
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,

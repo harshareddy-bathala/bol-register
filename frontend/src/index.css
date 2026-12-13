@@ -439,6 +439,14 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+/* A row of chips that she swipes sideways: no scrollbar (mobile browsers flash one
+   on first paint and it sits on the cards above); the fade on the right edge says "more". */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 /* Restoring the scroll position after a reload: every section lays out once at
    its real height (then "auto" remembers it), so the page lands where she was. */
 .cv-off .cv-auto {

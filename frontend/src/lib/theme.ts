@@ -1,4 +1,4 @@
-// Light theme by default; dark only when chosen with the footer toggle.
+// Light theme by default; dark only when chosen in the Me sheet (or the ANM / landing toggle).
 // The choice is stored per browser and applied before first paint (index.html).
 import { useCallback, useSyncExternalStore } from 'react'
 

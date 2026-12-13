@@ -183,7 +183,7 @@ export default function Ask({ profile }: { profile: Profile | null }) {
 
 
         {desktop && <div className="mt-8 rounded-[28px] border border-line bg-surface px-6 pb-5 pt-8">{mic('panel')}</div>}
-        <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
           {['ask_tomorrow_q', 'ask_today_q', 'ask_risk_q', 'ask_person_q', 'ask_incentive_q'].map((k) => (
             <Chip key={k} disabled={busy} onClick={() => void ask(t(k))} data-testid={k}>
               <QuestionIcon className="h-4 w-4 shrink-0" />
