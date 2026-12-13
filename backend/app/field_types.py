@@ -23,7 +23,7 @@ _TAG = re.compile(r"^[a-z_]{1,24}$")
 
 def tag(value: str, default: str) -> str:
     """A short lowercase label (stt_provider, extractor); anything else becomes the default."""
-    return value if isinstance(value, str) and _TAG.match(value) else default
+    return value if isinstance(value, str) and _TAG.fullmatch(value) else default
 
 
 def lang(value: str) -> str:

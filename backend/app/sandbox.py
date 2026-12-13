@@ -90,7 +90,7 @@ def new_id() -> str:
 
 
 def valid(ws: str | None) -> bool:
-    return bool(ws and _ID.match(ws))
+    return bool(ws and _ID.fullmatch(ws))
 
 
 def folder() -> Path:

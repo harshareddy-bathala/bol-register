@@ -730,6 +730,14 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
   high-risk list, "did Meena get iron?" lists everyone who got iron, "who did I visit yesterday?" answers
   today, "Who got iron in November?" ignores the month, Telugu-script villages are not read.
 
+## Done (13 Dec 2026, morning): end-to-end verification
+
+- Fresh clone of the public repo, `docker compose up --build`, no keys: acceptance 8/8. With `DEMO_SANDBOX=on`:
+  acceptance, ask, claim, dictionary, flow, later, m3, m4, m6, offline, offscript, pair, space all pass.
+  Live site matched HEAD (same built assets). No secrets in git history; i18n/readback/lexicon keys match in all 6 languages.
+- Fix: the sandbox id and tag checks used `match` with `$`, which also accepts a trailing newline (a quoted
+  cookie can carry `\012`). Now `fullmatch`, with a test. pytest **957 pass** (decks still say 956).
+
 ## Next (finale day, Sun 13 Dec 2026)
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,

@@ -44,3 +44,11 @@ def test_numbers_too_big_are_422_not_500(client):
     assert client.post("/api/visits", json={"beneficiary_id": 10**30}).status_code == 422
     assert client.patch(f"/api/visits/{10**30}", json={}).status_code == 422
     assert client.get(f"/api/beneficiaries/{10**30}").status_code == 422
+
+
+def test_ids_and_tags_reject_a_trailing_newline():
+    # `$` also matches before a final "\n"; a quoted cookie can carry "\012".
+    from app import field_types, sandbox
+    assert sandbox.valid("a" * 24) and not sandbox.valid("a" * 24 + "\n")
+    assert field_types.tag("rules", "x") == "rules"
+    assert field_types.tag("rules\n", "x") == "x"
