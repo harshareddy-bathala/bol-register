@@ -568,13 +568,8 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 - e2e: `e2e/pair.py` now runs the whole stage story (pair → high-risk visit on the phone → ANM sees it → replies with a note → the phone shows it in Telugu → OK → ANM sees "ASHA heard it"). Checked: 864 pytest; acceptance 8/8, pair (with referral), offscript, all on Docker with `DEMO_SANDBOX=on`.
 - Found: the Sarvam key in the local `.env` is rejected (`invalid_api_key_error`, 403), so local runs use the browser voice and the built-in parser; the fallbacks worked as designed. A valid key is needed for the keyed live demo.
 
-### S4 decks and speaker notes (12 Dec)
-- Two decks, built outside the repo with `~/Projects/demo/finale/src/build_rounds.py` (slides in `rounds.py`, notes in `rounds_notes.py`) into `out/stage/round1/` and `round2/`: HTML (P = presenter notes + timer), PDF, PPTX with notes, cue cards.
-  - Round 1 (mentors, ~3 min, no business): who, why voice, live loop, built beyond the APIs (864 tests, 0 wrong on 160 off-script sentences), fallback ladder, trust, the referral loop, "try to break it" + QR. 4 backups.
-  - Round 2 (jury, 5 min and a 3-minute cut): 11:48 pm, problem with sources, market and who pays, competition, moat, demo, technical depth, risks, pilot goals, the ask. 6 backups. Every figure carries its source; cost and pilot numbers are labelled estimate / goals.
-- New dark screenshots of the referral loop (`src/capture_loop.py`).
-- Speaker notes: a private page (Claude artifact "Bol-Register finale notes") with both scripts, a 5/3-minute switch, practice timer, demo steps, fallback ladder, mentor try-list, 18 jury answers, the day runbook and links; the same text in `~/Projects/demo/finale/NOTES.md`.
-- `frontend/public/bol-register-deck.pdf` and the showcase now serve the Round 2 deck.
+### S4 pitch deck (12 Dec)
+- `frontend/public/bol-register-deck.pdf` serves the pitch deck (linked from the landing page).
 
 ### S5 voice-first and UX (12 Dec)
 - **Hands-free cue:** when the mic opens by itself for her answer, a short rising tone + buzz and the card's orb shows "listening" (buttons stay live); a saved visit plays two bright notes (`voice/cues.ts`). Speech end polls `speechSynthesis.speaking` with a cap that fits the sentence (Android often never fires `onend`). Releasing the orb shows "thinking" at once.
@@ -588,7 +583,6 @@ Plan: `~/.claude/plans/i-got-a-mail-glimmering-spring-of-88ae074b-9177-4820-979f
 
 ### S6 freeze (12 Dec, 14:30 IST)
 - Fresh clone of the public repo (`dc7afd1`) in a temp folder, `docker compose up --build` with no `.env` and no keys: `/api/health` ok (browser voice, built-in parser, human check on). acceptance 8/8, offscript and later all pass, no page errors.
-- Backup clip: `~/Projects/demo/finale/assets/backup-clip.mp4` (30 s, 1710x844, phone and nurse laptop side by side: golden sentence, two Lakshmis, "no, BP 140", yes, red on /anm, "Bring her to PHC", reply card on the phone). Made by `~/Projects/demo/finale/src/record_clip.py`.
 
 ### Handoff (12 Dec, 14:35 IST): what is left
 1. Deploy waits for the user: `fly auth whoami` still shows the non-main account; the local Sarvam key is rejected (403). After `fly auth login` (main) + `fly secrets set SARVAM_API_KEY=… HUMAN_CHECK_SECRET=… -a bol-register`: `fly deploy`, check `/api/health`, live acceptance + pair, reset the live demo.
@@ -668,7 +662,6 @@ Audited with three installed skills (`web-quality-audit` + `accessibility`… fr
 - Checked: 907 pytest; Docker (keys on, sandbox on): acceptance 8/8, pair (with referral) pass; screenshots of every screen at 390 and 1440 px, light and dark: no visible defects. The Sarvam key in `.env` works again (TTS answered; the golden parse takes 0.6–0.75 s with the LLM).
 - "Open on phone" now warns when its link is not https or points at localhost (a phone cannot use it); the demo needs the live site or a tunnel.
 - `e2e/shots.py`: opening the same `#verify` link twice in one page closed the check sheet, so the script timed out; it now goes to `/` in between (script-only, not a user path).
-- Finale kit (outside the repo): Round 1 gets "Every step, by voice" (record, correct, confirm, plan, reschedule, hear the nurse); test counts 864 → 907; notes page has an Omarchy laptop section. Everything for the day is copied into `~/BolRegister-Finale` (`demo.sh` runs the app, tunnel, decks, clip).
 - Not verified: browser speech in Arch's Chromium (it has no Google speech service; use Chrome or the Sarvam key), a real phone microphone.
 
 ## Done (12 Dec 2026, late night): free questions go to the LLM, and its lists are exact
@@ -736,7 +729,7 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
   acceptance, ask, claim, dictionary, flow, later, m3, m4, m6, offline, offscript, pair, space all pass.
   Live site matched HEAD (same built assets). No secrets in git history; i18n/readback/lexicon keys match in all 6 languages.
 - Fix: the sandbox id and tag checks used `match` with `$`, which also accepts a trailing newline (a quoted
-  cookie can carry `\012`). Now `fullmatch`, with a test. pytest **957 pass** (decks still say 956).
+  cookie can carry `\012`). Now `fullmatch`, with a test. pytest **957 pass**.
 
 ## Done (13 Dec 2026, finale day): phone polish
 
@@ -746,7 +739,7 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 
 - People search has a mic inside the field (`components/VoiceSearch.tsx`): tap, say a name, and it fills the search in her first language (the server then matches by sound). A second tap stops early. Silence or a blocked mic shows the usual message and keeps the old search. Hidden where the browser has no speech recognition. A monochrome clear button replaces Chrome's blue one. New strings `people_say`, `people_clear` in all six languages. Checked with a fake recognizer at 360 px (లక్ష్మి → the two Lakshmis; silence → "ఏమీ వినపడలేదు"); `e2e/offline.py` passes.
 
-- Checked against the official finale rules page: README opens with who the user is, what we built vs. what comes from APIs, and what happens if a service fails (the three questions mentors are told to ask). The landing page's deck (`frontend/public/bol-register-deck.pdf`) is now the current Round 2 deck (957 tests; Risks slide says what we don't know yet).
+- README opens with who the user is, what we built vs. what comes from APIs, and what happens if a service fails. The landing page serves the current deck (`frontend/public/bol-register-deck.pdf`).
 
 - Polish sweep (e2e/shots.py, every screen at 360/390/768/1366, light and dark, no keys): no console errors, no sideways page overflow. The Ask and People chip rows now fade at the right edge like Today's, since their scrollbar is hidden.
 
@@ -754,10 +747,9 @@ Asked in chat: Ask edge cases go to the LLM, no new Ask rules, live tests kept t
 
 - State at the end of 12 Dec night: pytest **956 pass**; e2e on a no-key build all pass (acceptance 8/8, ask,
   claim, dictionary, flow, later, m3, m4, m6, offline, offscript, pair, space); keyed live checks done with
-  few calls. Decks rebuilt with 956 (finale kit `~/Projects/demo/finale`, day folder `~/BolRegister-Finale`).
+  few calls.
 - Morning: deploy to Fly (the live site is behind main): `fly volumes create bol_data -r sin -s 1 -a bol-register`
   then `fly deploy --ha=false --remote-only`; open the site, ask one question.
-- Laptop: `./demo.sh up` in `~/BolRegister-Finale`; status chip should read "Voice: Sarvam · Parser: LLM".
 - During the 5-hour build: no-key Ask limits (see the 13 Dec section) are a known choice: no new Ask rules.
 
 ## Known issues
